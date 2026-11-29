@@ -1,0 +1,6 @@
+export const demo=[
+{id:'demo-1',title:'Développer des applications web modernes',description:'Du JavaScript aux applications complètes : construisez des projets utiles et solides.',level:'beginner',category:'Développement',teacher_name:'Aminata Ndiaye',duration:'8 semaines',image:'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=flexedut&fit=crop&w=1000&q=85'},
+{id:'demo-2',title:'Le design qui fait la différence',description:'Pensez des expériences claires, accessibles et mémorables, du croquis au prototype.',level:'intermediate',category:'Design',teacher_name:'Moussa Fall',duration:'5 semaines',image:'https://images.unsplash.com/photo-1558655146-d09347e92766?auto=flexedut&fit=crop&w=1000&q=85'},
+{id:'demo-3',title:'Construire une marque forte',description:'Positionnement, stratégie et fondamentaux pour donner une personnalité à votre marque.',level:'beginner',category:'Business',teacher_name:'Fatou Sarr',duration:'4 semaines',image:'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=flexedut&fit=crop&w=1000&q=85'}]
+export const levels={beginner:'Débutant',intermediate:'Intermédiaire',advanced:'Avancé'}
+export const heroPhoto='https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=flexedut&fit=crop&w=1400&q=90'

@@ -1,0 +1,159 @@
+# Backend Cours-Alygne Auth
+
+## Stack
+
+Node.js 22.12+, TypeScript strict, Express 5, Sequelize 6, MySQL, Zod, JWT, bcryptjs, Nodemailer, Pino, Swagger, Vitest et Supertest.
+
+## Installation
+
+~~~bash
+cp .env.example .env
+npm ci
+npm run db:create
+npm run db:migrate
+npm run db:seed
+npm run dev
+~~~
+
+## Scripts
+
+| Commande | Rôle |
+|---|---|
+| npm run dev | serveur avec rechargement |
+| npm run typecheck | vérification TypeScript |
+| npm test | tests sans MySQL |
+| npm run build | compilation production |
+| npm run validate | typecheck + tests + build |
+| npm run db:migrate | applique les migrations |
+| npm run db:migrate:undo | annule le dernier lot |
+| npm run db:seed | applique tous les seeders de démonstration |
+| npm run auth:cleanup | purge les anciennes données après `npm run build` |
+| npm run auth:cleanup:dev | exécute le nettoyage directement en développement |
+
+## Architecture d’un module
+
+~~~text
+route → validation/middlewares → controller → service → repository → model → MySQL
+~~~
+
+Le contrôleur ne porte pas les règles métier. Les repositories concentrent Sequelize. Les services contrôlent les scénarios d’authentification.
+
+## Lives LiveKit
+
+La migration `20261129100000-create-live-sessions.cjs` crée les séances planifiées. Appliquez-la avec `npm run db:migrate`. Configurez `LIVEKIT_URL`, `LIVEKIT_API_KEY` et `LIVEKIT_API_SECRET` à partir du projet LiveKit Cloud. Pour les enregistrements, configurez aussi `LIVEKIT_S3_BUCKET`, `LIVEKIT_S3_REGION`, `LIVEKIT_S3_ACCESS_KEY` et `LIVEKIT_S3_SECRET_KEY`; `LIVEKIT_S3_ENDPOINT` est facultatif pour un stockage S3 compatible tel que R2. Le bucket doit autoriser l’écriture depuis LiveKit Egress et la lecture depuis l’API.
+
+Les routes `/api/live-sessions` exigent une authentification. La création, la modification, l’annulation, le démarrage et l’enregistrement sont réservés au formateur propriétaire du cours (ou à un administrateur). Les apprenants avec une inscription active reçoivent un jeton de salle uniquement lorsque le live est démarré. Les liens de replay sont présignés et expirent après cinq minutes. Les messages du chat transitent par LiveKit et ne sont pas conservés par l’application.
+
+## Liste de test des cours
+
+Le seeder `20261129173000-demo-pagination-courses.cjs` ajoute 18 formations
+publiées et peut être relancé sans dupliquer les titres. Pour l’appliquer seul :
+
+~~~bash
+npx sequelize-cli db:seed --seed 20261129173000-demo-pagination-courses.cjs
+~~~
+
+Le catalogue affiche neuf formations par page. Avec les quatre cours publiés
+déjà présents dans la base de démonstration, ces données permettent de parcourir
+trois pages.
+
+La route `GET /test/courses` nécessite un jeton d’accès Bearer. Elle accepte une
+recherche dans le titre ou la description, et la pagination est configurable :
+
+~~~text
+GET http://localhost:3000/test/courses?page=1&per_page=2&search=node&category=1
+Authorization: Bearer <access_token>
+~~~
+
+`page` est un entier supérieur ou égal à `1` (défaut : `1`). `per_page` est un entier
+de `1` à `50` (défaut : `2`). `search` est facultatif et limité à 64 caractères.
+`category` est un filtre facultatif : `1` ou `Dev` filtre les cours de développement,
+`2` ou `Data` les cours de données, et `3` ou `other` les autres. Appliquez la
+migration avec `npm run db:migrate`. La
+réponse contient les cours dans `courses`, les informations de pagination dans `extra`
+(`page`, `per_page`, `total` et `total_pages`) et l’utilisateur authentifié dans `user`
+(`id`, `email`, `role`).
+
+## Ajouter plusieurs étudiants à un cours
+
+La route `POST /test/courses/:courseId/enrolers` ajoute jusqu’à 100 étudiants actifs
+existants, dont les comptes ont le rôle `learner`. Le corps contient leurs UUID dans
+`student_ids`. L’ID du cours est fourni dans l’URL, pas dans le corps. Un enseignant
+peut ajouter des étudiants uniquement à son propre cours; un administrateur peut le
+faire pour n’importe quel cours. L’opération est atomique : si un étudiant est invalide
+ou déjà inscrit, aucune inscription de la demande n’est conservée.
+
+Exécutez `npm run db:migrate` puis `npm run db:seed` pour préparer la base et créer
+trois comptes étudiants de démonstration. Un administrateur peut tester avec :
+
+~~~bash
+curl -i -X POST \
+  http://localhost:3000/test/courses/UUID_DU_COURS/enrolers \
+  -H "Authorization: Bearer VOTRE_ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "student_ids": [
+      "00000000-0000-4000-8000-000000000101",
+      "00000000-0000-4000-8000-000000000102",
+      "00000000-0000-4000-8000-000000000103"
+    ]
+  }'
+~~~
+
+Remplacez `UUID_DU_COURS` par l’identifiant d’un cours existant et utilisez un jeton
+Bearer récent d’un administrateur (ou du professeur propriétaire). En cas de succès,
+l’API répond `201` avec `success: true` et un message indiquant le nombre d’étudiants
+ajoutés. La relation plusieurs-à-plusieurs entre utilisateurs et cours est portée par
+la table `enrollments`.
+
+## Variables mail
+
+En développement, MAIL_DRIVER=log affiche les liens de vérification et de reset dans le terminal. Pour un SMTP réel :
+
+~~~env
+MAIL_DRIVER=smtp
+MAIL_HOST=smtp.example.com
+MAIL_PORT=587
+MAIL_SECURE=false
+MAIL_USER=...
+MAIL_PASSWORD=...
+MAIL_FROM=Cours-Alygne <no-reply@example.com>
+~~~
+
+AUTH_EXPOSE_DEBUG_TOKENS=true ajoute les tokens à la réponse en développement pour faciliter Postman. Le démarrage de production refuse cette option.
+
+`TRUST_PROXY=false` convient en local. Derrière un reverse proxy maîtrisé, indiquez le nombre exact de sauts de confiance (souvent `TRUST_PROXY=1`) afin que l’adresse IP et les limiteurs restent fiables. Les limites de connexion sont calculées par couple réseau/identité, ce qui permet à une classe de 30 apprenants de partager la même connexion Internet.
+
+## Règles de jetons
+
+- access token : court, signé, contient sub, sid, ver et type=access ;
+- refresh token : long, signé, contient sid, jti et ver, une seule utilisation avant rotation ;
+- base : seulement le SHA-256 du refresh token ;
+- auth_version invalide immédiatement les anciens access tokens ;
+- la rotation compare aussi ver à auth_version pour invalider les anciens refresh tokens ;
+- un ancien refresh token réutilisé révoque sa famille.
+- context_hash lie chaque token de vérification ou de reset à l’état visé du compte.
+
+## Déploiement
+
+~~~bash
+npm ci
+npm run build
+NODE_ENV=production npm run db:migrate
+npm prune --omit=dev
+NODE_ENV=production npm start
+~~~
+
+TypeScript et `sequelize-cli` sont des dépendances de développement : la compilation et
+les migrations doivent donc précéder `npm prune --omit=dev`. Configurez de vrais secrets
+aléatoires, SMTP et MySQL avant le démarrage.
+
+`npm run build` compile aussi le script de maintenance. `npm run auth:cleanup` reste donc
+disponible après le prune ; `npm run auth:cleanup:dev` est la variante directe avec `tsx`.
+
+## Passage à plusieurs instances
+
+Le store des limiteurs est en mémoire, ce qui convient à l’atelier et à une instance unique.
+Avant un déploiement horizontal, utilisez un store partagé comme Redis. Pour une plateforme
+critique, regroupez aussi les mutations multi-tables dans des transactions MySQL et livrez les
+e-mails via une outbox persistante.

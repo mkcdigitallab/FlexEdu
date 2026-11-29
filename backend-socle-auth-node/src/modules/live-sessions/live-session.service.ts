@@ -1,0 +1,327 @@
+import { randomUUID } from 'node:crypto'
+import {
+  HeadObjectCommand,
+  GetObjectCommand,
+  NotFound,
+  S3Client,
+} from '@aws-sdk/client-s3'
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
+import {
+  AccessToken,
+  EncodedFileOutput,
+  EncodedFileType,
+  EgressClient,
+  S3Upload,
+} from 'livekit-server-sdk'
+import { env } from '../../config/env.js'
+import { AppError, ConflictError, ForbiddenError, NotFoundError } from '../../shared/errors.js'
+import type { RequesterContext } from '../courses/course.service.js'
+import { LiveSessionRepository } from './live-session.repository.js'
+import type { CreateLiveSessionInput, UpdateLiveSessionInput } from './live-session.schema.js'
+import { LiveSession } from './live-session.model.js'
+
+export class LiveSessionService {
+  constructor(private readonly repository: LiveSessionRepository) {}
+
+  async listMine(requester: RequesterContext) {
+    const sessions =
+      requester.role === 'teacher' || requester.role === 'admin'
+        ? await this.repository.listForTeacher(requester.userId)
+        : await this.repository.listForLearner(requester.userId)
+    return sessions.map((session) => session.toSafeJSON())
+  }
+
+  async create(input: CreateLiveSessionInput, requester: RequesterContext) {
+    const course = await this.repository.findCourse(input.course_id)
+    if (!course || course.status !== 'published') {
+      throw new NotFoundError('Formation publiée introuvable.')
+    }
+    if (requester.role !== 'admin' && course.teacherId !== requester.userId) {
+      throw new ForbiddenError('Vous ne pouvez planifier un live que pour votre formation.')
+    }
+
+    const startsAt = new Date(input.starts_at)
+    if (startsAt.getTime() <= Date.now()) {
+      throw new AppError(400, 'INVALID_START_TIME', 'La date du live doit être dans le futur.')
+    }
+
+    const id = randomUUID()
+    const session = await this.repository.create({
+      id,
+      courseId: course.id,
+      teacherId: course.teacherId,
+      title: input.title,
+      startsAt,
+      durationMinutes: input.duration_minutes,
+      roomName: `forma-${id}`,
+    })
+    return session.toSafeJSON()
+  }
+
+  async update(id: string, input: UpdateLiveSessionInput, requester: RequesterContext) {
+    const session = await this.getManagedSession(id, requester)
+    if (session.status !== 'scheduled') {
+      throw new ConflictError('Seuls les lives planifiés peuvent être modifiés.')
+    }
+    if (input.starts_at) {
+      const startsAt = new Date(input.starts_at)
+      if (startsAt.getTime() <= Date.now()) {
+        throw new AppError(400, 'INVALID_START_TIME', 'La date du live doit être dans le futur.')
+      }
+      session.startsAt = startsAt
+    }
+    if (input.title !== undefined) session.title = input.title
+    if (input.duration_minutes !== undefined) {
+      session.durationMinutes = input.duration_minutes
+    }
+    await session.save()
+    return session.toSafeJSON()
+  }
+
+  async cancel(id: string, requester: RequesterContext) {
+    const session = await this.getManagedSession(id, requester)
+    if (session.status !== 'scheduled') {
+      throw new ConflictError('Seuls les lives planifiés peuvent être annulés.')
+    }
+    session.status = 'cancelled'
+    await session.save()
+    return session.toSafeJSON()
+  }
+
+  async start(id: string, requester: RequesterContext) {
+    const session = await this.getManagedSession(id, requester)
+    if (session.status !== 'scheduled') {
+      throw new ConflictError('Ce live ne peut pas être démarré.')
+    }
+    session.status = 'live'
+    await session.save()
+    return session.toSafeJSON()
+  }
+
+  async end(id: string, requester: RequesterContext) {
+    const session = await this.getManagedSession(id, requester)
+    if (session.status !== 'live') {
+      throw new ConflictError('Ce live n’est pas en cours.')
+    }
+    if (session.egressId && session.recordingStatus === 'recording') {
+      await this.egressClient().stopEgress(session.egressId)
+      session.recordingStatus = 'processing'
+    }
+    session.status = 'ended'
+    await session.save()
+    return session.toSafeJSON()
+  }
+
+  async createJoinToken(id: string, requester: RequesterContext) {
+    const session = await this.getSession(id)
+    if (session.status !== 'live') {
+      throw new ConflictError('Ce live n’est pas actuellement ouvert.')
+    }
+    const canManage =
+      requester.role === 'admin' ||
+      (requester.role === 'teacher' && session.teacherId === requester.userId)
+    const isEnrolled =
+      requester.role === 'learner' &&
+      Boolean(
+        await this.repository.hasActiveEnrollment(requester.userId, session.courseId),
+      )
+    if (!canManage && !isEnrolled) {
+      throw new NotFoundError('Live introuvable.')
+    }
+
+    const { apiKey, apiSecret, serverUrl } = this.requireLiveKitConfig()
+    const token = new AccessToken(apiKey, apiSecret, {
+      identity: requester.userId,
+      ttl: '2h',
+    })
+    token.addGrant({
+      roomJoin: true,
+      room: session.roomName,
+      canPublish: true,
+      canSubscribe: true,
+      canPublishData: true,
+    })
+    return {
+      token: await token.toJwt(),
+      server_url: serverUrl,
+      session: session.toSafeJSON(),
+    }
+  }
+
+  async startRecording(id: string, requester: RequesterContext) {
+    const session = await this.getManagedSession(id, requester)
+    if (session.status !== 'live') {
+      throw new ConflictError('Le live doit être en cours pour démarrer l’enregistrement.')
+    }
+    if (session.recordingStatus === 'recording') {
+      throw new ConflictError('Un enregistrement est déjà en cours.')
+    }
+    const storage = this.requireStorageConfig()
+    const filepath = `${session.id}/recording.mp4`
+    const output = new EncodedFileOutput({
+      filepath,
+      fileType: EncodedFileType.MP4,
+      output: {
+        case: 's3',
+        value: new S3Upload({
+          accessKey: storage.accessKey,
+          secret: storage.secretKey,
+          bucket: storage.bucket,
+          region: storage.region,
+          endpoint: storage.endpoint ?? '',
+          forcePathStyle: Boolean(storage.endpoint),
+        }),
+      },
+    })
+    const info = await this.egressClient().startRoomCompositeEgress(
+      session.roomName,
+      { file: output },
+    )
+    session.egressId = info.egressId
+    session.recordingKey = filepath
+    session.recordingStatus = 'recording'
+    await session.save()
+    return session.toSafeJSON()
+  }
+
+  async stopRecording(id: string, requester: RequesterContext) {
+    const session = await this.getManagedSession(id, requester)
+    if (session.recordingStatus !== 'recording' || !session.egressId) {
+      throw new ConflictError('Aucun enregistrement n’est en cours.')
+    }
+    await this.egressClient().stopEgress(session.egressId)
+    session.recordingStatus = 'processing'
+    await session.save()
+    return session.toSafeJSON()
+  }
+
+  async getRecordingUrl(id: string, requester: RequesterContext) {
+    const session = await this.getSession(id)
+    const isManager =
+      requester.role === 'admin' ||
+      (requester.role === 'teacher' && session.teacherId === requester.userId)
+    const isEnrolled =
+      requester.role === 'learner' &&
+      Boolean(
+        await this.repository.hasActiveEnrollment(requester.userId, session.courseId),
+      )
+    if (!isManager && !isEnrolled) throw new NotFoundError('Enregistrement introuvable.')
+    if (!session.recordingKey || session.recordingStatus === 'idle') {
+      throw new NotFoundError('Aucun enregistrement disponible.')
+    }
+
+    const storage = this.requireStorageConfig()
+    try {
+      await this.s3Client(storage).send(
+        new HeadObjectCommand({
+          Bucket: storage.bucket,
+          Key: session.recordingKey,
+        }),
+      )
+    } catch (error) {
+      if (error instanceof NotFound) {
+        throw new ConflictError('L’enregistrement est encore en cours de traitement.')
+      }
+      throw error
+    }
+    session.recordingStatus = 'ready'
+    await session.save()
+    const url = await getSignedUrl(
+      this.s3Client(storage),
+      new GetObjectCommand({
+        Bucket: storage.bucket,
+        Key: session.recordingKey,
+      }),
+      { expiresIn: 300 },
+    )
+    return { url, expires_in: 300 }
+  }
+
+  private async getSession(id: string): Promise<LiveSession> {
+    const session = await this.repository.findById(id)
+    if (!session) throw new NotFoundError('Live introuvable.')
+    return session
+  }
+
+  private async getManagedSession(
+    id: string,
+    requester: RequesterContext,
+  ): Promise<LiveSession> {
+    const session = await this.getSession(id)
+    if (requester.role !== 'admin' && session.teacherId !== requester.userId) {
+      throw new NotFoundError('Live introuvable.')
+    }
+    return session
+  }
+
+  private egressClient(): EgressClient {
+    const { apiKey, apiSecret, apiUrl } = this.requireLiveKitConfig()
+    return new EgressClient(apiUrl, apiKey, apiSecret)
+  }
+
+  private requireLiveKitConfig() {
+    if (!env.LIVEKIT_URL || !env.LIVEKIT_API_KEY || !env.LIVEKIT_API_SECRET) {
+      throw new AppError(
+        503,
+        'LIVEKIT_NOT_CONFIGURED',
+        'Configurez LIVEKIT_URL, LIVEKIT_API_KEY et LIVEKIT_API_SECRET côté serveur.',
+      )
+    }
+    let endpoint: URL
+    try {
+      endpoint = new URL(env.LIVEKIT_URL)
+    } catch {
+      throw new AppError(503, 'LIVEKIT_NOT_CONFIGURED', 'LIVEKIT_URL n’est pas une URL valide.')
+    }
+    if (!['ws:', 'wss:', 'http:', 'https:'].includes(endpoint.protocol)) {
+      throw new AppError(
+        503,
+        'LIVEKIT_NOT_CONFIGURED',
+        'LIVEKIT_URL doit utiliser ws, wss, http ou https.',
+      )
+    }
+    const host = endpoint.host
+    const secure = endpoint.protocol === 'wss:' || endpoint.protocol === 'https:'
+    return {
+      serverUrl: `${secure ? 'wss' : 'ws'}://${host}`,
+      apiUrl: `${secure ? 'https' : 'http'}://${host}`,
+      apiKey: env.LIVEKIT_API_KEY,
+      apiSecret: env.LIVEKIT_API_SECRET,
+    }
+  }
+
+  private requireStorageConfig() {
+    if (
+      !env.LIVEKIT_S3_BUCKET ||
+      !env.LIVEKIT_S3_REGION ||
+      !env.LIVEKIT_S3_ACCESS_KEY ||
+      !env.LIVEKIT_S3_SECRET_KEY
+    ) {
+      throw new AppError(
+        503,
+        'RECORDING_STORAGE_NOT_CONFIGURED',
+        'Configurez le bucket S3 compatible côté serveur pour utiliser les enregistrements.',
+      )
+    }
+    return {
+      bucket: env.LIVEKIT_S3_BUCKET,
+      region: env.LIVEKIT_S3_REGION,
+      accessKey: env.LIVEKIT_S3_ACCESS_KEY,
+      secretKey: env.LIVEKIT_S3_SECRET_KEY,
+      endpoint: env.LIVEKIT_S3_ENDPOINT,
+    }
+  }
+
+  private s3Client(storage: ReturnType<LiveSessionService['requireStorageConfig']>) {
+    return new S3Client({
+      region: storage.region,
+      ...(storage.endpoint
+        ? { endpoint: storage.endpoint, forcePathStyle: true }
+        : {}),
+      credentials: {
+        accessKeyId: storage.accessKey,
+        secretAccessKey: storage.secretKey,
+      },
+    })
+  }
+}

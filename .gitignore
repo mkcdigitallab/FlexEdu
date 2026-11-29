@@ -15,6 +15,9 @@ dist-ssr
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
+**/.vscode/codelapse-connection.json
+/backend-socle-auth-node/Reponses.md
+/backend-socle-auth-node/Reponses\ copy.md
 .idea
 .DS_Store
 *.suo
