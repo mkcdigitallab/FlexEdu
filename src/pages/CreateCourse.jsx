@@ -38,7 +38,7 @@ export function CreateCourse() {
     try {
       await coursesApi.create(values)
       navigate('/teacher', {
-        state: { notice: 'Formation créée en brouillon.' },
+        state: { notice: 'Votre formation a bien été créée. Vous pouvez maintenant préparer ses leçons.' },
       })
     } catch (requestError) {
       setError(requestError.message)
@@ -52,13 +52,13 @@ export function CreateCourse() {
       <Header />
       <main className="inner create">
         <Link className="back" to="/teacher">
-          ← Retour à mon espace
+          Retour à l’espace formateur
         </Link>
         <div className="page-heading">
           <span className="kicker">ESPACE FORMATEUR</span>
-          <h1>Créer une formation.</h1>
+          <h1>Donnez vie à votre formation.</h1>
           <p>
-            Présentez votre parcours. Il sera d’abord enregistré en brouillon.
+            Définissez le sujet, le niveau et ce que vos apprenants sauront faire à la fin de cette formation.
           </p>
         </div>
 
@@ -71,7 +71,7 @@ export function CreateCourse() {
 
         <form className="create-form" onSubmit={submit}>
           <label className="field">
-            Titre de la formation
+            Nom de la formation
             <input
               name="title"
               value={values.title}
@@ -84,14 +84,14 @@ export function CreateCourse() {
           </label>
 
           <label className="field">
-            Description
+            Présentation de la formation
             <textarea
               name="description"
               value={values.description}
               onChange={change}
               maxLength={5000}
               rows={5}
-              placeholder="Décrivez ce que les apprenants vont découvrir."
+              placeholder="Présentez les objectifs, les notions abordées et les compétences visées."
             />
             <span className="hint">
               {values.description.length}/5000 caractères
@@ -99,7 +99,7 @@ export function CreateCourse() {
           </label>
 
           <label className="field">
-            Domaine
+            Catégorie
             <select
               name="category"
               value={values.category}
@@ -115,7 +115,7 @@ export function CreateCourse() {
           </label>
 
           <label className="field">
-            Niveau
+            Niveau conseillé
             <select
               name="level"
               value={values.level}
@@ -130,13 +130,8 @@ export function CreateCourse() {
             </select>
           </label>
 
-          <p className="hint create-course-note">
-            L’API actuelle ne prend pas encore en charge l’envoi d’une image de
-            couverture. Cette fonctionnalité pourra être ajoutée ensuite.
-          </p>
-
           <button className="btn btn-primary" type="submit" disabled={busy}>
-            {busy ? 'Création…' : 'Créer en brouillon'}
+            {busy ? 'Création…' : 'Enregistrer la formation'}
             <Icon name="arrow" size={16} />
           </button>
         </form>
