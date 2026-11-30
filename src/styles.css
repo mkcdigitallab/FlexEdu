@@ -8606,3 +8606,140 @@ body { background: var(--paper); color: var(--ink); }
  .home-premium .home-final-cta h2{font-size:31px}
  .home-premium .home-final-cta>a{width:100%}
 }
+
+
+/* Cohérence chromatique : navigation, accueil et pied de page */
+.header {
+  background: rgb(250 252 255 / 96%);
+  border-bottom-color: #dce5f2;
+  box-shadow: 0 5px 22px rgb(23 43 77 / 5%);
+}
+.header .brand-name { color: #172b4d; }
+.header .brand-name strong { color: #315fce; }
+.header .nav a,
+.header .sign-in { color: #52627b; }
+.header .nav a:hover,
+.header .nav a.active,
+.header .sign-in:hover { color: #315fce; }
+.header .head-actions .btn,
+.header .head-actions .btn-primary {
+  background: #315fce;
+  color: #fff;
+}
+.header .head-actions .btn:hover,
+.header .head-actions .btn-primary:hover { background: #172b4d; }
+.header .menu-toggle { color: #315fce; }
+.header .logout {
+  color: #315fce;
+  border-color: #d6e1f1;
+  background: #f3f7fd;
+}
+@media (max-width: 680px) {
+  .header .nav {
+    background: #fbfdff;
+    border-bottom-color: #dce5f2;
+  }
+  .header .nav a { color: #40516b; }
+  .header .nav a:hover,
+  .header .nav a.active { color: #315fce; }
+}
+
+.home-premium {
+  background:
+    radial-gradient(ellipse at 4% 4%, rgb(219 231 250 / 48%), transparent 31%),
+    linear-gradient(180deg, #fbfcff 0%, #f6f8fc 100%);
+}
+.home-premium .home-hero h1 { color: #172b4d; }
+.home-premium .home-hero h1 em,
+.home-premium .home-section-heading h2 em,
+.home-premium .home-benefits-intro h2 em { color: #315fce; }
+.home-premium .home-eyebrow { color: #315fce; }
+.home-premium .home-eyebrow i { background: #7898e8; }
+.home-premium .home-hero-search {
+  border-color: #dce5f2;
+  box-shadow: 0 16px 48px rgb(23 43 77 / 9%);
+}
+.home-premium .home-hero-search button { background: #315fce; }
+.home-premium .home-hero-search button:hover { background: #172b4d; }
+.home-premium .home-domain-1 { background: #172b4d; }
+.home-premium .home-domain-2 { background: #315fce; }
+.home-premium .home-domain-3 {
+  background: #e6eefb;
+  color: #172b4d;
+}
+.home-premium .home-benefits-section {
+  background: #eaf0fa;
+}
+.home-premium .home-final-cta {
+  background: linear-gradient(112deg, #142747 0%, #1c3b6b 100%);
+}
+.home-premium .home-final-cta .home-eyebrow { color: #b9cff5; }
+.home-premium .home-final-cta h2 em { color: #a9c5fa; }
+.home-premium .home-final-cta>a {
+  background: #fff;
+  color: #214b91;
+}
+.home-premium .home-final-cta>a:hover { background: #eaf1fc; }
+
+.site-footer {
+  border-top-color: #263e65;
+  background:
+    radial-gradient(ellipse at 88% 0%, rgb(49 95 206 / 20%), transparent 36%),
+    linear-gradient(180deg, #142747 0%, #0d1b32 82%);
+  color: #edf3ff;
+}
+.site-footer::before {
+  background: linear-gradient(90deg, #315fce, #8eb2f5 52%, #315fce);
+}
+.site-footer-cta {
+  border-color: rgb(142 178 245 / 25%);
+  background:
+    radial-gradient(ellipse at 88% 0%, rgb(49 95 206 / 22%), transparent 42%),
+    linear-gradient(115deg, #1a3155, #203f70 75%);
+  box-shadow: 0 20px 55px rgb(3 12 28 / 22%);
+}
+.site-footer-cta-copy > span { color: #a9c5f3; }
+.site-footer-cta h2 { color: #f5f8ff; }
+.site-footer-cta h2 em { color: #a9c5fa; }
+.site-footer-cta p { color: #c0cde2; }
+.site-footer .footer-contact {
+  border-color: rgb(169 197 250 / 25%);
+  background: rgb(255 255 255 / 7%);
+  color: #f5f8ff;
+}
+.site-footer .footer-contact:hover {
+  border-color: rgb(169 197 250 / 60%);
+  background: rgb(49 95 206 / 22%);
+}
+.site-footer .footer-contact-icon {
+  background: rgb(49 95 206 / 25%);
+  color: #b9d0ff;
+}
+.site-footer .footer-contact-copy small { color: #c0cde2; }
+.site-footer .footer-contact-copy strong { color: #fff; }
+.site-footer .footer-contact-arrow { color: #a9c5fa; }
+.site-footer .brand-name { color: #f2f6ff; }
+.site-footer .brand-name strong { color: #a9c5fa; }
+.site-footer-brand > p { color: #e3ecfb; }
+.site-footer-brand > small,
+.site-footer-social > p { color: #a9bad5; }
+.site-footer-column h2 { color: #eaf1ff; }
+.site-footer-column h2::after {
+  background: linear-gradient(90deg, #315fce, #8eb2f5);
+}
+.site-footer-column > a { color: #b1c0d8; }
+.site-footer-column > a:hover { color: #dce8ff; }
+.site-footer-socials a {
+  border-color: rgb(169 197 250 / 20%);
+  background: rgb(255 255 255 / 5%);
+  color: #c6d8f8;
+}
+.site-footer-socials a:hover {
+  border-color: rgb(169 197 250 / 55%);
+  background: rgb(49 95 206 / 24%);
+  color: #fff;
+}
+.site-footer-bottom { border-top-color: rgb(169 197 250 / 18%); }
+.site-footer-bottom small,
+.site-footer-bottom a { color: #91a5c5; }
+.site-footer-bottom a:hover { color: #dce8ff; }
