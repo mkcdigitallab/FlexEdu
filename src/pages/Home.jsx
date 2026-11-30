@@ -69,9 +69,9 @@ export function Home() {
         <section className="home-hero">
           <div className="home-hero-copy">
             
-            <span className="home-eyebrow home-hero-eyebrow">APPRENDRE · PRATIQUER · PROGRESSER</span>
-            <h1>Apprenez quelque chose qui <em>vous fait avancer.</em></h1>
-            <p>Des formations pour découvrir de nouveaux sujets, développer vos compétences et passer à la pratique.</p>
+            <span className="home-eyebrow home-hero-eyebrow">FORMATIONS · COMPÉTENCES · APPRENTISSAGE</span>
+            <h1>Développez vos compétences <em>à votre rythme.</em></h1>
+            <p>Explorez les formations, choisissez votre prochain sujet et avancez pas à pas, selon vos objectifs.</p>
             <form className="home-search home-hero-search" onSubmit={searchCourses}>
               <Icon name="search" size={20} />
               <input
@@ -99,7 +99,7 @@ export function Home() {
             <div className="home-visual-shade" />
             <div className="home-visual-label">
               <span className="home-visual-mark"><Icon name="spark" size={19} /></span>
-              <div><strong>Votre prochaine compétence.</strong><small>Elle commence par une découverte.</small></div>
+              <div><strong>Un sujet à découvrir.</strong><small>Choisissez ce que vous voulez apprendre.</small></div>
             </div>
             <div className="home-visual-index">FLEXEDU <span>·</span> LEARNING PLATFORM</div>
           </div>
@@ -109,8 +109,8 @@ export function Home() {
         <section className="home-domain-section">
           <div className="home-section-heading">
             <div>
-              <span className="home-eyebrow">VOTRE CURIOSITÉ, VOTRE DIRECTION</span>
-              <h2>Quel sera votre <em>prochain défi ?</em></h2>
+              <span className="home-eyebrow">TROUVEZ VOTRE POINT DE DÉPART</span>
+              <h2>Explorez les <em>domaines.</em></h2>
             </div>
             <Link to="/courses" className="home-text-link btn-motion">Explorer toutes les formations <Icon name="arrow" size={15} /></Link>
           </div>
@@ -129,40 +129,12 @@ export function Home() {
           </div>
         </section>
 
-        <section className="home-journey-section" aria-labelledby="home-journey-title">
-          <div className="home-journey-heading">
-            <span className="home-eyebrow">SIMPLE ET CONCRET</span>
-            <h2 id="home-journey-title">Votre apprentissage, <em>en trois étapes.</em></h2>
-            <p>Pas besoin de tout prévoir. Choisissez un sujet, trouvez une formation et avancez à votre rythme.</p>
-          </div>
-          <div className="home-journey-grid">
-            <article className="home-journey-card">
-              <span className="home-journey-number">01</span>
-              <span className="home-journey-icon"><Icon name="search" size={21} /></span>
-              <h3>Explorez</h3>
-              <p>Parcourez les domaines et repérez les formations qui correspondent à vos envies.</p>
-            </article>
-            <article className="home-journey-card home-journey-card-featured">
-              <span className="home-journey-number">02</span>
-              <span className="home-journey-icon"><Icon name="book" size={21} /></span>
-              <h3>Choisissez</h3>
-              <p>Consultez le contenu d’une formation et inscrivez-vous pour commencer.</p>
-            </article>
-            <article className="home-journey-card">
-              <span className="home-journey-number">03</span>
-              <span className="home-journey-icon"><Icon name="spark" size={21} /></span>
-              <h3>Progressez</h3>
-              <p>Retrouvez vos apprentissages dans votre espace et continuez étape après étape.</p>
-            </article>
-          </div>
-        </section>
-
         <section className="home-catalog-section">
           <div className="home-section-heading">
             <div>
-              <span className="home-eyebrow">PASSEZ À L’ACTION</span>
-              <h2>Les formations à <em>découvrir.</em></h2>
-              <p>Parcourez les formations publiées sur FlexEdu et trouvez votre prochain sujet d’apprentissage.</p>
+              <span className="home-eyebrow">LE CATALOGUE FLEXEDU</span>
+              <h2>Des formations pour <em>progresser.</em></h2>
+              <p>Découvrez les formations disponibles et choisissez celle qui correspond à vos objectifs.</p>
             </div>
             <Link to="/courses" className="home-text-link btn-motion">Voir le catalogue <Icon name="arrow" size={15} /></Link>
           </div>
@@ -201,10 +173,10 @@ export function Home() {
 
         <section className="home-benefits-section">
           <div className="home-benefits-intro">
-            <span className="home-eyebrow">BIEN PLUS QU’UN CATALOGUE</span>
-            <h2>Faites de votre envie d’apprendre <em>un vrai mouvement.</em></h2>
-            <p>Que vous commenciez, approfondissiez un domaine ou prépariez une nouvelle étape, FlexEdu vous accompagne dans votre parcours.</p>
-            <Link to="/register" className="home-benefits-cta btn-motion">Créer mon compte <Icon name="arrow" size={16} /></Link>
+            <span className="home-eyebrow">APPRENDRE AVEC FLEXEDU</span>
+            <h2>Avancez dans votre apprentissage <em>à votre façon.</em></h2>
+            <p>Explorez de nouveaux sujets, retrouvez vos formations et construisez vos compétences étape après étape.</p>
+            <Link to="/courses" className="home-benefits-cta btn-motion">Explorer les formations <Icon name="arrow" size={16} /></Link>
           </div>
           <div className="home-benefits-list">
             {learningBenefits.map((benefit) => (
@@ -218,13 +190,7 @@ export function Home() {
           </div>
         </section>
 
-        <section className="home-final-cta">
-          <div>
-            <span className="home-eyebrow">VOTRE PARCOURS COMMENCE MAINTENANT</span>
-            <h2>Le meilleur moment pour apprendre, <em>c’est maintenant.</em></h2>
-          </div>
-          <Link className="btn-motion" to="/courses">Découvrir les formations <Icon name="arrow" size={16} /></Link>
-        </section>
+
       </main>
       <Footer />
     </>
