@@ -68,7 +68,7 @@ export function Home() {
       <main className="home-page home-premium">
         <section className="home-hero">
           <div className="home-hero-copy">
-            <span className="home-eyebrow"><i /> LE SAVOIR OUVRE DES POSSIBILITÉS</span>
+            
             <h1>Le prochain chapitre de votre vie <em>commence ici.</em></h1>
             <p>Explorez des formations, développez des compétences concrètes et donnez une nouvelle direction à vos ambitions.</p>
             <form className="home-search home-hero-search" onSubmit={searchCourses}>
