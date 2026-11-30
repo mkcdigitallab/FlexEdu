@@ -59,7 +59,8 @@ export function LiveRoom() {
   const [messages, setMessages] = useState([])
   const [message, setMessage] = useState('')
   const [microphoneEnabled, setMicrophoneEnabled] = useState(true)
-  const [cameraEnabled, setCameraEnabled] = useState(true)
+  const [cameraEnabled, setCameraEnabled] = useState(false)
+  const [canPublish, setCanPublish] = useState(false)
   const [revision, setRevision] = useState(0)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -100,12 +101,16 @@ export function LiveRoom() {
       setError('')
       setRoom(null)
       setSession(null)
+      setCanPublish(false)
+      setMicrophoneEnabled(false)
+      setCameraEnabled(false)
       setMessages([])
       try {
         const response = await liveSessionsApi.join(id)
         const data = response.data
         if (!active) return
         setSession(data.session)
+        setCanPublish(data.can_publish === true)
         connectedRoom = new Room({ adaptiveStream: true, dynacast: true })
         connectedRoom.on(RoomEvent.TrackSubscribed, participantsChanged)
         connectedRoom.on(RoomEvent.TrackUnsubscribed, participantsChanged)
@@ -120,19 +125,22 @@ export function LiveRoom() {
           return
         }
         setRoom(connectedRoom)
-        try {
-          await connectedRoom.localParticipant.setMicrophoneEnabled(true)
-          setMicrophoneEnabled(true)
-        } catch {
-          setMicrophoneEnabled(false)
-          setError('Autorisez l’accès au microphone pour l’activer.')
-        }
-        try {
-          await connectedRoom.localParticipant.setCameraEnabled(true)
-          setCameraEnabled(true)
-        } catch {
-          setCameraEnabled(false)
-          setError('Autorisez l’accès à la caméra pour l’activer.')
+        // Les apprenants rejoignent la salle en écoute seule : aucun périphérique n’est activé.
+        if (data.can_publish === true) {
+          try {
+            await connectedRoom.localParticipant.setMicrophoneEnabled(true)
+            setMicrophoneEnabled(true)
+          } catch {
+            setMicrophoneEnabled(false)
+            setError('Autorisez l’accès au microphone pour l’activer.')
+          }
+          try {
+            await connectedRoom.localParticipant.setCameraEnabled(true)
+            setCameraEnabled(true)
+          } catch {
+            setCameraEnabled(false)
+            setError('Autorisez l’accès à la caméra pour l’activer.')
+          }
         }
         setRevision((value) => value + 1)
       } catch (requestError) {
@@ -278,12 +286,15 @@ export function LiveRoom() {
                 )}
               </div>
               <div className="live-controls">
-                <button type="button" disabled={!room} onClick={toggleMicrophone}>
+                {!canPublish && (
+                  <p role="status">Vous suivez le cours en lecture seule.</p>
+                )}
+                {canPublish && <button type="button" disabled={!room} onClick={toggleMicrophone}>
                   {microphoneEnabled ? 'Couper le micro' : 'Activer le micro'}
-                </button>
-                <button type="button" disabled={!room} onClick={toggleCamera}>
+                </button>}
+                {canPublish && <button type="button" disabled={!room} onClick={toggleCamera}>
                   {cameraEnabled ? 'Couper la caméra' : 'Activer la caméra'}
-                </button>
+                </button>}
                 {canManage && session?.recording_status !== 'recording' && (
                   <button
                     type="button"
