@@ -1,0 +1,53 @@
+import { Router } from 'express'
+import { authenticate, authorize } from '../../middlewares/authenticate.js'
+import { validateBody, validateParams } from '../../middlewares/validate.js'
+import { asyncHandler } from '../../shared/async-handler.js'
+import { CourseRepository } from '../courses/course.repository.js'
+import { EnrollmentRepository } from '../enrollments/enrollment.repository.js'
+import { LessonController } from './lesson.controller.js'
+import { LessonRepository } from './lesson.repository.js'
+import { courseIdParamsSchema, createLessonSchema, lessonParamsSchema, updateLessonSchema } from './lesson.schema.js'
+import { LessonService } from './lesson.service.js'
+
+const controller = new LessonController(
+  new LessonService(new LessonRepository(), new CourseRepository(), new EnrollmentRepository()),
+)
+
+export const lessonRouter = Router({ mergeParams: true })
+
+lessonRouter.use(authenticate)
+
+lessonRouter.get(
+  '/',
+  validateParams(courseIdParamsSchema),
+  asyncHandler(controller.list),
+)
+
+lessonRouter.get(
+  '/:lessonId',
+  validateParams(lessonParamsSchema),
+  asyncHandler(controller.show),
+)
+
+lessonRouter.post(
+  '/',
+  authorize('teacher', 'admin'),
+  validateParams(courseIdParamsSchema),
+  validateBody(createLessonSchema),
+  asyncHandler(controller.create),
+)
+
+lessonRouter.patch(
+  '/:lessonId',
+  authorize('teacher', 'admin'),
+  validateParams(lessonParamsSchema),
+  validateBody(updateLessonSchema),
+  asyncHandler(controller.update),
+)
+
+lessonRouter.delete(
+  '/:lessonId',
+  authorize('teacher', 'admin'),
+  validateParams(lessonParamsSchema),
+  asyncHandler(controller.delete),
+)
