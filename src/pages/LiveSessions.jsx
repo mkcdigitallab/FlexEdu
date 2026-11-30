@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext.jsx'
+import { useAuth } from '../context/useAuth.js'
 import { coursesApi, liveSessionsApi } from '../services/api.js'
 import { Footer } from '../components/Footer.jsx'
 import { Header } from '../components/Header.jsx'
@@ -36,6 +36,8 @@ export function LiveSessions() {
   const [startsAt, setStartsAt] = useState('')
   const [duration, setDuration] = useState('60')
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
   const [busyId, setBusyId] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -45,6 +47,7 @@ export function LiveSessions() {
     async function load() {
       setLoading(true)
       setError('')
+      setLoadError('')
       try {
         const [sessionsResponse, coursesResponse] = await Promise.all([
           liveSessionsApi.mine(),
@@ -65,7 +68,7 @@ export function LiveSessions() {
           '',
         )
       } catch (requestError) {
-        if (active) setError(requestError.message)
+        if (active) setLoadError(requestError.message)
       } finally {
         if (active) setLoading(false)
       }
@@ -74,7 +77,7 @@ export function LiveSessions() {
     return () => {
       active = false
     }
-  }, [isTeacher, presetCourseId])
+  }, [isTeacher, presetCourseId, reloadKey])
 
   async function schedule(event) {
     event.preventDefault()
@@ -238,6 +241,18 @@ export function LiveSessions() {
           </div>
           {loading ? (
             <div className="state"><i className="spinner" />Chargement des lives…</div>
+          ) : loadError ? (
+            <div className="alert" role="alert">
+              <b>Impossible de charger les lives.</b>
+              <p>{loadError}</p>
+              <button
+                className="btn btn-outline"
+                type="button"
+                onClick={() => setReloadKey((key) => key + 1)}
+              >
+                Réessayer
+              </button>
+            </div>
           ) : sessions.length ? (
             <div className="live-session-cards">
               {sessions.map((session) => (

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext.jsx'
+import { useAuth } from '../context/useAuth.js'
 import { Btn } from './Btn.jsx'
 import { BrandMark } from './BrandMark.jsx'
 import { Icon } from './Icon.jsx'

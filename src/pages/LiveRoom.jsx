@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Room, RoomEvent, Track } from 'livekit-client'
-import { useAuth } from '../context/AuthContext.jsx'
+import { useAuth } from '../context/useAuth.js'
 import { liveSessionsApi } from '../services/api.js'
 import { Header } from '../components/Header.jsx'
 
@@ -50,6 +50,14 @@ function AudioOutput({ participant }) {
   return <audio ref={audioRef} autoPlay />
 }
 
+function liveConnectionErrorMessage(error) {
+  const message = error instanceof Error ? error.message : String(error)
+  if (/invalid token/i.test(message)) {
+    return 'LiveKit a rejeté le jeton. Vérifiez que LIVEKIT_URL, LIVEKIT_API_KEY et LIVEKIT_API_SECRET correspondent au même projet.'
+  }
+  return message
+}
+
 export function LiveRoom() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -63,6 +71,7 @@ export function LiveRoom() {
   const [canPublish, setCanPublish] = useState(false)
   const [revision, setRevision] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [connectionAttempt, setConnectionAttempt] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [disconnected, setDisconnected] = useState(false)
@@ -71,6 +80,7 @@ export function LiveRoom() {
 
   useEffect(() => {
     let active = true
+    let connectedSuccessfully = false
     let connectedRoom
     const participantsChanged = () => setRevision((value) => value + 1)
     const receiveData = (payload, participant, _kind, topic) => {
@@ -124,34 +134,21 @@ export function LiveRoom() {
         connectedRoom.on(RoomEvent.Disconnected, () => {
           if (!active) return
           setRoom(null)
-          setDisconnected(true)
+          setDisconnected(connectedSuccessfully)
         })
         await connectedRoom.connect(data.server_url, data.token)
+        connectedSuccessfully = true
         if (!active) {
           await connectedRoom.disconnect()
           return
         }
         setRoom(connectedRoom)
-        // Les apprenants rejoignent la salle en écoute seule : aucun périphérique n’est activé.
-        if (data.can_publish === true) {
-          try {
-            await connectedRoom.localParticipant.setMicrophoneEnabled(true)
-            setMicrophoneEnabled(true)
-          } catch {
-            setMicrophoneEnabled(false)
-            setError('Autorisez l’accès au microphone pour l’activer.')
-          }
-          try {
-            await connectedRoom.localParticipant.setCameraEnabled(true)
-            setCameraEnabled(true)
-          } catch {
-            setCameraEnabled(false)
-            setError('Autorisez l’accès à la caméra pour l’activer.')
-          }
-        }
         setRevision((value) => value + 1)
       } catch (requestError) {
-        if (active) setError(requestError.message)
+        if (active) {
+          setDisconnected(false)
+          setError(liveConnectionErrorMessage(requestError))
+        }
       } finally {
         if (active) setLoading(false)
       }
@@ -162,7 +159,7 @@ export function LiveRoom() {
       active = false
       if (connectedRoom) void connectedRoom.disconnect()
     }
-  }, [id])
+  }, [id, connectionAttempt])
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -262,10 +259,31 @@ export function LiveRoom() {
             <h1>{session?.title || 'Connexion au live…'}</h1>
             <p>{session?.course?.title || 'Vidéo, audio et chat en direct'}</p>
           </div>
-          <span className="live-room-indicator"><i /> EN DIRECT</span>
+          <span className="live-room-indicator">
+            <i />
+            {loading
+              ? 'CONNEXION…'
+              : disconnected
+                ? 'DÉCONNECTÉ'
+                : room
+                  ? 'EN DIRECT'
+                  : 'NON CONNECTÉ'}
+          </span>
         </div>
 
-        {error && <div className="alert" role="alert">{error}</div>}
+        {error && (
+          <div className="alert" role="alert">
+            {error}
+            {!room && !loading && (
+              <button
+                type="button"
+                onClick={() => setConnectionAttempt((attempt) => attempt + 1)}
+              >
+                Réessayer
+              </button>
+            )}
+          </div>
+        )}
         {disconnected && (
           <div className="alert" role="status">
             Le live est terminé ou la connexion a été interrompue.{' '}
@@ -291,7 +309,7 @@ export function LiveRoom() {
                     revision={revision}
                   />
                 ))}
-                {participants.map((participant) => (
+                {participants.filter((participant) => !participant.isLocal).map((participant) => (
                   <AudioOutput key={`audio-${participant.identity}`} participant={participant} />
                 ))}
                 {!participants.length && (

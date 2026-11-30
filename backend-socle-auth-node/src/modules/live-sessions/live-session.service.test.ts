@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Course } from '../courses/course.model.js'
-import { logger }
+import { logger } from '../../config/logger.js'
+import { Enrollment } from '../enrollments/enrollment.model.js'
 import { NotFoundError, ForbiddenError } from '../../shared/errors.js'
 import { LiveSession } from './live-session.model.js'
 import { LiveSessionRepository } from './live-session.repository.js'
@@ -39,14 +40,18 @@ describe('LiveSessionService', () => {
     service = new LiveSessionService(repository)
   })
 
-  function readVideoGrant(jwt) {
+  function readVideoGrant(jwt: string) {
     // Le JWT LiveKit contient les permissions de la salle dans le claim « video ».
-    const payload = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString())
+    const payloadPart = jwt.split('.')[1]
+    if (!payloadPart) throw new Error('Le JWT LiveKit du test est invalide.')
+    const payload = JSON.parse(Buffer.from(payloadPart, 'base64url').toString())
     return payload.video
   }
 
   it('issues a learner token without publish permission', async () => {
-    vi.spyOn(repository, 'hasActiveEnrollment').mockResolvedValue({ id: 'enrollment-1' })
+    vi.spyOn(repository, 'hasActiveEnrollment').mockResolvedValue(
+      Object.assign(Object.create(Enrollment.prototype), { id: 'enrollment-1' }),
+    )
 
     const result = await service.createJoinToken(session.id, {
       userId: 'b6f90e5c-b25a-44b9-9bc5-9a686c49eb64',
@@ -110,8 +115,15 @@ describe('LiveSessionService', () => {
   })
 
   it('marks the session as ended and closes its LiveKit room', async () => {
-    const save = vi.spyOn(session, 'save').mockResolvedValue(session)
-    const deleteRoom = vi.fn().mockResolvedValue({})
+    const operations: string[] = []
+    const save = vi.spyOn(session, 'save').mockImplementation(async () => {
+      operations.push('save')
+      return session
+    })
+    const deleteRoom = vi.fn().mockImplementation(async () => {
+      operations.push('delete-room')
+      return {}
+    })
     const createRoomServiceClient = vi.fn(() => ({ deleteRoom }))
     service = new LiveSessionService(repository, createRoomServiceClient)
 
@@ -120,9 +132,7 @@ describe('LiveSessionService', () => {
     expect(session.status).toBe('ended')
     expect(save).toHaveBeenCalledOnce()
     expect(deleteRoom).toHaveBeenCalledWith(session.roomName)
-    expect(save.mock.invocationCallOrder[0]).toBeLessThan(
-      deleteRoom.mock.invocationCallOrder[0],
-    )
+    expect(operations).toEqual(['save', 'delete-room'])
   })
 
   it('keeps the session ended when the LiveKit room no longer exists', async () => {

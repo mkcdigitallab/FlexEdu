@@ -42,6 +42,8 @@ Le contrôleur ne porte pas les règles métier. Les repositories concentrent Se
 
 La migration `20261129100000-create-live-sessions.cjs` crée les séances planifiées. Appliquez-la avec `npm run db:migrate`. Configurez `LIVEKIT_URL`, `LIVEKIT_API_KEY` et `LIVEKIT_API_SECRET` à partir du projet LiveKit Cloud. Pour les enregistrements, configurez aussi `LIVEKIT_S3_BUCKET`, `LIVEKIT_S3_REGION`, `LIVEKIT_S3_ACCESS_KEY` et `LIVEKIT_S3_SECRET_KEY`; `LIVEKIT_S3_ENDPOINT` est facultatif pour un stockage S3 compatible tel que R2. Le bucket doit autoriser l’écriture depuis LiveKit Egress et la lecture depuis l’API.
 
+Si la salle renvoie `invalid token` ou une erreur `401`, vérifiez que l’URL, la clé API et le secret proviennent du même projet LiveKit et que l’horloge du serveur est à jour. Redémarrez l’API après toute modification de configuration. Gardez ces valeurs dans le `.env` local; ne les placez jamais dans le frontend ou le dépôt Git.
+
 Les routes `/api/live-sessions` exigent une authentification. La création, la modification, l’annulation, le démarrage et l’enregistrement sont réservés au formateur propriétaire du cours (ou à un administrateur). Les apprenants avec une inscription active reçoivent un jeton de salle uniquement lorsque le live est démarré. Les liens de replay sont présignés et expirent après cinq minutes. Les messages du chat transitent par LiveKit et ne sont pas conservés par l’application.
 
 ## Liste de test des cours

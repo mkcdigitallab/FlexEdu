@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation, useSearchParams } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext.jsx'
+import { useAuth } from '../context/useAuth.js'
 import { courseCategories } from '../data/courseCategories.js'
 import { coursesApi } from '../services/api.js'
 import { Btn } from '../components/Btn.jsx'

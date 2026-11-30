@@ -6473,6 +6473,7 @@ body {
 
   .live-room-heading {
     align-items: flex-start;
+    flex-direction: column;
   }
 
   .live-form-row,

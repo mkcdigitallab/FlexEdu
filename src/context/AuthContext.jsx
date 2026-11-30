@@ -1,12 +1,11 @@
-import { createContext, useContext, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   authApi,
   clearAccessToken,
   getAccessToken,
   saveAccessToken,
 } from '../services/api.js'
-
-const AuthContext = createContext(null)
+import { AuthContext } from './authContext.js'
 
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(getAccessToken)
@@ -71,14 +70,4 @@ export function AuthProvider({ children }) {
       {children}
     </AuthContext.Provider>
   )
-}
-
-export function useAuth() {
-  const value = useContext(AuthContext)
-
-  if (!value) {
-    throw new Error('useAuth doit être utilisé dans AuthProvider.')
-  }
-
-  return value
 }

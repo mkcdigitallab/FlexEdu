@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext.jsx'
+import { useAuth } from '../context/useAuth.js'
 import { coursesApi, enrollmentsApi } from '../services/api.js'
 import { Card } from '../components/Card.jsx'
 import { Footer } from '../components/Footer.jsx'
