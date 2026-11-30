@@ -1,5 +1,5 @@
 export const courseCategories = [
   { value: 'Dev', label: 'Développement' },
-  { value: 'Data', label: 'Données' },
-  { value: 'other', label: 'Autres' },
+  { value: 'Data', label: 'Data & analyse' },
+  { value: 'other', label: 'Autres domaines' },
 ]
