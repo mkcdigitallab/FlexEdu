@@ -7701,3 +7701,60 @@ body {
     transition: none;
   }
 }
+
+
+.learner-course-actions {
+  display: grid;
+  gap: 13px;
+}
+
+.learner-lessons-link {
+  width: 100%;
+  min-height: 42px;
+  justify-content: space-between;
+  padding-inline: 14px;
+  border-radius: 10px;
+  background: #4f46e5;
+  font-size: 11px;
+}
+
+.teacher-lessons-link {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 13px;
+  border: 1px solid #dce2f7;
+  border-radius: 10px;
+  background: #f6f7ff;
+  color: #4f46e5;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: background .2s ease, border-color .2s ease, transform .2s ease;
+}
+
+.teacher-lessons-link:hover {
+  transform: translateY(-1px);
+  border-color: #aeb8f3;
+  background: #eef0ff;
+}
+
+@media (max-width: 680px) {
+  .learner-course-actions {
+    gap: 11px;
+  }
+
+  .teacher-lessons-link {
+    grid-column: 1 / -1;
+    justify-self: start;
+    width: fit-content;
+  }
+}
+
+@media (max-width: 420px) {
+  .teacher-lessons-link {
+    width: 100%;
+  }
+}
