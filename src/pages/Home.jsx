@@ -124,7 +124,16 @@ export function Home() {
           ) : featuredCourses.length ? (
             <div className="course-grid">
               {featuredCourses.map((course, index) => (
-                <Card key={course.id} course={course} index={index} />
+                <Card
+                  key={course.id}
+                  course={course}
+                  index={index}
+                  action={
+                    <Link className="btn btn-outline" to={`/courses/${encodeURIComponent(course.id)}`}>
+                      Voir la formation <Icon name="arrow" size={15} />
+                    </Link>
+                  }
+                />
               ))}
             </div>
           ) : (
