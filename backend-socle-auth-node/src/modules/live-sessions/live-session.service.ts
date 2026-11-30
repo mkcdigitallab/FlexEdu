@@ -11,17 +11,31 @@ import {
   EncodedFileOutput,
   EncodedFileType,
   EgressClient,
+  RoomServiceClient,
   S3Upload,
 } from 'livekit-server-sdk'
 import { env } from '../../config/env.js'
+import { logger } from '../../config/logger.js'
 import { AppError, ConflictError, ForbiddenError, NotFoundError } from '../../shared/errors.js'
 import type { RequesterContext } from '../courses/course.service.js'
 import { LiveSessionRepository } from './live-session.repository.js'
 import type { CreateLiveSessionInput, UpdateLiveSessionInput } from './live-session.schema.js'
 import { LiveSession } from './live-session.model.js'
 
+type RoomServiceClientLike = {
+  deleteRoom(roomName: string): Promise<unknown>
+}
+
 export class LiveSessionService {
-  constructor(private readonly repository: LiveSessionRepository) {}
+  constructor(
+    private readonly repository: LiveSessionRepository,
+    private readonly createRoomServiceClient: (
+      apiUrl: string,
+      apiKey: string,
+      apiSecret: string,
+    ) => RoomServiceClientLike = (apiUrl, apiKey, apiSecret) =>
+      new RoomServiceClient(apiUrl, apiKey, apiSecret),
+  ) {}
 
   async listMine(requester: RequesterContext) {
     const sessions =
@@ -109,6 +123,20 @@ export class LiveSessionService {
     }
     session.status = 'ended'
     await session.save()
+
+    // La session est déjà terminée en base : une erreur LiveKit ne doit pas annuler cette transition.
+    try {
+      const { apiKey, apiSecret, apiUrl } = this.requireLiveKitConfig()
+      await this.createRoomServiceClient(apiUrl, apiKey, apiSecret).deleteRoom(session.roomName)
+    } catch (error) {
+      if (!this.isRoomNotFoundError(error)) {
+        logger.error(
+          { err: error, liveSessionId: session.id, roomName: session.roomName },
+          'Impossible de fermer la salle LiveKit après la fin du live.',
+        )
+      }
+    }
+
     return session.toSafeJSON()
   }
 
@@ -253,6 +281,13 @@ export class LiveSessionService {
       throw new NotFoundError('Live introuvable.')
     }
     return session
+  }
+
+  private isRoomNotFoundError(error: unknown): boolean {
+    const message = error instanceof Error ? error.message : String(error)
+    return /(?:room|resource).*(?:not found|does not exist)|(?:not found|does not exist).*(?:room|resource)/i.test(
+      message,
+    )
   }
 
   private egressClient(): EgressClient {
