@@ -3,10 +3,13 @@ import { describe, expect, it, vi } from 'vitest'
 import { Course } from '../courses/course.model.js'
 import { Enrollment } from '../enrollments/enrollment.model.js'
 import { Lesson } from './lesson.model.js'
+import { initializeModels } from '../../database/models.js'
 import type { ILessonRepository } from './lesson.repository.js'
 import type { ICourseRepository } from '../courses/course.repository.js'
 import type { IEnrollmentRepository } from '../enrollments/enrollment.repository.js'
 import { LessonService } from './lesson.service.js'
+
+initializeModels()
 
 function fixtures(status: 'published' | 'draft' = 'published') {
   const teacherId = randomUUID()
