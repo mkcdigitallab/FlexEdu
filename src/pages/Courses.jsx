@@ -8,6 +8,12 @@ import { Header } from '../components/Header.jsx'
 import { Icon } from '../components/Icon.jsx'
 import { courseCategories } from '../data/courseCategories.js'
 
+const levelOptions = [
+  { value: 'beginner', label: 'Débutant' },
+  { value: 'intermediate', label: 'Intermédiaire' },
+  { value: 'advanced', label: 'Avancé' },
+]
+
 export function Courses() {
   const [params, setParams] = useSearchParams()
   const { isAuthenticated, user } = useAuth()
@@ -23,58 +29,37 @@ export function Courses() {
   const requestKey = JSON.stringify({ page, search, level, category })
   const loading = loadedKey !== requestKey
 
-  async function enroll(courseId) {
-    setEnrollmentStates((current) => ({
-      ...current,
-      [courseId]: { loading: true, message: '' },
-    }))
-
-    try {
-      await enrollmentsApi.enroll(courseId)
-      setEnrollmentStates((current) => ({
-        ...current,
-        [courseId]: { loading: false, success: true, message: '' },
-      }))
-    } catch (requestError) {
-      setEnrollmentStates((current) => ({
-        ...current,
-        [courseId]: {
-          loading: false,
-          success: false,
-          message: requestError.message,
-        },
-      }))
-    }
-  }
-
   useEffect(() => {
-    let live = true
-    coursesApi
-      .list({ page, per_page: 9, search, level, category })
+    let active = true
+    coursesApi.list({ page, per_page: 9, search, level, category })
       .then((response) => {
-        if (!live) return
-        const data = response.data?.items || response.data?.courses || response.data || []
-        setRows(Array.isArray(data) ? data : [])
-        setMeta(
-          response.meta || {
-            page: 1,
-            total_pages: 1,
-            total: Array.isArray(data) ? data.length : 0,
-          },
-        )
+        if (!active) return
+        const data = Array.isArray(response.data)
+          ? response.data
+          : response.data?.items || response.data?.courses || []
+        setRows(data)
+        setMeta(response.meta || { page, total_pages: 1, total: data.length })
         setError('')
       })
       .catch((requestError) => {
-        if (live) setError(requestError.message)
+        if (active) setError(requestError.message)
       })
       .finally(() => {
-        if (live) setLoadedKey(requestKey)
+        if (active) setLoadedKey(requestKey)
       })
-
-    return () => {
-      live = false
-    }
+    return () => { active = false }
   }, [page, search, level, category, requestKey])
+
+  function updateFilters(next = {}) {
+    const values = {
+      search,
+      level,
+      category,
+      ...next,
+      page: '1',
+    }
+    setParams(Object.fromEntries(Object.entries(values).filter(([, value]) => value)))
+  }
 
   function go(nextPage) {
     setParams({
@@ -85,167 +70,115 @@ export function Courses() {
     })
   }
 
-  function updateFilters(
-    nextSearch = search,
-    nextLevel = level,
-    nextCategory = category,
-  ) {
-    setParams({
-      ...(nextSearch ? { search: nextSearch } : {}),
-      ...(nextLevel ? { level: nextLevel } : {}),
-      ...(nextCategory ? { category: nextCategory } : {}),
-      page: '1',
-    })
+  async function enroll(courseId) {
+    setEnrollmentStates((current) => ({ ...current, [courseId]: { loading: true } }))
+    try {
+      await enrollmentsApi.enroll(courseId)
+      setEnrollmentStates((current) => ({ ...current, [courseId]: { success: true } }))
+    } catch (requestError) {
+      setEnrollmentStates((current) => ({
+        ...current,
+        [courseId]: { error: requestError.message },
+      }))
+    }
   }
 
   return (
     <>
       <Header />
-      <main className="inner">
-        <div className="page-heading">
-          <span className="kicker">LA BIBLIOTHÈQUE FLEXEDU</span>
-          <h1>
-            Des idées à explorer.
-            <br />
-            <em>Des compétences à bâtir.</em>
-          </h1>
-          <p>Choisissez un sujet qui vous inspire. Le reste se construit en avançant.</p>
-        </div>
-        <div className="toolbar">
-          <label>
-            <Icon name="search" />
+      <main className="inner catalog-page">
+        <section className="catalog-intro">
+          <span className="kicker"><i /> LE CATALOGUE FLEXEDU</span>
+          <h1>La prochaine compétence que vous développez <em>commence ici.</em></h1>
+          <p>Parcourez les formations disponibles et choisissez celle qui vous aidera à atteindre votre prochain objectif.</p>
+        </section>
+
+        <section className="catalog-tools" aria-label="Filtres du catalogue">
+          <label className="catalog-search">
+            <Icon name="search" size={19} />
             <input
+              type="search"
               value={search}
-              onChange={(event) => updateFilters(event.target.value, level)}
-              placeholder="Rechercher un cours…"
-              aria-label="Rechercher un cours"
+              onChange={(event) => updateFilters({ search: event.target.value })}
+              placeholder="Rechercher une formation ou un sujet"
+              aria-label="Rechercher une formation"
             />
           </label>
-          <select
-            aria-label="Filtrer par niveau"
-            value={level}
-            onChange={(event) => {
-              updateFilters(search, event.target.value)
-            }}
-          >
-            <option value="">Tous les niveaux</option>
-            <option value="beginner">Débutant</option>
-            <option value="intermediate">Intermédiaire</option>
-            <option value="advanced">Avancé</option>
-          </select>
-          <select
-            aria-label="Filtrer par catégorie"
-            value={category}
-            onChange={(event) => {
-              updateFilters(search, level, event.target.value)
-            }}
-          >
-            <option value="">Toutes les catégories</option>
-            {courseCategories.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <label className="catalog-select">
+            <span>Niveau</span>
+            <select value={level} onChange={(event) => updateFilters({ level: event.target.value })}>
+              <option value="">Tous les niveaux</option>
+              {levelOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          </label>
+          <label className="catalog-select">
+            <span>Domaine</span>
+            <select value={category} onChange={(event) => updateFilters({ category: event.target.value })}>
+              <option value="">Tous les domaines</option>
+              {courseCategories.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          {(search || level || category) && (
+            <button className="catalog-reset" type="button" onClick={() => setParams({})}>
+              Effacer les filtres
+            </button>
+          )}
+        </section>
+
+        <div className="catalog-results-heading">
+          <div><strong>{loading ? '…' : meta.total ?? rows.length}</strong><span> formations disponibles</span></div>
+          {(search || level || category) && <p>Résultats filtrés selon votre recherche</p>}
         </div>
+
         {loading ? (
-          <div className="state">
-            <i className="spinner" />
-            Chargement des cours…
-          </div>
+          <div className="state"><i className="spinner" />Recherche des formations…</div>
         ) : error ? (
-          <div className="alert">
-            <b>Impossible de charger les cours.</b>
+          <div className="catalog-feedback" role="alert">
+            <h2>Le catalogue ne répond pas pour le moment.</h2>
             <p>{error}</p>
-            <button onClick={() => go(page)}>Réessayer</button>
+            <button className="btn btn-outline" type="button" onClick={() => go(page)}>Réessayer</button>
           </div>
         ) : rows.length ? (
-          <div className="course-grid">
+          <div className="course-grid catalog-grid">
             {rows.map((course, index) => {
               const enrollment = enrollmentStates[course.id]
-              const detailsLink = (
-                <Link
-                  className="btn btn-outline card-detail-button"
-                  to={`/courses/${encodeURIComponent(course.id)}`}
-                  aria-label={`Voir le détail de ${course.title}`}
-                >
-                  Voir le détail <Icon name="arrow" size={15} />
+              const details = (
+                <Link className="btn btn-outline card-detail-button" to={`/courses/${encodeURIComponent(course.id)}`}>
+                  Voir la formation <Icon name="arrow" size={15} />
                 </Link>
               )
-              let action = detailsLink
-
-              if (!isAuthenticated) {
-                action = (
-                  <>
-                    {detailsLink}
-                    <Link className="card-action-link" to="/login">
-                      Connectez-vous pour vous inscrire
-                    </Link>
-                  </>
-                )
-              } else if (user?.role === 'learner') {
+              let action = details
+              if (isAuthenticated && user?.role === 'learner') {
                 action = enrollment?.success ? (
-                  <>
-                    {detailsLink}
-                    <Link className="card-action-link" to="/my-courses">
-                      Inscription confirmée · Voir mes formations
-                    </Link>
-                  </>
+                  <><span className="catalog-enrolled">Inscription confirmée</span><Link className="btn btn-primary" to="/my-courses">Ouvrir mes formations <Icon name="arrow" size={15} /></Link></>
                 ) : (
-                  <>
-                    {detailsLink}
-                    <button
-                      className="btn btn-primary card-enroll-button"
-                      type="button"
-                      disabled={enrollment?.loading}
-                      onClick={() => enroll(course.id)}
-                    >
-                      {enrollment?.loading ? 'Inscription…' : 'Suivre ce cours'}
-                      <Icon name="arrow" size={15} />
-                    </button>
-                    {enrollment?.message && (
-                      <small className="card-action-error" role="alert">
-                        {enrollment.message}
-                      </small>
-                    )}
-                  </>
+                  <>{details}<button className="btn btn-primary card-enroll-button" type="button" disabled={enrollment?.loading} onClick={() => enroll(course.id)}>{enrollment?.loading ? 'Inscription…' : 'M’inscrire'} <Icon name="arrow" size={15} /></button>{enrollment?.error && <small className="card-action-error" role="alert">{enrollment.error}</small>}</>
                 )
+              } else if (!isAuthenticated) {
+                action = <>{details}<Link className="catalog-signin-link" to="/login">Connectez-vous pour vous inscrire</Link></>
               }
-
-              return (
-                <Card
-                  key={course.id}
-                  course={course}
-                  index={index}
-                  action={action}
-                />
-              )
+              return <Card key={course.id} course={course} index={index} action={action} />
             })}
           </div>
         ) : (
-          <div className="empty">
-            <span>✳</span>
-            <h3>Aucun cours trouvé</h3>
-            <p>Essayez un autre mot-clé ou modifiez vos filtres.</p>
-            <button type="button" onClick={() => updateFilters('', '', '')}>
-              Effacer les filtres
-            </button>
+          <div className="catalog-empty">
+            <span><Icon name="search" size={24} /></span>
+            <h2>Aucune formation ne correspond à votre recherche.</h2>
+            <p>Essayez un autre terme ou élargissez les filtres.</p>
+            <button className="btn btn-outline" type="button" onClick={() => setParams({})}>Voir toutes les formations</button>
           </div>
         )}
-        <div className="pagination">
-          <span>{meta.total || rows.length} parcours disponibles</span>
-          <div>
-            <button disabled={page <= 1} onClick={() => go(page - 1)}>
-              ←
-            </button>
-            <b>
-              {page} / {meta.total_pages || 1}
-            </b>
-            <button disabled={page >= (meta.total_pages || 1)} onClick={() => go(page + 1)}>
-              →
-            </button>
-          </div>
-        </div>
+
+        {!loading && !error && meta.total_pages > 1 && (
+          <nav className="pagination catalog-pagination" aria-label="Pagination du catalogue">
+            <span>Page {page} sur {meta.total_pages}</span>
+            <div>
+              <button type="button" disabled={page <= 1} onClick={() => go(page - 1)} aria-label="Page précédente">←</button>
+              <b>{page} / {meta.total_pages}</b>
+              <button type="button" disabled={page >= meta.total_pages} onClick={() => go(page + 1)} aria-label="Page suivante">→</button>
+            </div>
+          </nav>
+        )}
       </main>
       <Footer />
     </>
