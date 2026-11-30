@@ -263,11 +263,11 @@ export function TeacherSpace() {
               <div><strong>{loading ? '—' : meta.total}</strong><span>Formations au total</span></div>
             </article>
             <article className="teacher-metric-card">
-              <span className="teacher-metric-icon is-green"><Icon name="check" size={19} /></span>
+              <span className="teacher-metric-icon is-green"><Icon name="spark" size={19} /></span>
               <div><strong>{loading ? '—' : publishedCount}</strong><span>Publiées sur cette page</span></div>
             </article>
             <article className="teacher-metric-card">
-              <span className="teacher-metric-icon is-amber"><Icon name="edit" size={19} /></span>
+              <span className="teacher-metric-icon is-amber"><Icon name="book" size={19} /></span>
               <div><strong>{loading ? '—' : draftCount}</strong><span>Brouillons sur cette page</span></div>
             </article>
             <article className="teacher-metric-card">
