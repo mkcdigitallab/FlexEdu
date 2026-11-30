@@ -9375,3 +9375,174 @@ button.btn-primary:hover:not(:disabled) {
 }
 .site-footer-column > a, .site-footer-bottom a { color: #c8d2e7; }
 .site-footer-column > a:hover, .site-footer-bottom a:hover { color: #fff; }
+
+
+/* Accueil — parcours plus lisible et sections mieux différenciées */
+.home-premium .home-hero {
+  min-height: 620px;
+  gap: clamp(34px, 5vw, 76px);
+}
+.home-premium .home-hero-copy {
+  max-width: 590px;
+  padding-left: 0;
+}
+.home-premium .home-hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid rgb(112 136 240 / 20%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 58%);
+  letter-spacing: 1.35px;
+  font-size: 9px;
+}
+.home-premium .home-hero-copy h1 {
+  max-width: 610px;
+  margin-top: 23px;
+  font-size: clamp(47px, 5.2vw, 72px);
+  line-height: 1.04;
+  letter-spacing: -3.8px;
+}
+.home-premium .home-hero-copy > p {
+  max-width: 490px;
+  font-size: 15px;
+  line-height: 1.8;
+  color: #64718a;
+}
+.home-premium .home-hero-visual {
+  min-height: 475px;
+  border: 7px solid rgb(255 255 255 / 72%);
+  box-shadow: 0 26px 70px rgb(31 52 100 / 14%);
+}
+.home-premium .home-visual-label {
+  background: rgb(255 255 255 / 88%);
+  border: 1px solid rgb(255 255 255 / 80%);
+  box-shadow: 0 12px 34px rgb(20 39 79 / 14%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.home-premium .home-domain-section {
+  padding-top: 66px;
+  padding-bottom: 76px;
+}
+.home-premium .home-journey-section {
+  position: relative;
+  margin: 14px 0 32px;
+  padding: clamp(34px, 5vw, 66px);
+  overflow: hidden;
+  border: 1px solid rgb(206 218 245 / 78%);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 92% 0%, rgb(112 136 240 / 13%), transparent 32%),
+    linear-gradient(135deg, rgb(255 255 255 / 94%), rgb(239 243 255 / 92%));
+  box-shadow: 0 22px 60px rgb(35 54 111 / 6%);
+}
+.home-journey-heading {
+  max-width: 610px;
+  margin-bottom: 34px;
+}
+.home-journey-heading h2 {
+  margin: 15px 0 12px;
+  color: #172b4d;
+  font: 700 clamp(34px, 4vw, 48px)/1.12 Manrope, sans-serif;
+  letter-spacing: -2.2px;
+}
+.home-journey-heading h2 em {
+  color: #7088f0;
+  font: italic 500 1.02em Georgia, serif;
+}
+.home-journey-heading > p {
+  max-width: 510px;
+  margin: 0;
+  color: #68758a;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.home-journey-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+.home-journey-card {
+  position: relative;
+  min-height: 220px;
+  padding: 25px 24px 23px;
+  border: 1px solid #e3e9f7;
+  border-radius: 15px;
+  background: rgb(255 255 255 / 78%);
+  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+.home-journey-card:hover {
+  transform: translateY(-5px);
+  border-color: #cbd5fb;
+  box-shadow: 0 16px 36px rgb(35 54 111 / 9%);
+}
+.home-journey-number {
+  position: absolute;
+  top: 23px;
+  right: 23px;
+  color: #9aa8c6;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.home-journey-icon {
+  display: grid;
+  width: 45px;
+  height: 45px;
+  margin-bottom: 25px;
+  place-items: center;
+  border: 1px solid #e0e6ff;
+  border-radius: 13px;
+  background: #f0f3ff;
+  color: #6079e3;
+}
+.home-journey-card h3 {
+  margin: 0 0 8px;
+  color: #1d3154;
+  font: 700 18px Manrope, sans-serif;
+}
+.home-journey-card p {
+  max-width: 290px;
+  margin: 0;
+  color: #68758a;
+  font-size: 12px;
+  line-height: 1.75;
+}
+.home-journey-card-featured {
+  border-color: rgb(112 136 240 / 30%);
+  background: linear-gradient(145deg, #f0f3ff, #fff 78%);
+}
+@media (max-width: 900px) {
+  .home-premium .home-hero { min-height: auto; gap: 28px; }
+  .home-premium .home-hero-visual { min-height: 390px; }
+  .home-journey-grid { gap: 10px; }
+  .home-journey-card { padding: 21px 18px; }
+}
+@media (max-width: 700px) {
+  .home-premium .home-hero-copy h1 {
+    font-size: clamp(40px, 10vw, 54px);
+    letter-spacing: -2.6px;
+  }
+  .home-premium .home-hero-visual {
+    min-height: 300px;
+    border-width: 4px;
+  }
+  .home-premium .home-journey-section {
+    margin: 5px 0 18px;
+    padding: 28px 20px;
+    border-radius: 16px;
+  }
+  .home-journey-heading h2 {
+    font-size: 33px;
+    letter-spacing: -1.5px;
+  }
+  .home-journey-grid { grid-template-columns: 1fr; }
+  .home-journey-card { min-height: 0; padding: 20px; }
+  .home-journey-icon { margin-bottom: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-journey-card { transition: none; }
+  .home-journey-card:hover { transform: none; }
+}
