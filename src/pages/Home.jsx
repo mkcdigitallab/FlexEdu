@@ -69,8 +69,9 @@ export function Home() {
         <section className="home-hero">
           <div className="home-hero-copy">
             
-            <h1>Le prochain chapitre de votre vie <em>commence ici.</em></h1>
-            <p>Explorez des formations, développez des compétences concrètes et donnez une nouvelle direction à vos ambitions.</p>
+            <span className="home-eyebrow home-hero-eyebrow">APPRENDRE · PRATIQUER · PROGRESSER</span>
+            <h1>Apprenez quelque chose qui <em>vous fait avancer.</em></h1>
+            <p>Des formations pour découvrir de nouveaux sujets, développer vos compétences et passer à la pratique.</p>
             <form className="home-search home-hero-search" onSubmit={searchCourses}>
               <Icon name="search" size={20} />
               <input
@@ -98,7 +99,7 @@ export function Home() {
             <div className="home-visual-shade" />
             <div className="home-visual-label">
               <span className="home-visual-mark"><Icon name="spark" size={19} /></span>
-              <div><strong>Apprendre change tout.</strong><small>À vous de jouer.</small></div>
+              <div><strong>Votre prochaine compétence.</strong><small>Elle commence par une découverte.</small></div>
             </div>
             <div className="home-visual-index">FLEXEDU <span>·</span> LEARNING PLATFORM</div>
           </div>
@@ -125,6 +126,34 @@ export function Home() {
                 <span className="home-domain-action"><Icon name="arrow" size={17} /></span>
               </Link>
             ))}
+          </div>
+        </section>
+
+        <section className="home-journey-section" aria-labelledby="home-journey-title">
+          <div className="home-journey-heading">
+            <span className="home-eyebrow">SIMPLE ET CONCRET</span>
+            <h2 id="home-journey-title">Votre apprentissage, <em>en trois étapes.</em></h2>
+            <p>Pas besoin de tout prévoir. Choisissez un sujet, trouvez une formation et avancez à votre rythme.</p>
+          </div>
+          <div className="home-journey-grid">
+            <article className="home-journey-card">
+              <span className="home-journey-number">01</span>
+              <span className="home-journey-icon"><Icon name="search" size={21} /></span>
+              <h3>Explorez</h3>
+              <p>Parcourez les domaines et repérez les formations qui correspondent à vos envies.</p>
+            </article>
+            <article className="home-journey-card home-journey-card-featured">
+              <span className="home-journey-number">02</span>
+              <span className="home-journey-icon"><Icon name="book" size={21} /></span>
+              <h3>Choisissez</h3>
+              <p>Consultez le contenu d’une formation et inscrivez-vous pour commencer.</p>
+            </article>
+            <article className="home-journey-card">
+              <span className="home-journey-number">03</span>
+              <span className="home-journey-icon"><Icon name="spark" size={21} /></span>
+              <h3>Progressez</h3>
+              <p>Retrouvez vos apprentissages dans votre espace et continuez étape après étape.</p>
+            </article>
           </div>
         </section>
 
