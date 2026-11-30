@@ -10232,3 +10232,45 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
  .teacher-course-actions{gap:5px}
  .teacher-manage-action{font-size:8px}
 }
+
+
+/* Finitions des écrans de création et de programmation côté formateur */
+.create.inner{width:min(920px,calc(100% - 56px));padding-top:55px}
+.create>.back{min-height:38px;align-items:center;padding:0 12px;border:1px solid #e0e6f3;border-radius:9px;background:#fff}
+.create .page-heading{max-width:740px;margin-bottom:22px;padding:8px 0 20px}
+.create .page-heading h1{max-width:680px;color:#1d2b45;font:750 clamp(36px,4.5vw,54px)/1.08 Manrope,sans-serif;letter-spacing:-2.3px;margin:17px 0 12px}
+.create .page-heading>p{max-width:590px;color:#77849a;font-size:13px;line-height:1.8}
+.create-form:not(.live-schedule-form){grid-template-columns:repeat(2,minmax(0,1fr));gap:19px 22px;padding:clamp(20px,4vw,34px);border:1px solid #e1e7f3;border-radius:19px;background:linear-gradient(145deg,#fff,#fcfcff);box-shadow:0 15px 40px rgba(31,48,91,.055)}
+.create-form:not(.live-schedule-form)>.field:nth-child(1),
+.create-form:not(.live-schedule-form)>.field:nth-child(2){grid-column:1/-1}
+.create-form:not(.live-schedule-form)>.field{gap:9px;color:#40506c;font-size:11px}
+.create-form:not(.live-schedule-form) input,
+.create-form:not(.live-schedule-form) select,
+.create-form:not(.live-schedule-form) textarea{border-color:#e0e6f2;background:#fbfcff;border-radius:11px}
+.create-form:not(.live-schedule-form) textarea{min-height:135px}
+.create-form:not(.live-schedule-form)>.btn{grid-column:1/-1;min-width:220px;justify-self:start;margin-top:5px}
+.create>.alert{margin-bottom:18px;padding:15px 17px;border:1px solid #f0d5d3;border-radius:12px;background:#fff5f4;color:#a6534b}
+.live-sessions-page .live-schedule-form{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px;padding:25px;border:1px solid #e1e7f3;border-radius:18px;background:linear-gradient(145deg,#fff,#fafbff);box-shadow:0 14px 38px rgba(31,48,91,.05)}
+.live-sessions-page .live-schedule-form>h2{grid-column:1/-1;margin:0 0 3px;color:#253552;font:750 19px Manrope,sans-serif;letter-spacing:-.4px}
+.live-sessions-page .live-schedule-form>.field{gap:8px;color:#44536e;font-size:10px}
+.live-sessions-page .live-schedule-form input,
+.live-sessions-page .live-schedule-form select{border-color:#e0e6f2;background:#fbfcff;border-radius:10px}
+.live-sessions-page .live-schedule-form .live-form-row{display:grid;grid-column:1/-1;grid-template-columns:1fr 1fr;gap:18px}
+.live-sessions-page .live-schedule-form>.btn{grid-column:1/-1;justify-self:start;min-width:190px}
+.live-sessions-page .live-session-list{margin-top:42px}
+.live-sessions-page .live-session-list>.list-heading h2{font:750 22px Manrope,sans-serif;letter-spacing:-.7px;color:#1d2b45}
+.live-sessions-page .live-session-card{border:1px solid #e2e8f3;border-radius:15px;background:#fff}
+.live-sessions-page .live-session-info h3{color:#263650}
+.live-sessions-page .live-session-actions{border-color:#edf0f6}
+@media(max-width:760px){
+ .create.inner{width:calc(100% - 36px);padding-top:38px}
+ .create-form:not(.live-schedule-form){grid-template-columns:1fr;padding:20px}
+ .create-form:not(.live-schedule-form)>.field:nth-child(1),
+ .create-form:not(.live-schedule-form)>.field:nth-child(2),
+ .create-form:not(.live-schedule-form)>.btn{grid-column:auto}
+ .live-sessions-page .live-schedule-form{grid-template-columns:1fr;padding:19px}
+ .live-sessions-page .live-schedule-form>h2,
+ .live-sessions-page .live-schedule-form .live-form-row,
+ .live-sessions-page .live-schedule-form>.btn{grid-column:auto}
+ .live-sessions-page .live-schedule-form .live-form-row{grid-template-columns:1fr}
+}
