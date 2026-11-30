@@ -104,7 +104,7 @@ export function Courses() {
             <input
               type="search"
               value={draftSearch}
-              onChange={(event) => setDraftSearch(event.target.value)}}
+              onChange={(event) => setDraftSearch(event.target.value)}
               placeholder="Rechercher une formation ou un sujet"
               aria-label="Rechercher une formation"
             />
