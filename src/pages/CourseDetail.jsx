@@ -71,7 +71,7 @@ export function CourseDetail() {
   const category =
     courseCategories.find(({ value }) => value === course?.category)?.label || 'Formation'
   const level = levels[course?.level] || 'Tous niveaux'
-  const teacherName = course?.teacher?.name || 'Équipe FlexEdu'
+  const teacherName = course?.teacher?.name || ''
 
   useEffect(() => {
     let active = true
@@ -228,9 +228,13 @@ export function CourseDetail() {
                 <h1>{course.title}</h1>
                 <p>{course.description || 'Découvrez le programme et les leçons de cette formation.'}</p>
                 <div className="course-hero-meta">
-                  <span className="course-teacher-avatar">{teacherName.slice(0, 1).toUpperCase()}</span>
-                  <span>Proposé par <strong>{teacherName}</strong></span>
-                  <span className="course-meta-divider" />
+                  {teacherName && (
+                    <>
+                      <span className="course-teacher-avatar">{teacherName.slice(0, 1).toUpperCase()}</span>
+                      <span>Proposé par <strong>{teacherName}</strong></span>
+                      <span className="course-meta-divider" />
+                    </>
+                  )}
                   <span>{lessonsState === 'ready' ? lessons.length : '—'} leçon(s)</span>
                 </div>
               </div>
