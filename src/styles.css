@@ -8292,3 +8292,18 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .stats > div { border-right: 0; border-bottom: 1px solid #dbe4d7; }
   .stats > div:last-child { border-bottom: 0; }
 }
+
+
+.catalog-search button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: var(--green);
+  color: #fff;
+  transition: background .2s ease, transform .2s ease;
+}
+.catalog-search button:hover { background: var(--dark); transform: translateX(2px); }
