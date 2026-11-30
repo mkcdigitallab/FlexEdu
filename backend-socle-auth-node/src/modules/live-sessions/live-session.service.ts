@@ -285,7 +285,7 @@ export class LiveSessionService {
 
   private isRoomNotFoundError(error: unknown): boolean {
     const message = error instanceof Error ? error.message : String(error)
-    return /(?:room|resource).*(?:not found|does not exist)|(?:not found|does not exist).*(?:room|resource)/i.test(
+    return /no\\s+room\\s+found|(?:room|resource).*(?:not[_ ]found|does not exist)|(?:not[_ ]found|does not exist).*(?:room|resource)/i.test(
       message,
     )
   }
