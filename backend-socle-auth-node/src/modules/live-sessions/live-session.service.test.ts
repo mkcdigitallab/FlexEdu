@@ -14,9 +14,9 @@ vi.mock('../../config/env.js', () => ({
 }))
 
 describe('LiveSessionService', () => {
-  let repository
-  let session
-  let service
+  let repository: LiveSessionRepository
+  let session: LiveSession
+  let service: LiveSessionService
 
   beforeEach(() => {
     repository = new LiveSessionRepository()
