@@ -11,12 +11,17 @@ export const lessonParamsSchema = z.object({
 })
 export type LessonParams = z.infer<typeof lessonParamsSchema>
 
+const durationMinutesSchema = z.preprocess(
+  (value) => value === null || value === undefined ? value : Number(value),
+  z.number().int().min(1).max(1000).nullable().optional(),
+)
+
 export const createLessonSchema = z.object({
   title: z.string().trim().min(3).max(160),
   description: z.string().trim().max(500).nullable().optional(),
   content: z.string().trim().min(1).max(100000),
   video_url: z.string().url().max(2048).nullable().optional(),
-  duration_minutes: z.coerce.number().int().min(1).max(1000).nullable().optional(),
+  duration_minutes: durationMinutesSchema,
   position: z.coerce.number().int().min(1).max(10000).optional(),
   is_published: z.boolean().default(false),
 })
@@ -27,7 +32,7 @@ export const updateLessonSchema = z.object({
   description: z.string().trim().max(500).nullable().optional(),
   content: z.string().trim().min(1).max(100000).optional(),
   video_url: z.string().url().max(2048).nullable().optional(),
-  duration_minutes: z.coerce.number().int().min(1).max(1000).nullable().optional(),
+  duration_minutes: durationMinutesSchema,
   position: z.coerce.number().int().min(1).max(10000).optional(),
   is_published: z.boolean().optional(),
 }).refine((data) => Object.keys(data).length > 0, {
