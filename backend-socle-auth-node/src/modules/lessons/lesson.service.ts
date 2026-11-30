@@ -118,9 +118,15 @@ export class LessonService {
   }
 
   private async assertCanManage(courseId: string, requester: RequesterContext) {
-    const { canManage } = await this.getCourseAccess(courseId, requester)
-    if (!canManage) {
-      throw new ForbiddenError('Seul le formateur propriétaire ou un administrateur peut gérer les leçons.')
+    const course = await this.courses.findById(courseId)
+    if (!course) throw new NotFoundError('Cours introuvable.')
+
+    const isAdmin = requester.role === 'admin'
+    const isOwner = requester.role === 'teacher' && course.teacherId === requester.userId
+    if (!isAdmin && !isOwner) {
+      throw new ForbiddenError(
+        'Seul le formateur propriétaire ou un administrateur peut gérer les leçons.',
+      )
     }
   }
 }
