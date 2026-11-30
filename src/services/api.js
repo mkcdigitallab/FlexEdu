@@ -82,6 +82,30 @@ export const coursesApi = {
     }),
 }
 
+export const lessonsApi = {
+  list: (courseId) =>
+    apiRequest(`/courses/${encodeURIComponent(courseId)}/lessons`),
+  get: (courseId, lessonId) =>
+    apiRequest(
+      `/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(lessonId)}`,
+    ),
+  create: (courseId, data) =>
+    apiRequest(`/courses/${encodeURIComponent(courseId)}/lessons`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  update: (courseId, lessonId, data) =>
+    apiRequest(
+      `/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(lessonId)}`,
+      { method: 'PATCH', body: JSON.stringify(data) },
+    ),
+  remove: (courseId, lessonId) =>
+    apiRequest(
+      `/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(lessonId)}`,
+      { method: 'DELETE' },
+    ),
+}
+
 export const enrollmentsApi = {
   mine: (params) => apiRequest(`/enrollments/me${queryString(params)}`),
   enroll: (courseId) =>
