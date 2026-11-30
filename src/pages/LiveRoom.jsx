@@ -58,7 +58,7 @@ export function LiveRoom() {
   const [session, setSession] = useState(null)
   const [messages, setMessages] = useState([])
   const [message, setMessage] = useState('')
-  const [microphoneEnabled, setMicrophoneEnabled] = useState(true)
+  const [microphoneEnabled, setMicrophoneEnabled] = useState(false)
   const [cameraEnabled, setCameraEnabled] = useState(false)
   const [canPublish, setCanPublish] = useState(false)
   const [revision, setRevision] = useState(0)
