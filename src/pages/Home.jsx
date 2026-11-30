@@ -7,12 +7,9 @@ import { Footer } from '../components/Footer.jsx'
 import { Header } from '../components/Header.jsx'
 import { Icon } from '../components/Icon.jsx'
 
-const heroImage =
-  'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1500&q=88'
-
 export function Home() {
   const [searchTerm, setSearchTerm] = useState('')
-  const [featuredCourses, setFeaturedCourses] = useState([])
+  const [courses, setCourses] = useState([])
   const [coursesState, setCoursesState] = useState('loading')
   const navigate = useNavigate()
 
@@ -20,13 +17,13 @@ export function Home() {
     let active = true
 
     coursesApi
-      .list({ page: 1, per_page: 3 })
+      .list({ page: 1, per_page: 6 })
       .then((response) => {
         if (!active) return
         const data = Array.isArray(response.data)
           ? response.data
           : response.data?.items || response.data?.courses || []
-        setFeaturedCourses(data.slice(0, 3))
+        setCourses(data.slice(0, 6))
         setCoursesState('ready')
       })
       .catch(() => {
@@ -48,89 +45,76 @@ export function Home() {
     <>
       <Header />
       <main className="home-page">
-        <section className="hero hero-refresh">
-          <div className="hero-copy">
-            <span className="kicker"><i /> APPRENDRE, À VOTRE FAÇON</span>
-            <h1>
-              Les bonnes compétences ouvrent <em>de nouvelles portes.</em>
-            </h1>
-            <p>
-              Explorez des formations, apprenez à votre rythme et transformez
-              vos idées en compétences concrètes.
-            </p>
-            <form className="home-course-search" onSubmit={searchCourses}>
-              <Icon name="search" size={19} />
-              <input
-                type="search"
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder="Que souhaitez-vous apprendre ?"
-                aria-label="Rechercher une formation"
-              />
-              <button type="submit">
-                Trouver une formation <Icon name="arrow" size={16} />
-              </button>
-            </form>
-            <div className="hero-categories">
-              <span>Explorer par domaine</span>
+        <section className="home-dashboard-intro">
+          <div className="home-intro-copy">
+            <span className="home-eyebrow"><span /> PLATEFORME D’APPRENTISSAGE</span>
+            <h1>Apprenez. <span>Progressez.</span></h1>
+            <p>Accédez aux formations, développez vos compétences et avancez à votre rythme.</p>
+          </div>
+          <div className="home-intro-mark" aria-hidden="true">
+            <span><Icon name="book" size={25} /></span>
+            <div><strong>FlexEdu</strong><small>Votre espace de formation</small></div>
+          </div>
+        </section>
+
+        <section className="home-discovery" aria-label="Rechercher une formation">
+          <div className="home-discovery-heading">
+            <div>
+              <span className="home-eyebrow">TROUVER UNE FORMATION</span>
+              <h2>Que souhaitez-vous apprendre ?</h2>
+            </div>
+            <Link to="/courses" className="home-text-link">Voir le catalogue <Icon name="arrow" size={15} /></Link>
+          </div>
+          <form className="home-search" onSubmit={searchCourses}>
+            <Icon name="search" size={20} />
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              placeholder="Ex. développement web, analyse de données…"
+              aria-label="Rechercher une formation"
+            />
+            <button type="submit">Rechercher <Icon name="arrow" size={16} /></button>
+          </form>
+          <div className="home-domain-row">
+            <span>Explorer par domaine</span>
+            <div>
               {courseCategories.map(({ value, label }) => (
                 <Link key={value} to={`/courses?category=${encodeURIComponent(value)}`}>
-                  {label}
+                  {label}<Icon name="arrow" size={13} />
                 </Link>
               ))}
             </div>
           </div>
-
-          <div className="hero-visual">
-            <div className="hero-photo-wrap">
-              <img
-                src={heroImage}
-                alt="Des apprenants échangent et travaillent ensemble autour d'un ordinateur"
-                fetchPriority="high"
-              />
-              <div className="hero-photo-caption">
-                <span>APPRENDRE ENSEMBLE</span>
-                <strong>Chaque étape compte.</strong>
-              </div>
-            </div>
-            <div className="hero-note">
-              <span className="hero-note-icon"><Icon name="book" size={19} /></span>
-              <span><strong>Un parcours à la fois</strong><small>Avancez sans vous comparer.</small></span>
-            </div>
-          </div>
         </section>
 
-        <section className="section home-catalog-section">
-          <div className="section-title">
+        <section className="home-catalog-section">
+          <div className="home-section-heading">
             <div>
-              <span className="section-eyebrow">LE CATALOGUE</span>
-              <h2>Apprenez quelque chose <em>qui compte.</em></h2>
-              <p className="home-section-intro">
-                Des formations conçues pour vous aider à comprendre, pratiquer et progresser.
-              </p>
+              <span className="home-eyebrow">À DÉCOUVRIR</span>
+              <h2>Les formations disponibles</h2>
+              <p>Choisissez un sujet et commencez à apprendre.</p>
             </div>
-            <Link className="btn btn-outline" to="/courses">
-              Toutes les formations <Icon name="arrow" size={16} />
-            </Link>
+            <Link to="/courses" className="home-catalog-link">Tout le catalogue <Icon name="arrow" size={16} /></Link>
           </div>
 
           {coursesState === 'loading' ? (
             <div className="home-courses-state"><i className="spinner" />Chargement des formations…</div>
           ) : coursesState === 'error' ? (
-            <div className="home-courses-state">
-              <p>Le catalogue est momentanément indisponible.</p>
-              <Link to="/courses">Accéder au catalogue</Link>
+            <div className="home-courses-state home-state-error">
+              <p>Impossible de charger le catalogue pour le moment.</p>
+              <button type="button" onClick={() => window.location.reload()}>Réessayer</button>
             </div>
-          ) : featuredCourses.length ? (
-            <div className="course-grid">
-              {featuredCourses.map((course, index) => (
+          ) : courses.length ? (
+            <div className="course-grid home-course-grid">
+              {courses.map((course, index) => (
                 <Card
                   key={course.id}
                   course={course}
                   index={index}
                   action={
                     <Link className="btn btn-outline" to={`/courses/${encodeURIComponent(course.id)}`}>
-                      Voir la formation <Icon name="arrow" size={15} />
+                      Consulter <Icon name="arrow" size={15} />
                     </Link>
                   }
                 />
@@ -139,49 +123,19 @@ export function Home() {
           ) : (
             <div className="home-courses-empty">
               <span><Icon name="book" size={25} /></span>
-              <h3>Le catalogue se prépare.</h3>
-              <p>Les formations publiées apparaîtront ici dès qu'elles seront disponibles.</p>
-              <Link className="btn btn-outline" to="/courses">Parcourir le catalogue</Link>
+              <h3>Aucune formation publiée pour le moment</h3>
+              <p>Les nouvelles formations apparaîtront ici dès leur publication.</p>
             </div>
           )}
         </section>
 
-        <section className="home-method-section">
-          <div className="section home-method-inner">
-            <div className="home-method-heading">
-              <span className="section-eyebrow">UNE MÉTHODE QUI A DU SENS</span>
-              <h2>Comprendre. <em>Pratiquer.</em> Progresser.</h2>
-              <p>
-                Apprendre ne consiste pas à accumuler des vidéos. C'est avancer
-                étape par étape, mettre ses connaissances en pratique et voir
-                ce que l'on sait faire de mieux.
-              </p>
-            </div>
-            <div className="home-method-steps">
-              <article>
-                <span>01</span>
-                <div><Icon name="search" size={21} /><h3>Choisissez</h3><p>Trouvez une formation qui correspond à votre objectif.</p></div>
-              </article>
-              <article>
-                <span>02</span>
-                <div><Icon name="book" size={21} /><h3>Apprenez</h3><p>Suivez les leçons et prenez le temps de comprendre.</p></div>
-              </article>
-              <article>
-                <span>03</span>
-                <div><Icon name="spark" size={21} /><h3>Mettez en pratique</h3><p>Transformez vos nouvelles connaissances en savoir-faire.</p></div>
-              </article>
-            </div>
-          </div>
-        </section>
-
-        <section className="closing home-cta">
+        <section className="home-platform-note">
+          <div className="home-platform-icon"><Icon name="spark" size={20} /></div>
           <div>
-            <span className="section-eyebrow">VOTRE PROCHAINE ÉTAPE</span>
-            <h2>Un nouvel apprentissage peut <em>tout changer.</em></h2>
+            <strong>Apprendre, étape par étape</strong>
+            <p>Retrouvez vos formations et construisez vos compétences à votre rythme.</p>
           </div>
-          <Link className="btn btn-dark" to="/courses">
-            Explorer les formations <Icon name="arrow" size={16} />
-          </Link>
+          <Link to="/courses">Commencer <Icon name="arrow" size={15} /></Link>
         </section>
       </main>
       <Footer />
