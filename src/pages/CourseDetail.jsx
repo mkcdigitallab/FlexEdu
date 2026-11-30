@@ -4,557 +4,390 @@ import { useAuth } from '../context/useAuth.js'
 import { courseCategories } from '../data/courseCategories.js'
 import { levels } from '../data/coursePresentation.js'
 import { coursesApi, enrollmentsApi, lessonsApi } from '../services/api.js'
+import { getCourseCover } from '../components/Card.jsx'
 import { Footer } from '../components/Footer.jsx'
 import { Header } from '../components/Header.jsx'
 import { Icon } from '../components/Icon.jsx'
 
-const emptyLessonForm = {
+const blankLesson = {
   title: '',
   description: '',
   content: '',
   video_url: '',
   duration_minutes: '',
-  is_published: true,
+  is_published: false,
+}
+
+function getYoutubeEmbed(url) {
+  if (!url) return ''
+  try {
+    const parsed = new URL(url)
+    if (parsed.hostname === 'youtu.be') {
+      return `https://www.youtube-nocookie.com/embed/${parsed.pathname.slice(1)}`
+    }
+    if (parsed.hostname.endsWith('youtube.com')) {
+      const videoId = parsed.searchParams.get('v')
+      if (videoId) return `https://www.youtube-nocookie.com/embed/${videoId}`
+      if (parsed.pathname.startsWith('/embed/')) {
+        return `https://www.youtube-nocookie.com${parsed.pathname}`
+      }
+    }
+  } catch {
+    return ''
+  }
+  return ''
 }
 
 export function CourseDetail() {
   const { id } = useParams()
   const { isAuthenticated, user } = useAuth()
   const [course, setCourse] = useState(null)
-  const [loadedKey, setLoadedKey] = useState('')
-  const [requestError, setRequestError] = useState({ key: '', message: '' })
-  const [reloadKey, setReloadKey] = useState(0)
+  const [courseState, setCourseState] = useState('loading')
+  const [courseError, setCourseError] = useState('')
   const [lessons, setLessons] = useState([])
-  const [lessonsStatus, setLessonsStatus] = useState('idle')
+  const [lessonsState, setLessonsState] = useState('idle')
   const [lessonsError, setLessonsError] = useState('')
-  const [lessonsReloadKey, setLessonsReloadKey] = useState(0)
-  const [selectedLessonId, setSelectedLessonId] = useState('')
-  const [lessonForm, setLessonForm] = useState(emptyLessonForm)
-  const [lessonFormError, setLessonFormError] = useState('')
-  const [creatingLesson, setCreatingLesson] = useState(false)
-  const [enrollment, setEnrollment] = useState({
-    courseId: '',
-    loading: false,
-    success: false,
-    error: '',
-  })
+  const [refresh, setRefresh] = useState(0)
+  const [selectedId, setSelectedId] = useState('')
+  const [enrolling, setEnrolling] = useState(false)
+  const [enrollmentError, setEnrollmentError] = useState('')
+  const [enrolled, setEnrolled] = useState(false)
+  const [editorOpen, setEditorOpen] = useState(false)
+  const [editingId, setEditingId] = useState('')
+  const [form, setForm] = useState(blankLesson)
+  const [formError, setFormError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [deletingId, setDeletingId] = useState('')
 
-  const requestKey = `${id}:${reloadKey}`
-  const loading = loadedKey !== requestKey
-  const error = requestError.key === requestKey ? requestError.message : ''
-  const currentEnrollment =
-    enrollment.courseId === course?.id
-      ? enrollment
-      : { loading: false, success: false, error: '' }
-  const canManageLessons = ['teacher', 'admin'].includes(user?.role)
   const selectedLesson = useMemo(
-    () => lessons.find((lesson) => lesson.id === selectedLessonId) || lessons[0] || null,
-    [lessons, selectedLessonId],
+    () => lessons.find((lesson) => lesson.id === selectedId) || lessons[0] || null,
+    [lessons, selectedId],
   )
+  const isAdmin = user?.role === 'admin'
+  const isCourseOwner = user?.role === 'teacher' && course?.teacher_id === user?.id
+  const canManageLessons = isAdmin || isCourseOwner
+  const category =
+    courseCategories.find(({ value }) => value === course?.category)?.label || 'Formation'
+  const level = levels[course?.level] || 'Tous niveaux'
+  const teacherName = course?.teacher?.name || 'Équipe FlexEdu'
 
   useEffect(() => {
     let active = true
-    setCourse(null)
-    setLoadedKey('')
-
-    coursesApi
-      .get(id)
+    setCourseState('loading')
+    setCourseError('')
+    coursesApi.get(id)
       .then((response) => {
-        if (!response.data) {
-          throw new Error('Les informations de cette formation sont indisponibles.')
-        }
-        if (active) setCourse(response.data)
+        if (!active) return
+        setCourse(response.data)
+        setCourseState('ready')
       })
-      .catch((requestError) => {
-        if (active) setRequestError({ key: requestKey, message: requestError.message })
+      .catch((error) => {
+        if (!active) return
+        setCourseError(error.message)
+        setCourseState('error')
       })
-      .finally(() => {
-        if (active) setLoadedKey(requestKey)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [id, requestKey])
+    return () => { active = false }
+  }, [id])
 
   useEffect(() => {
     if (!course?.id || !isAuthenticated) {
       setLessons([])
-      setLessonsStatus('idle')
+      setLessonsState('idle')
       return undefined
     }
-
     let active = true
-    setLessonsStatus('loading')
+    setLessonsState('loading')
     setLessonsError('')
-
-    lessonsApi
-      .list(course.id)
+    lessonsApi.list(course.id)
       .then((response) => {
         if (!active) return
         const rows = Array.isArray(response.data) ? response.data : []
         setLessons(rows)
-        setSelectedLessonId((current) =>
+        setSelectedId((current) =>
           rows.some((lesson) => lesson.id === current) ? current : rows[0]?.id || '',
         )
-        setLessonsStatus('ready')
+        setLessonsState('ready')
       })
-      .catch((requestError) => {
+      .catch((error) => {
         if (!active) return
         setLessons([])
-        if (requestError.status === 403) {
-          setLessonsStatus('locked')
-        } else {
-          setLessonsStatus('error')
-          setLessonsError(requestError.message)
-        }
+        setLessonsState(error.status === 403 ? 'locked' : 'error')
+        setLessonsError(error.message)
       })
-
-    return () => {
-      active = false
-    }
-  }, [course?.id, isAuthenticated, user?.role, lessonsReloadKey])
+    return () => { active = false }
+  }, [course?.id, isAuthenticated, refresh])
 
   async function enroll() {
-    setEnrollment({
-      courseId: course.id,
-      loading: true,
-      success: false,
-      error: '',
-    })
+    setEnrolling(true)
+    setEnrollmentError('')
     try {
       await enrollmentsApi.enroll(course.id)
-      setEnrollment({
-        courseId: course.id,
-        loading: false,
-        success: true,
-        error: '',
-      })
-      setLessonsReloadKey((key) => key + 1)
-    } catch (requestError) {
-      setEnrollment({
-        courseId: course.id,
-        loading: false,
-        success: false,
-        error: requestError.message,
-      })
-    }
-  }
-
-  function updateLessonForm(event) {
-    const { name, value, checked, type } = event.target
-    setLessonForm((current) => ({
-      ...current,
-      [name]: type === 'checkbox' ? checked : value,
-    }))
-  }
-
-  async function createLesson(event) {
-    event.preventDefault()
-    if (!course?.id) return
-
-    setCreatingLesson(true)
-    setLessonFormError('')
-    try {
-      const payload = {
-        title: lessonForm.title.trim(),
-        description: lessonForm.description.trim() || null,
-        content: lessonForm.content.trim(),
-        video_url: lessonForm.video_url.trim() || null,
-        duration_minutes: lessonForm.duration_minutes
-          ? Number(lessonForm.duration_minutes)
-          : null,
-        is_published: lessonForm.is_published,
-      }
-      const response = await lessonsApi.create(course.id, payload)
-      setLessonForm(emptyLessonForm)
-      setLessonsReloadKey((key) => key + 1)
-      if (response.data?.id) setSelectedLessonId(response.data.id)
-    } catch (requestError) {
-      setLessonFormError(requestError.message)
+      setEnrolled(true)
+      setRefresh((value) => value + 1)
+    } catch (error) {
+      setEnrollmentError(error.message)
     } finally {
-      setCreatingLesson(false)
+      setEnrolling(false)
     }
   }
 
-  const category =
-    courseCategories.find(({ value }) => value === course?.category)?.label ||
-    course?.category ||
-    'Formation'
-  const level = levels[course?.level] || course?.level || 'Tous niveaux'
-  const teacherName =
-    course?.teacher?.name || course?.teacher_name || 'Équipe FlexEdu'
+  function openCreateForm() {
+    setEditingId('')
+    setForm(blankLesson)
+    setFormError('')
+    setEditorOpen(true)
+  }
+
+  function openEditForm(lesson) {
+    setEditingId(lesson.id)
+    setForm({
+      title: lesson.title || '',
+      description: lesson.description || '',
+      content: lesson.content || '',
+      video_url: lesson.video_url || '',
+      duration_minutes: lesson.duration_minutes ?? '',
+      is_published: lesson.is_published,
+    })
+    setFormError('')
+    setEditorOpen(true)
+  }
+
+  function changeForm(event) {
+    const { name, value, checked, type } = event.target
+    setForm((current) => ({ ...current, [name]: type === 'checkbox' ? checked : value }))
+  }
+
+  async function saveLesson(event) {
+    event.preventDefault()
+    setSaving(true)
+    setFormError('')
+    const payload = {
+      title: form.title.trim(),
+      description: form.description.trim() || null,
+      content: form.content.trim(),
+      video_url: form.video_url.trim() || null,
+      duration_minutes: form.duration_minutes === '' ? null : Number(form.duration_minutes),
+      is_published: form.is_published,
+    }
+    try {
+      const response = editingId
+        ? await lessonsApi.update(course.id, editingId, payload)
+        : await lessonsApi.create(course.id, payload)
+      const savedId = response.data?.id || editingId
+      setEditorOpen(false)
+      setEditingId('')
+      setForm(blankLesson)
+      setSelectedId(savedId)
+      setRefresh((value) => value + 1)
+    } catch (error) {
+      setFormError(error.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function deleteLesson(lesson) {
+    if (!window.confirm(`Supprimer la leçon « ${lesson.title} » ? Cette action est définitive.`)) return
+    setDeletingId(lesson.id)
+    try {
+      await lessonsApi.remove(course.id, lesson.id)
+      if (selectedId === lesson.id) setSelectedId('')
+      setRefresh((value) => value + 1)
+    } catch (error) {
+      setLessonsError(error.message)
+    } finally {
+      setDeletingId('')
+    }
+  }
+
+  const cover = getCourseCover(course)
 
   return (
     <>
       <Header />
-      <main className="inner course-detail-page">
-        <Link className="back course-detail-back" to="/courses">
-          <Icon name="arrow" size={15} />
-          Retour au catalogue
+      <main className="inner course-detail-page course-learning-page">
+        <Link className="back course-detail-back" to={canManageLessons ? '/teacher' : '/courses'}>
+          <Icon name="arrow" size={15} /> {canManageLessons ? 'Retour à mes formations' : 'Retour aux formations'}
         </Link>
 
-        {loading ? (
-          <div className="state">
-            <i className="spinner" />
-            Chargement du détail de la formation…
-          </div>
-        ) : error ? (
+        {courseState === 'loading' ? (
+          <div className="state"><i className="spinner" />Chargement de la formation…</div>
+        ) : courseState === 'error' ? (
           <div className="course-detail-error" role="alert">
-            <h1>Impossible d’afficher cette formation.</h1>
-            <p>{error}</p>
-            <div>
-              <button
-                className="btn btn-primary"
-                type="button"
-                onClick={() => setReloadKey((key) => key + 1)}
-              >
-                Réessayer
-              </button>
-              <Link className="btn btn-outline" to="/courses">
-                Retour au catalogue
-              </Link>
-            </div>
+            <h1>Cette formation est inaccessible.</h1>
+            <p>{courseError}</p>
+            <Link className="btn btn-primary" to="/courses">Retour au catalogue</Link>
           </div>
-        ) : (
-          course && (
-            <>
-              <header className="course-detail-heading">
-                <span className="kicker">{category} · Formation publiée</span>
+        ) : course && (
+          <>
+            <section className="course-hero">
+              <div className="course-hero-copy">
+                <div className="course-breadcrumb"><span>{category}</span><i /> <span>{level}</span></div>
                 <h1>{course.title}</h1>
-                <p className="lead">
-                  {course.description ||
-                    'Découvrez le programme et les informations de cette formation.'}
-                </p>
-                <div className="course-detail-facts">
-                  <span>
-                    <Icon name="book" size={17} />
-                    {level}
-                  </span>
-                  <span>
-                    <Icon name="spark" size={17} />
-                    {category}
-                  </span>
-                  <span>
-                    <span className="teacher-avatar" aria-hidden="true">
-                      {teacherName.slice(0, 1).toUpperCase()}
-                    </span>
-                    {teacherName}
-                  </span>
+                <p>{course.description || 'Découvrez le programme et les leçons de cette formation.'}</p>
+                <div className="course-hero-meta">
+                  <span className="course-teacher-avatar">{teacherName.slice(0, 1).toUpperCase()}</span>
+                  <span>Proposé par <strong>{teacherName}</strong></span>
+                  <span className="course-meta-divider" />
+                  <span>{lessonsState === 'ready' ? lessons.length : '—'} leçon(s)</span>
                 </div>
-              </header>
+              </div>
+              <div className="course-hero-image">
+                <img src={cover} alt="" />
+                <span className="course-image-label">FLEXEDU · FORMATION</span>
+              </div>
+            </section>
 
-              <div className="detail-grid course-detail-grid">
-                <section className="course-detail-content">
-                  <div className="course-detail-visual" aria-hidden="true">
-                    <span className="course-detail-visual-mark">
-                      <Icon name="book" size={48} />
-                    </span>
-                    <span>APPRENDRE · PRATIQUER · PROGRESSER</span>
-                  </div>
-                  <h2>À propos de cette formation</h2>
-                  <p>
-                    {course.description ||
-                      'Le formateur ajoutera bientôt plus d’informations sur cette formation.'}
-                  </p>
-                </section>
-
-                <aside className="enroll-box course-detail-box">
-                  <div>
-                    <span className="course-detail-label">{category}</span>
-                    <h3>Prêt à commencer ?</h3>
-                    <p>
-                      Retrouvez les leçons du parcours et avancez à votre rythme
-                      avec {teacherName}.
-                    </p>
-                    {isAuthenticated && user?.role === 'learner' ? (
-                      currentEnrollment.success ? (
-                        <Link className="btn btn-primary" to="/my-courses">
-                          Voir mes formations
-                          <Icon name="arrow" size={15} />
-                        </Link>
-                      ) : (
-                        <button
-                          className="btn btn-primary course-detail-enroll-button"
-                          type="button"
-                          disabled={currentEnrollment.loading}
-                          onClick={enroll}
-                        >
-                          {currentEnrollment.loading
-                            ? 'Inscription…'
-                            : 'Suivre cette formation'}
-                          <Icon name="arrow" size={15} />
-                        </button>
-                      )
-                    ) : !isAuthenticated ? (
-                      <Link className="btn btn-primary" to="/login">
-                        Se connecter pour s’inscrire
-                        <Icon name="arrow" size={15} />
-                      </Link>
-                    ) : (
-                      <Link
-                        className="btn btn-outline"
-                        to={user?.role === 'teacher' ? '/teacher' : '/courses'}
-                      >
-                        Retour à mon espace
-                      </Link>
-                    )}
-                    {currentEnrollment.error && (
-                      <p className="course-detail-enroll-error" role="alert">
-                        {currentEnrollment.error}
-                      </p>
-                    )}
-                    {currentEnrollment.success && (
-                      <p className="course-detail-enroll-success" role="status">
-                        Inscription confirmée. Les leçons sont maintenant accessibles.
-                      </p>
-                    )}
-                    <small>
-                      Niveau : {level}
-                      <br />
-                      Formateur : {teacherName}
-                    </small>
-                  </div>
-                </aside>
+            <section className="course-learning-section">
+              <div className="course-learning-heading">
+                <div>
+                  <span className="section-eyebrow">VOTRE PARCOURS</span>
+                  <h2>Le programme de la formation</h2>
+                  <p>Suivez les leçons dans l’ordre et avancez à votre rythme.</p>
+                </div>
+                {canManageLessons && (
+                  <button className="btn btn-primary" type="button" onClick={openCreateForm}>
+                    <Icon name="plus" size={16} /> Ajouter une leçon
+                  </button>
+                )}
               </div>
 
-              <section className="course-lessons" aria-labelledby="course-lessons-title">
-                <div className="course-lessons-heading">
-                  <div>
-                    <span className="kicker">LE PROGRAMME</span>
-                    <h2 id="course-lessons-title">Les leçons de la formation</h2>
-                    <p>
-                      Un parcours organisé étape par étape pour apprendre et mettre
-                      en pratique.
-                    </p>
-                  </div>
-                  <span className="course-lessons-count">
-                    {lessonsStatus === 'ready' ? lessons.length : '—'} leçon
-                    {lessons.length > 1 ? 's' : ''}
-                  </span>
+              {!isAuthenticated ? (
+                <div className="course-access-panel">
+                  <div className="course-access-icon"><Icon name="book" size={23} /></div>
+                  <div><h3>Connectez-vous pour commencer</h3><p>Créez un compte ou connectez-vous pour vous inscrire à cette formation.</p></div>
+                  <Link className="btn btn-primary" to="/login">Se connecter <Icon name="arrow" size={15} /></Link>
                 </div>
-
-                {!isAuthenticated ? (
-                  <div className="course-lessons-message">
-                    <span className="course-lessons-message-icon">
-                      <Icon name="book" size={22} />
-                    </span>
-                    <div>
-                      <h3>Connectez-vous pour accéder au programme</h3>
-                      <p>Les leçons sont réservées aux membres inscrits à cette formation.</p>
-                    </div>
-                    <Link className="btn btn-primary" to="/login">
-                      Se connecter
-                    </Link>
-                  </div>
-                ) : lessonsStatus === 'loading' || lessonsStatus === 'idle' ? (
-                  <div className="course-lessons-loading">
-                    <i className="spinner" />
-                    Chargement des leçons…
-                  </div>
-                ) : lessonsStatus === 'locked' ? (
-                  <div className="course-lessons-message">
-                    <span className="course-lessons-message-icon">
-                      <Icon name="book" size={22} />
-                    </span>
-                    <div>
-                      <h3>Le programme est réservé aux apprenants inscrits</h3>
-                      <p>Inscrivez-vous à cette formation pour déverrouiller ses leçons.</p>
-                    </div>
-                    {user?.role === 'learner' && (
-                      <button
-                        className="btn btn-primary"
-                        type="button"
-                        disabled={currentEnrollment.loading}
-                        onClick={enroll}
-                      >
-                        {currentEnrollment.loading ? 'Inscription…' : 'Débloquer les leçons'}
-                      </button>
-                    )}
-                  </div>
-                ) : lessonsStatus === 'error' ? (
-                  <div className="course-lessons-message is-error" role="alert">
-                    <div>
-                      <h3>Les leçons n’ont pas pu être chargées</h3>
-                      <p>{lessonsError}</p>
-                    </div>
-                    <button
-                      className="btn btn-outline"
-                      type="button"
-                      onClick={() => setLessonsReloadKey((key) => key + 1)}
-                    >
-                      Réessayer
+              ) : lessonsState === 'loading' || lessonsState === 'idle' ? (
+                <div className="course-loading"><i className="spinner" />Préparation du programme…</div>
+              ) : lessonsState === 'locked' ? (
+                <div className="course-access-panel">
+                  <div className="course-access-icon"><Icon name="book" size={23} /></div>
+                  <div><h3>Inscrivez-vous pour accéder aux leçons</h3><p>Le contenu pédagogique est réservé aux apprenants inscrits à cette formation.</p></div>
+                  {user?.role === 'learner' && (
+                    <button className="btn btn-primary" type="button" disabled={enrolling} onClick={enroll}>
+                      {enrolling ? 'Inscription…' : 'M’inscrire à la formation'} <Icon name="arrow" size={15} />
                     </button>
-                  </div>
-                ) : (
-                  <>
-                    {lessons.length ? (
-                      <div className="course-lessons-layout">
-                        <div className="course-lessons-list" aria-label="Liste des leçons">
-                          {lessons.map((lesson, index) => (
-                            <button
-                              className={selectedLesson?.id === lesson.id
-                                ? 'course-lesson-item is-active'
-                                : 'course-lesson-item'}
-                              type="button"
-                              key={lesson.id}
-                              onClick={() => setSelectedLessonId(lesson.id)}
-                            >
-                              <span className="course-lesson-number">
-                                {String(lesson.position || index + 1).padStart(2, '0')}
-                              </span>
-                              <span className="course-lesson-item-copy">
-                                <strong>{lesson.title}</strong>
-                                <small>
-                                  {lesson.duration_minutes
-                                    ? `${lesson.duration_minutes} min`
-                                    : 'À votre rythme'}
-                                  {canManageLessons && !lesson.is_published
-                                    ? ' · Brouillon'
-                                    : ''}
-                                </small>
-                              </span>
-                              <Icon name="arrow" size={16} />
-                            </button>
-                          ))}
-                        </div>
+                  )}
+                </div>
+              ) : lessonsState === 'error' ? (
+                <div className="course-access-panel is-error" role="alert">
+                  <div><h3>Le programme n’a pas pu être chargé</h3><p>{lessonsError}</p></div>
+                  <button className="btn btn-outline" type="button" onClick={() => setRefresh((value) => value + 1)}>Réessayer</button>
+                </div>
+              ) : (
+                <>
+                  {lessons.length ? (
+                    <div className="course-learning-layout">
+                      <nav className="lesson-outline" aria-label="Programme des leçons">
+                        <div className="lesson-outline-heading"><strong>Contenu du cours</strong><span>{lessons.length} leçon(s)</span></div>
+                        {lessons.map((lesson, index) => (
+                          <button
+                            className={selectedLesson?.id === lesson.id ? 'lesson-outline-item is-active' : 'lesson-outline-item'}
+                            key={lesson.id}
+                            type="button"
+                            onClick={() => setSelectedId(lesson.id)}
+                          >
+                            <span className="lesson-outline-number">{String(lesson.position || index + 1).padStart(2, '0')}</span>
+                            <span className="lesson-outline-copy"><strong>{lesson.title}</strong><small>{lesson.duration_minutes ? `${lesson.duration_minutes} min` : 'Leçon'}</small></span>
+                            {canManageLessons && !lesson.is_published && <em>Brouillon</em>}
+                          </button>
+                        ))}
+                      </nav>
 
-                        {selectedLesson && (
-                          <article className="course-lesson-viewer">
-                            <div className="course-lesson-viewer-top">
-                              <span>LEÇON {String(selectedLesson.position).padStart(2, '0')}</span>
-                              {canManageLessons && (
-                                <span className={selectedLesson.is_published
-                                  ? 'lesson-publication is-published'
-                                  : 'lesson-publication'}
-                                >
-                                  {selectedLesson.is_published ? 'Publiée' : 'Brouillon'}
-                                </span>
-                              )}
-                            </div>
-                            <h3>{selectedLesson.title}</h3>
-                            {selectedLesson.description && (
-                              <p className="course-lesson-description">
-                                {selectedLesson.description}
-                              </p>
+                      {selectedLesson && (
+                        <article className="lesson-reading-panel">
+                          <div className="lesson-reading-topline">
+                            <span>LEÇON {String(selectedLesson.position || 1).padStart(2, '0')}</span>
+                            {canManageLessons && (
+                              <div className="lesson-manage-actions">
+                                <button type="button" onClick={() => openEditForm(selectedLesson)}>Modifier</button>
+                                <button type="button" disabled={deletingId === selectedLesson.id} onClick={() => deleteLesson(selectedLesson)}>
+                                  {deletingId === selectedLesson.id ? 'Suppression…' : 'Supprimer'}
+                                </button>
+                              </div>
                             )}
-                            {selectedLesson.video_url && (
-                              <a
-                                className="course-lesson-video"
-                                href={selectedLesson.video_url}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
-                                <Icon name="spark" size={17} />
-                                Ouvrir la vidéo de la leçon
-                                <Icon name="arrow" size={14} />
-                              </a>
-                            )}
-                            <div className="course-lesson-content">
-                              {selectedLesson.content}
-                            </div>
-                          </article>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="course-lessons-empty">
-                        <span><Icon name="book" size={25} /></span>
-                        <h3>Aucune leçon publiée pour le moment</h3>
-                        <p>Le contenu pédagogique sera ajouté par le formateur.</p>
-                      </div>
-                    )}
-
-                    {canManageLessons && (
-                      <form className="lesson-create-form" onSubmit={createLesson}>
-                        <div className="lesson-create-heading">
-                          <div>
-                            <span className="kicker">ESPACE FORMATEUR</span>
-                            <h3>Ajouter une leçon</h3>
                           </div>
-                          <span>Nouvelle étape du parcours</span>
-                        </div>
-                        {lessonFormError && (
-                          <p className="lesson-form-error" role="alert">{lessonFormError}</p>
-                        )}
-                        <label>
-                          Titre de la leçon
-                          <input
-                            name="title"
-                            value={lessonForm.title}
-                            onChange={updateLessonForm}
-                            minLength={3}
-                            maxLength={160}
-                            required
-                            placeholder="Ex. Comprendre les bases"
-                          />
-                        </label>
-                        <label>
-                          Courte description <span>(facultatif)</span>
-                          <input
-                            name="description"
-                            value={lessonForm.description}
-                            onChange={updateLessonForm}
-                            maxLength={500}
-                            placeholder="Ce que l'apprenant va découvrir"
-                          />
-                        </label>
-                        <label>
-                          Contenu de la leçon
-                          <textarea
-                            name="content"
-                            value={lessonForm.content}
-                            onChange={updateLessonForm}
-                            minLength={1}
-                            maxLength={100000}
-                            rows={6}
-                            required
-                            placeholder="Rédigez le contenu pédagogique de cette leçon…"
-                          />
-                        </label>
-                        <div className="lesson-form-row">
-                          <label>
-                            Lien vidéo <span>(facultatif)</span>
-                            <input
-                              name="video_url"
-                              type="url"
-                              value={lessonForm.video_url}
-                              onChange={updateLessonForm}
-                              placeholder="https://…"
-                            />
-                          </label>
-                          <label>
-                            Durée en minutes <span>(facultatif)</span>
-                            <input
-                              name="duration_minutes"
-                              type="number"
-                              min="1"
-                              max="1000"
-                              value={lessonForm.duration_minutes}
-                              onChange={updateLessonForm}
-                              placeholder="Ex. 15"
-                            />
-                          </label>
-                        </div>
-                        <label className="lesson-publish-toggle">
-                          <input
-                            name="is_published"
-                            type="checkbox"
-                            checked={lessonForm.is_published}
-                            onChange={updateLessonForm}
-                          />
-                          Publier cette leçon dès sa création
-                        </label>
-                        <button className="btn btn-primary" type="submit" disabled={creatingLesson}>
-                          {creatingLesson ? 'Enregistrement…' : 'Ajouter la leçon'}
-                          <Icon name="arrow" size={15} />
-                        </button>
-                      </form>
-                    )}
-                  </>
-                )}
-              </section>
-            </>
-          )
+                          <h3>{selectedLesson.title}</h3>
+                          {selectedLesson.description && <p className="lesson-reading-description">{selectedLesson.description}</p>}
+                          {getYoutubeEmbed(selectedLesson.video_url) ? (
+                            <div className="lesson-video-frame">
+                              <iframe
+                                src={getYoutubeEmbed(selectedLesson.video_url)}
+                                title={`Vidéo : ${selectedLesson.title}`}
+                                loading="lazy"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                referrerPolicy="strict-origin-when-cross-origin"
+                                allowFullScreen
+                              />
+                            </div>
+                          ) : selectedLesson.video_url ? (
+                            <a className="lesson-video-link" href={selectedLesson.video_url} target="_blank" rel="noreferrer">
+                              <Icon name="spark" size={17} /> Voir la ressource vidéo <Icon name="arrow" size={14} />
+                            </a>
+                          ) : null}
+                          <div className="lesson-reading-content">{selectedLesson.content}</div>
+                          {selectedLesson.position < lessons.length && (
+                            <button
+                              className="lesson-next-button"
+                              type="button"
+                              onClick={() => setSelectedId(lessons.find((lesson) => lesson.position > selectedLesson.position)?.id || selectedLesson.id)}
+                            >
+                              Leçon suivante <Icon name="arrow" size={16} />
+                            </button>
+                          )}
+                        </article>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="course-empty-program">
+                      <span><Icon name="book" size={25} /></span>
+                      <h3>Le programme arrive bientôt.</h3>
+                      <p>Les leçons de cette formation seront ajoutées par le formateur.</p>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {canManageLessons && editorOpen && (
+                <form className="lesson-editor" onSubmit={saveLesson}>
+                  <div className="lesson-editor-heading">
+                    <div><span className="section-eyebrow">ESPACE FORMATEUR</span><h3>{editingId ? 'Modifier la leçon' : 'Préparer une nouvelle leçon'}</h3></div>
+                    <button type="button" className="lesson-editor-close" onClick={() => setEditorOpen(false)} aria-label="Fermer">×</button>
+                  </div>
+                  {formError && <div className="alert" role="alert">{formError}</div>}
+                  <label className="field">Titre de la leçon
+                    <input name="title" value={form.title} onChange={changeForm} minLength={3} maxLength={160} required placeholder="Ex. Découvrir les bases" />
+                  </label>
+                  <label className="field">Résumé <span className="field-optional">— facultatif</span>
+                    <input name="description" value={form.description} onChange={changeForm} maxLength={500} placeholder="En quelques mots, ce que l’apprenant va découvrir" />
+                  </label>
+                  <label className="field">Contenu pédagogique
+                    <textarea name="content" value={form.content} onChange={changeForm} minLength={1} maxLength={100000} rows={7} required placeholder="Expliquez la notion, ajoutez des exemples et les points à retenir…" />
+                  </label>
+                  <div className="lesson-editor-row">
+                    <label className="field">Lien vidéo <span className="field-optional">— facultatif</span>
+                      <input type="url" name="video_url" value={form.video_url} onChange={changeForm} placeholder="https://…" />
+                    </label>
+                    <label className="field">Durée (minutes) <span className="field-optional">— facultatif</span>
+                      <input type="number" name="duration_minutes" value={form.duration_minutes} onChange={changeForm} min="1" max="1000" placeholder="15" />
+                    </label>
+                  </div>
+                  <label className="lesson-publish-control">
+                    <input type="checkbox" name="is_published" checked={form.is_published} onChange={changeForm} />
+                    <span><strong>Publier cette leçon</strong><small>Si cette option est désactivée, la leçon reste visible uniquement par l’équipe pédagogique.</small></span>
+                  </label>
+                  <div className="lesson-editor-footer">
+                    <button className="btn btn-outline" type="button" onClick={() => setEditorOpen(false)}>Annuler</button>
+                    <button className="btn btn-primary" type="submit" disabled={saving}>{saving ? 'Enregistrement…' : editingId ? 'Enregistrer les changements' : 'Enregistrer la leçon'}</button>
+                  </div>
+                </form>
+              )}
+
+              {enrollmentError && <p className="course-inline-error" role="alert">{enrollmentError}</p>}
+              {enrolled && <p className="course-inline-success" role="status">Votre inscription est confirmée. Le programme est maintenant accessible.</p>}
+            </section>
+          </>
         )}
       </main>
       <Footer />
