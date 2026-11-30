@@ -51,8 +51,8 @@ export function Header() {
             </>
           ) : (
             <>
-              <Link className="sign-in" to="/login">Connexion</Link>
-              <Btn to="/register">Créer un compte <Icon name="arrow" size={15} /></Btn>
+              <Link className="sign-in" to="/login" onClick={closeMenu}>Connexion</Link>
+              <Btn to="/register" onClick={closeMenu}>Créer un compte <Icon name="arrow" size={15} /></Btn>
             </>
           )}
         </div>
