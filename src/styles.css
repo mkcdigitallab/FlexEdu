@@ -7758,3 +7758,39 @@ body {
     width: 100%;
   }
 }
+
+
+.teacher-course-row {
+  grid-template-columns: 72px minmax(0, 1fr) auto max-content max-content;
+}
+
+@media (max-width: 900px) {
+  .teacher-course-row {
+    grid-template-columns: 58px minmax(0, 1fr) auto;
+  }
+
+  .teacher-course-row > .teacher-lessons-link,
+  .teacher-course-row > .teacher-live-link,
+  .teacher-course-row > .teacher-publish-button {
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+}
+
+@media (max-width: 600px) {
+  .teacher-course-row {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+
+  .teacher-course-row > .teacher-lessons-link,
+  .teacher-course-row > .teacher-live-link,
+  .teacher-course-row > .teacher-publish-button,
+  .teacher-course-row > .status {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .teacher-course-row > .teacher-lessons-link {
+    width: fit-content;
+  }
+}
