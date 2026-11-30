@@ -9112,3 +9112,85 @@ button.btn:disabled {
     font-size: 11px;
   }
 }
+
+
+/* Actions importantes : mouvement discret et directionnel */
+.btn-motion {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition:
+    transform .22s cubic-bezier(.2,.75,.25,1),
+    box-shadow .22s ease,
+    background-color .22s ease,
+    border-color .22s ease;
+}
+.btn-motion > svg {
+  transition: transform .22s cubic-bezier(.2,.75,.25,1);
+}
+.btn-motion:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+.btn-motion:hover:not(:disabled) > svg {
+  transform: translateX(4px);
+}
+.btn-motion:active:not(:disabled) {
+  transform: translateY(0) scale(.985);
+}
+.home-premium .home-section-heading > .home-text-link.btn-motion {
+  min-height: 42px;
+  padding: 0 15px;
+  border: 1px solid var(--action-border);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 76%);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color .2s ease, background .2s ease, border-color .2s ease, transform .2s ease;
+}
+.home-premium .home-section-heading > .home-text-link.btn-motion:hover {
+  color: var(--action-primary-hover);
+  background: #fff;
+  border-color: #cbd5e1;
+}
+.home-premium .home-benefits-cta.btn-motion {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 8px;
+  background: var(--action-primary);
+  color: #fff;
+  text-decoration: none;
+}
+.home-premium .home-benefits-cta.btn-motion:hover {
+  color: #fff;
+  background: var(--action-primary-hover);
+}
+.home-premium .home-final-cta > a.btn-motion {
+  transition: transform .22s ease, background-color .22s ease, box-shadow .22s ease;
+}
+.home-premium .home-final-cta > a.btn-motion:hover {
+  box-shadow: 0 8px 20px rgb(5 18 39 / 16%);
+}
+.home-search-submit.btn-motion > svg {
+  transition: transform .22s ease;
+}
+@media (max-width: 700px) {
+  .home-premium .home-section-heading > .home-text-link.btn-motion {
+    align-self: flex-start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-motion,
+  .btn-motion > svg {
+    transition: none !important;
+  }
+  .btn-motion:hover:not(:disabled),
+  .btn-motion:active:not(:disabled) {
+    transform: none;
+  }
+  .btn-motion:hover:not(:disabled) > svg {
+    transform: none;
+  }
+}
