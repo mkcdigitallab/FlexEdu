@@ -8872,30 +8872,24 @@ body { background: var(--paper); color: var(--ink); }
 }
 
 
-/* Système d'interaction commun — FlexEdu */
+/* Système d'interaction commun — palette douce FlexEdu */
 :root {
-  --action-primary: #315fce;
-  --action-primary-hover: #244ba9;
-  --action-ink: #172b4d;
-  --action-soft: #edf3fd;
-  --action-border: #d5e0f1;
-  --action-focus: rgb(49 95 206 / 28%);
+  --action-primary: #58749b;
+  --action-primary-hover: #465f83;
+  --action-ink: #34445c;
+  --action-soft: #f1f4f8;
+  --action-border: #dce3eb;
+  --action-focus: rgb(88 116 155 / 22%);
 }
 
-:where(a, button) {
-  -webkit-tap-highlight-color: transparent;
-}
-
+:where(a, button) { -webkit-tap-highlight-color: transparent; }
 :where(a, button, input, select, textarea):focus-visible {
-  outline: 3px solid var(--action-focus);
+  outline: 2px solid var(--action-focus);
   outline-offset: 3px;
 }
+:where(a, button):focus:not(:focus-visible) { outline: none; }
 
-:where(a, button):focus:not(:focus-visible) {
-  outline: none;
-}
-
-/* Boutons d'action principaux */
+/* Boutons principaux : sobres, lisibles, sans effet trop marqué */
 .btn,
 button.btn {
   min-height: 46px;
@@ -8910,69 +8904,61 @@ button.btn {
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  transition: color .2s ease, background-color .2s ease, border-color .2s ease,
-    box-shadow .2s ease, transform .2s ease;
+  transition: color .18s ease, background-color .18s ease,
+    border-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
-
 .btn-primary,
 button.btn-primary {
   color: #fff;
   background: var(--action-primary);
   border-color: var(--action-primary);
-  box-shadow: 0 5px 14px rgb(49 95 206 / 17%);
+  box-shadow: 0 2px 8px rgb(52 72 101 / 10%);
 }
-
 .btn-primary:hover:not(:disabled),
 button.btn-primary:hover:not(:disabled) {
   color: #fff;
   background: var(--action-primary-hover);
   border-color: var(--action-primary-hover);
-  box-shadow: 0 8px 20px rgb(37 79 174 / 20%);
-  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgb(52 72 101 / 13%);
+  transform: translateY(-1px);
 }
-
 .btn-outline,
 button.btn-outline {
   color: var(--action-ink);
-  background: #fff;
+  background: rgb(255 255 255 / 82%);
   border-color: var(--action-border);
-  box-shadow: 0 2px 7px rgb(23 43 77 / 4%);
+  box-shadow: none;
 }
-
 .btn-outline:hover:not(:disabled),
 button.btn-outline:hover:not(:disabled) {
   color: var(--action-primary-hover);
   background: var(--action-soft);
-  border-color: #a9bee5;
-  box-shadow: 0 6px 16px rgb(23 43 77 / 8%);
-  transform: translateY(-2px);
+  border-color: #cbd5e1;
+  box-shadow: none;
+  transform: translateY(-1px);
 }
-
 .btn-light,
 button.btn-light,
 .btn-secondary,
 button.btn-secondary {
-  color: #294b82;
-  background: var(--action-soft);
-  border-color: #e0e9f7;
+  color: #526984;
+  background: #f3f5f8;
+  border-color: #e7ebf0;
 }
-
 .btn-light:hover:not(:disabled),
 button.btn-light:hover:not(:disabled),
 .btn-secondary:hover:not(:disabled),
 button.btn-secondary:hover:not(:disabled) {
   color: var(--action-ink);
-  background: #e1eafb;
-  border-color: #cbdaf2;
-  transform: translateY(-2px);
+  background: #e9eef4;
+  border-color: #dce3eb;
+  transform: translateY(-1px);
 }
-
 .btn:active:not(:disabled),
 button.btn:active:not(:disabled) {
   transform: translateY(0);
   box-shadow: none;
 }
-
 .btn:disabled,
 button.btn:disabled {
   opacity: .55;
@@ -8981,7 +8967,7 @@ button.btn:disabled {
   transform: none;
 }
 
-/* Liens de navigation et liens éditoriaux */
+/* Liens : bleu-gris discret, accent uniquement à l'interaction */
 .header .nav a,
 .header .sign-in,
 .home-premium a:not(.btn),
@@ -8991,18 +8977,14 @@ button.btn:disabled {
   transition: color .18s ease, background-color .18s ease,
     border-color .18s ease, text-decoration-color .18s ease;
 }
-
 .header .nav a {
-  color: #52627b;
+  color: #657286;
   font-weight: 650;
   text-decoration: none;
 }
-
 .header .nav a:hover,
 .header .nav a.active,
-.header .sign-in:hover {
-  color: var(--action-primary);
-}
+.header .sign-in:hover { color: #526b8c; }
 
 .home-premium .home-text-link,
 .home-premium .home-benefits-cta,
@@ -9012,10 +8994,9 @@ button.btn:disabled {
 .switch a,
 .back-center,
 .list-heading a {
-  color: #2859bd;
+  color: #58749b;
   font-weight: 700;
 }
-
 .home-premium .home-text-link:hover,
 .home-premium .home-benefits-cta:hover,
 .catalog-signin-link:hover,
@@ -9023,9 +9004,7 @@ button.btn:disabled {
 .under-link:hover,
 .switch a:hover,
 .back-center:hover,
-.list-heading a:hover {
-  color: var(--action-ink);
-}
+.list-heading a:hover { color: #344b6b; }
 
 .catalog-signin-link {
   display: inline-flex;
@@ -9033,25 +9012,24 @@ button.btn:disabled {
   width: fit-content;
   font-size: 11px;
   text-decoration: underline;
-  text-decoration-color: rgb(49 95 206 / 35%);
+  text-decoration-color: rgb(88 116 155 / 30%);
   text-underline-offset: 4px;
 }
 
 .site-footer-column > a,
 .site-footer-bottom a {
-  color: #c1cde1;
+  color: #c3ccda;
   text-decoration: none;
   text-underline-offset: 4px;
 }
-
 .site-footer-column > a:hover,
 .site-footer-bottom a:hover {
   color: #fff;
   text-decoration: underline;
-  text-decoration-color: #91b2f0;
+  text-decoration-color: #aabbd2;
 }
 
-/* Boutons secondaires et commandes sans classe .btn */
+/* Commandes secondaires */
 .logout,
 .menu-toggle,
 .pagination button,
@@ -9066,81 +9044,56 @@ button.btn:disabled {
   transition: color .18s ease, background-color .18s ease,
     border-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
-
 .logout:hover,
 .menu-toggle:hover,
 .pagination button:not(:disabled):hover {
-  color: var(--action-primary-hover);
-  background: var(--action-soft);
-  border-color: #b7caea;
+  color: #526b8c;
+  background: #f1f4f8;
+  border-color: #dce3eb;
 }
-
-.catalog-reset {
-  color: #52627b;
-  border-radius: 7px;
-}
-
+.catalog-reset { color: #657286; border-radius: 7px; }
 .catalog-reset:hover,
 .empty button:hover,
 .alert button:hover,
 .live-text-button:hover:not(:disabled) {
-  color: var(--action-primary-hover);
-  background: var(--action-soft);
+  color: #526b8c;
+  background: #f1f4f8;
 }
-
 .empty button,
 .alert button {
   border-radius: 6px;
   padding: 7px 9px;
   text-decoration: none;
 }
-
 .live-text-button:disabled,
 .lesson-manage-actions button:disabled {
   opacity: .5;
   cursor: not-allowed;
 }
-
 .live-controls button:not(:disabled):hover,
 .lesson-manage-actions button:not(:disabled):hover,
 .lesson-editor-close:hover,
-.contact-close:hover {
-  transform: translateY(-1px);
-}
+.contact-close:hover { transform: translateY(-1px); }
 
-/* Cartes, actions et icônes sociales */
-.card-action .btn {
-  width: 100%;
-  min-height: 43px;
-}
-
+.card-action .btn { width: 100%; min-height: 43px; }
 .site-footer-socials a {
-  transition: color .2s ease, background-color .2s ease,
-    border-color .2s ease, transform .2s ease;
+  transition: color .18s ease, background-color .18s ease,
+    border-color .18s ease, transform .18s ease;
 }
-
 .site-footer-socials a:hover {
   color: #fff;
-  border-color: rgb(169 197 250 / 55%);
-  background: rgb(49 95 206 / 25%);
-  transform: translateY(-2px);
+  border-color: rgb(195 210 232 / 35%);
+  background: rgb(195 210 232 / 10%);
+  transform: translateY(-1px);
 }
-
 .footer-contact {
   cursor: pointer;
   text-align: left;
-  transition: color .2s ease, background-color .2s ease,
-    border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+  transition: color .18s ease, background-color .18s ease,
+    border-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
-
-.footer-contact:hover {
-  transform: translateY(-2px);
-}
-
-.header .head-actions .btn {
-  min-height: 44px;
-  border-radius: 8px;
-}
+.footer-contact:hover { transform: translateY(-1px); }
+.header .head-actions .btn { min-height: 44px; border-radius: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
   :where(a, button, input, select, textarea),
@@ -9150,14 +9103,9 @@ button.btn:disabled {
     animation-duration: .01ms !important;
   }
 }
-
 @media (max-width: 600px) {
   .btn,
-  button.btn {
-    min-height: 44px;
-    padding-inline: 15px;
-  }
-
+  button.btn { min-height: 44px; padding-inline: 15px; }
   .header .head-actions .btn {
     min-height: 40px;
     padding-inline: 12px;
