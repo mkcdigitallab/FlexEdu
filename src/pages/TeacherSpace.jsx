@@ -4,6 +4,7 @@ import { useAuth } from '../context/useAuth.js'
 import { courseCategories } from '../data/courseCategories.js'
 import { coursesApi } from '../services/api.js'
 import { Btn } from '../components/Btn.jsx'
+import { getCourseCover } from '../components/Card.jsx'
 import { Footer } from '../components/Footer.jsx'
 import { Header } from '../components/Header.jsx'
 import { Icon } from '../components/Icon.jsx'
@@ -118,7 +119,7 @@ export function TeacherSpace() {
           </NavLink>
           <NavLink to="/live">
             <Icon name="spark" size={18} />
-            Planifier un live
+            Programmer une session
           </NavLink>
           <div className="profile">
             <b>{userName.slice(0, 1).toUpperCase()}</b>
@@ -134,7 +135,7 @@ export function TeacherSpace() {
             <div>
               <span className="kicker">VOTRE ESPACE FORMATEUR</span>
               <h1>Bonjour {userName}.</h1>
-              <p>Gérez vos formations, leur publication et vos séances en direct.</p>
+              <p>Créez vos contenus, organisez vos leçons et accompagnez vos apprenants.</p>
             </div>
             <div className="work-heading-actions">
               <Btn to="/live" kind="outline">Planifier un live</Btn>
@@ -152,20 +153,20 @@ export function TeacherSpace() {
 
           <div className="stats stats-summary">
             <div className="stat-card">
-              <small>FORMATIONS TROUVÉES</small>
+              <small>VOS FORMATIONS</small>
               <strong>{meta.total}</strong>
               <span>
                 {status
                   ? `État : ${statusLabels[status] || status}`
-                  : 'Tous les états'}
+                  : 'Tous les statuts'}
               </span>
             </div>
           </div>
 
           <div className="list-heading teacher-list-heading">
-            <h2>Vos formations</h2>
+            <h2>Votre catalogue</h2>
             <label className="dashboard-filter">
-              <span>Filtrer par état</span>
+              <span>Filtrer par statut</span>
               <select
                 value={status}
                 onChange={(event) => updateFilters(event.target.value)}
@@ -209,8 +210,8 @@ export function TeacherSpace() {
 
                 return (
                   <article className="teacher-course-row" key={course.id}>
-                    <div className="teacher-course-placeholder" aria-hidden="true">
-                      <Icon name="book" size={22} />
+                    <div className="teacher-course-cover">
+                      <img src={getCourseCover(course)} alt="" loading="lazy" />
                     </div>
                     <div className="teacher-course-copy">
                       <h3>{course.title}</h3>
@@ -247,7 +248,7 @@ export function TeacherSpace() {
                       className="teacher-lessons-link"
                       to={`/courses/${encodeURIComponent(course.id)}`}
                     >
-                      Gérer les leçons <Icon name="arrow" size={14} />
+                      Organiser le programme <Icon name="arrow" size={14} />
                     </Link>
                   </article>
                 )
@@ -264,7 +265,7 @@ export function TeacherSpace() {
               <p>
                 {status
                   ? 'Changez le filtre pour consulter les autres formations.'
-                  : 'Créez votre première formation. Elle sera enregistrée en brouillon et vous pourrez la publier depuis cet espace.'}
+                  : 'Créez votre première formation, puis ajoutez les leçons qui guideront vos apprenants.'}
               </p>
               {status ? (
                 <button
@@ -276,7 +277,7 @@ export function TeacherSpace() {
                 </button>
               ) : (
                 <Link className="btn btn-primary" to="/create-course">
-                  Créer ma première formation <Icon name="arrow" size={16} />
+                  Créer une formation <Icon name="arrow" size={16} />
                 </Link>
               )}
             </div>
