@@ -68,16 +68,16 @@ export function Auth({ mode }) {
         </Link>
 
         <div>
-          <span className="kicker">VOTRE ESPACE, VOTRE ÉLAN</span>
-          <h2>{loginMode ? 'Heureux de vous revoir.' : 'Tout commence par une envie.'}</h2>
+          <span className="kicker">VOTRE APPRENTISSAGE</span>
+          <h2>{loginMode ? 'Reprenez là où vous en étiez.' : 'Faites de votre envie un savoir-faire.'}</h2>
           <p>
             {loginMode
-              ? 'Reprenez là où votre curiosité vous a mené.'
-              : 'Créez votre espace et donnez une direction à votre curiosité.'}
+              ? 'Retrouvez vos formations et poursuivez votre progression.'
+              : 'Créez votre compte pour découvrir des formations et apprendre à votre rythme.'}
           </p>
         </div>
 
-        <small>APPRENDRE EST UN MOUVEMENT.</small>
+        <small>APPRENDRE · PRATIQUER · PROGRESSER</small>
       </aside>
 
       <section className="auth-panel">
@@ -89,12 +89,12 @@ export function Auth({ mode }) {
         </Link>
 
         <div className="auth-form">
-          <span className="kicker">{loginMode ? 'BON RETOUR' : 'REJOIGNEZ FLEXEDU'}</span>
+          <span className="kicker">{loginMode ? 'RAVI DE VOUS RETROUVER' : 'BIENVENUE SUR FLEXEDU'}</span>
           <h1>{loginMode ? 'Connectez-vous' : 'Créez votre compte'}</h1>
           <p>
             {loginMode
               ? 'Entrez vos identifiants pour continuer.'
-              : 'Quelques informations suffisent pour commencer votre parcours.'}
+              : 'Créez votre compte en quelques étapes.'}
           </p>
 
           {message && <div className="alert">{message}</div>}
@@ -162,7 +162,7 @@ export function Auth({ mode }) {
           </div>
 
           <Link to="/courses" className="back-center">
-            ← Explorer sans compte
+            Parcourir les formations
           </Link>
         </div>
       </section>
