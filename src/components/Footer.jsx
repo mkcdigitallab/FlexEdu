@@ -12,7 +12,7 @@ const socialLinks = [
         <circle className="social-dot" cx="17.5" cy="6.5" r=".75" />
       </svg>
     ),
-    href: import.meta.env.VITE_INSTAGRAM_URL || 'https://instagram.com',
+    href: import.meta.env.VITE_INSTAGRAM_URL,
   },
   {
     label: 'LinkedIn',
@@ -23,7 +23,7 @@ const socialLinks = [
         <circle cx="4" cy="4" r="2" />
       </svg>
     ),
-    href: import.meta.env.VITE_LINKEDIN_URL || 'https://linkedin.com',
+    href: import.meta.env.VITE_LINKEDIN_URL,
   },
   {
     label: 'YouTube',
@@ -33,7 +33,7 @@ const socialLinks = [
         <path d="m10 9 5 3-5 3z" />
       </svg>
     ),
-    href: import.meta.env.VITE_YOUTUBE_URL || 'https://youtube.com',
+    href: import.meta.env.VITE_YOUTUBE_URL,
   },
 ]
 
@@ -48,8 +48,7 @@ export function Footer() {
               Un projet en tête ? <em>Parlons-en.</em>
             </h2>
             <p>
-              Une question sur un parcours ou envie de contribuer ? Notre équipe
-              est là pour vous répondre.
+              Une question sur une formation ou une suggestion ? Écrivez-nous.
             </p>
           </div>
           <ContactDrawer />
@@ -65,8 +64,7 @@ export function Footer() {
             </Link>
             <p>Apprendre, pratiquer, progresser.</p>
             <small>
-              Des parcours concrets pour faire grandir les compétences qui
-              comptent.
+              Des formations pour développer des compétences utiles, étape par étape.
             </small>
           </section>
 
@@ -82,24 +80,26 @@ export function Footer() {
             <Link to="/register">Créer un compte</Link>
           </nav>
 
-          <section className="site-footer-column site-footer-social">
-            <h2>Suivez FlexEdu</h2>
-            <p>Les idées et les nouveautés de la communauté.</p>
-            <div className="site-footer-socials">
-              {socialLinks.map(({ label, icon, href }) => (
-                <a
-                  key={label}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`FlexEdu sur ${label}`}
-                  title={label}
-                >
-                  {icon}
-                </a>
-              ))}
-            </div>
-          </section>
+{socialLinks.some(({ href }) => href) && (
+            <section className="site-footer-column site-footer-social">
+              <h2>Suivez FlexEdu</h2>
+              <p>Les idées et les nouveautés de la communauté.</p>
+              <div className="site-footer-socials">
+                {socialLinks.filter(({ href }) => href).map(({ label, icon, href }) => (
+                  <a
+                    key={label}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`FlexEdu sur ${label}`}
+                    title={label}
+                  >
+                    {icon}
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
 
         <div className="site-footer-bottom">
