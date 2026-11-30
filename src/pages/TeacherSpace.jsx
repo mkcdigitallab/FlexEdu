@@ -243,6 +243,12 @@ export function TeacherSpace() {
                         </Link>
                       )
                     )}
+                    <Link
+                      className="teacher-lessons-link"
+                      to={`/courses/${encodeURIComponent(course.id)}`}
+                    >
+                      Gérer les leçons <Icon name="arrow" size={14} />
+                    </Link>
                   </article>
                 )
               })}
