@@ -8743,3 +8743,92 @@ body { background: var(--paper); color: var(--ink); }
 .site-footer-bottom small,
 .site-footer-bottom a { color: #91a5c5; }
 .site-footer-bottom a:hover { color: #dce8ff; }
+
+
+/* Finition douce : transparence légère et dégradés diffus */
+.header {
+  background: rgb(250 252 255 / 82%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  backdrop-filter: blur(18px) saturate(135%);
+  border-bottom: 1px solid rgb(210 222 241 / 62%);
+  box-shadow: 0 8px 28px rgb(23 43 77 / 4%);
+}
+@media (max-width: 680px) {
+  .header .nav {
+    background: rgb(250 252 255 / 94%);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+  }
+}
+
+.home-premium {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 9% 8%, rgb(181 207 247 / 24%), transparent 34%),
+    radial-gradient(ellipse at 91% 34%, rgb(208 222 247 / 25%), transparent 30%),
+    linear-gradient(145deg, #fbfcff 0%, #f5f8fd 48%, #f9fbff 100%);
+}
+.home-premium .home-hero-search {
+  background: rgb(255 255 255 / 82%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-color: rgb(211 224 244 / 78%);
+}
+.home-premium .home-domain-card {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 13%);
+}
+.home-premium .home-domain-1 {
+  background: linear-gradient(135deg, rgb(23 43 77 / 96%), rgb(35 64 108 / 94%));
+}
+.home-premium .home-domain-2 {
+  background: linear-gradient(135deg, rgb(49 95 206 / 96%), rgb(91 132 218 / 91%));
+}
+.home-premium .home-domain-3 {
+  background: linear-gradient(135deg, rgb(232 240 252 / 94%), rgb(216 229 249 / 82%));
+  border: 1px solid rgb(255 255 255 / 78%);
+}
+.home-premium .home-benefits-section {
+  background:
+    radial-gradient(ellipse at 100% 0%, rgb(255 255 255 / 78%), transparent 48%),
+    linear-gradient(125deg, rgb(232 240 252 / 92%), rgb(239 244 252 / 86%));
+  border: 1px solid rgb(255 255 255 / 85%);
+  box-shadow: 0 18px 50px rgb(33 62 108 / 5%);
+}
+.home-premium .home-benefit-icon {
+  background: rgb(255 255 255 / 78%);
+  border: 1px solid rgb(255 255 255 / 88%);
+  box-shadow: 0 5px 15px rgb(40 76 132 / 5%);
+}
+.home-premium .home-final-cta {
+  background:
+    radial-gradient(ellipse at 90% 0%, rgb(111 151 222 / 24%), transparent 43%),
+    linear-gradient(115deg, #142747 0%, #1c3b6b 68%, #24477c 100%);
+  border: 1px solid rgb(255 255 255 / 12%);
+  box-shadow: 0 20px 48px rgb(23 43 77 / 13%);
+}
+
+.site-footer {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgb(76 119 194 / 15%), transparent 35%),
+    radial-gradient(ellipse at 90% 16%, rgb(83 126 204 / 17%), transparent 38%),
+    linear-gradient(180deg, #142747 0%, #0d1b32 82%);
+}
+.site-footer-cta {
+  background:
+    radial-gradient(ellipse at 100% 0%, rgb(123 160 222 / 17%), transparent 43%),
+    linear-gradient(115deg, rgb(26 49 85 / 94%), rgb(32 63 112 / 91%));
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border-color: rgb(169 197 250 / 22%);
+}
+.site-footer .footer-contact,
+.site-footer-socials a {
+  background: rgb(255 255 255 / 5%);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.site-footer .footer-contact:hover,
+.site-footer-socials a:hover {
+  background: rgb(117 155 220 / 15%);
+}
