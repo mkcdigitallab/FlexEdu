@@ -337,7 +337,7 @@ export function CourseDetail() {
                 {!isAuthenticated ? (
                   <div className="course-lessons-message">
                     <span className="course-lessons-message-icon">
-                      <Icon name="lock" size={22} />
+                      <Icon name="book" size={22} />
                     </span>
                     <div>
                       <h3>Connectez-vous pour accéder au programme</h3>
@@ -355,7 +355,7 @@ export function CourseDetail() {
                 ) : lessonsStatus === 'locked' ? (
                   <div className="course-lessons-message">
                     <span className="course-lessons-message-icon">
-                      <Icon name="lock" size={22} />
+                      <Icon name="book" size={22} />
                     </span>
                     <div>
                       <h3>Le programme est réservé aux apprenants inscrits</h3>
@@ -445,7 +445,7 @@ export function CourseDetail() {
                                 target="_blank"
                                 rel="noreferrer"
                               >
-                                <Icon name="play" size={17} />
+                                <Icon name="spark" size={17} />
                                 Ouvrir la vidéo de la leçon
                                 <Icon name="arrow" size={14} />
                               </a>
