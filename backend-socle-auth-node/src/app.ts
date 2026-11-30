@@ -23,6 +23,7 @@ import {
   testCourseEnrollmentRouter,
 } from './modules/enrollments/enrollment.routes.js'
 import { liveSessionRouter } from './modules/live-sessions/live-session.routes.js'
+import { lessonRouter } from './modules/lessons/lesson.routes.js'
 
 initializeModels()
 
@@ -65,7 +66,7 @@ app.use('/api/demo', demoRouter)
 app.use('/test/courses', testCourseRouter)
 app.use('/test/courses', testCourseEnrollmentRouter)
 app.use('/api/courses', courseRouter)
-app.use('/api/courses', courseRouter)
+app.use('/api/courses/:courseId/lessons', lessonRouter)
 app.use('/api/enrollments', enrollmentRouter)
 app.use('/api/live-sessions', liveSessionRouter)
 
