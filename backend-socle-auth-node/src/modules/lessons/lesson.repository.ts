@@ -46,8 +46,9 @@ export class LessonRepository implements ILessonRepository {
 
   async create(data: CreateLessonRecord): Promise<Lesson> {
     const position = data.position ?? (
-      (await Lesson.max('position', { where: { courseId: data.courseId }) as number | null) ?? 0
-    ) + 1
+(await Lesson.max('position', {
+  where: { courseId: data.courseId },
+}) as number | null) ?? 0    ) + 1
 
     return Lesson.create({ ...data, position })
   }
