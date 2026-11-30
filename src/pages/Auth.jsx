@@ -97,7 +97,7 @@ export function Auth({ mode }) {
               : 'Créez votre compte en quelques étapes.'}
           </p>
 
-          {message && <div className="alert">{message}</div>}
+          {message && <div className="alert" role="alert" aria-live="assertive">{message}</div>}
 
           <form onSubmit={submit}>
             {!loginMode && (
@@ -143,7 +143,7 @@ export function Auth({ mode }) {
               />
             )}
 
-            <button className="btn btn-primary full" disabled={busy}>
+            <button className="btn btn-primary full" type="submit" disabled={busy} aria-busy={busy}>
               {busy ? 'Veuillez patienter…' : loginMode ? 'Se connecter' : 'Créer mon compte'}{' '}
               <Icon name="arrow" />
             </button>
