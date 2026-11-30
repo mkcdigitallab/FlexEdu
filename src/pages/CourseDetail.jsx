@@ -63,8 +63,10 @@ export function CourseDetail() {
     () => lessons.find((lesson) => lesson.id === selectedId) || lessons[0] || null,
     [lessons, selectedId],
   )
+  const selectedIndex = lessons.findIndex((lesson) => lesson.id === selectedLesson?.id)
   const isAdmin = user?.role === 'admin'
-  const isCourseOwner = user?.role === 'teacher' && course?.teacher_id === user?.id
+  const requesterId = user?.id || user?.user_id
+  const isCourseOwner = user?.role === 'teacher' && course?.teacher_id === requesterId
   const canManageLessons = isAdmin || isCourseOwner
   const category =
     courseCategories.find(({ value }) => value === course?.category)?.label || 'Formation'
@@ -327,11 +329,11 @@ export function CourseDetail() {
                             </a>
                           ) : null}
                           <div className="lesson-reading-content">{selectedLesson.content}</div>
-                          {selectedLesson.position < lessons.length && (
+                          {selectedIndex >= 0 && selectedIndex < lessons.length - 1 && (
                             <button
                               className="lesson-next-button"
                               type="button"
-                              onClick={() => setSelectedId(lessons.find((lesson) => lesson.position > selectedLesson.position)?.id || selectedLesson.id)}
+                              onClick={() => setSelectedId(lessons[selectedIndex + 1].id)}
                             >
                               Leçon suivante <Icon name="arrow" size={16} />
                             </button>
