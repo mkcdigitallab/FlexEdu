@@ -8832,3 +8832,41 @@ body { background: var(--paper); color: var(--ink); }
 .site-footer-socials a:hover {
   background: rgb(117 155 220 / 15%);
 }
+
+
+/* Accueil : continuité entre le fond global et les sections */
+.home-premium {
+  width: 100%;
+  max-width: none;
+  padding-left: max(36px, calc((100% - 1280px) / 2));
+  padding-right: max(36px, calc((100% - 1280px) / 2));
+  background:
+    radial-gradient(ellipse at 12% 7%, rgb(190 211 245 / 20%), transparent 34%),
+    radial-gradient(ellipse at 88% 43%, rgb(211 225 247 / 17%), transparent 36%),
+    linear-gradient(180deg, #f7f9fd 0%, #f5f8fc 52%, #f7f9fd 100%);
+}
+.home-premium .home-catalog-section {
+  border-top-color: rgb(206 218 237 / 72%);
+}
+.home-premium .home-benefits-section {
+  background:
+    radial-gradient(ellipse at 92% 8%, rgb(255 255 255 / 82%), transparent 46%),
+    linear-gradient(125deg, rgb(231 239 251 / 88%), rgb(239 244 251 / 82%));
+  border-color: rgb(255 255 255 / 82%);
+}
+.home-premium .home-domain-3 {
+  background: linear-gradient(135deg, #e9f0fb 0%, #dce7f7 100%);
+  border-color: rgb(255 255 255 / 90%);
+}
+@media (max-width: 900px) {
+  .home-premium {
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+}
+@media (max-width: 600px) {
+  .home-premium {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+}
