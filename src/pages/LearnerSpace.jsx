@@ -171,12 +171,22 @@ export function LearnerSpace() {
                     course={enrollment.course}
                     index={index}
                     action={
-                      <span className="enrollment-status">
-                        Statut de l’inscription :{' '}
-                        <b className={`status status-${enrollment.status}`}>
-                          {statusLabels[enrollment.status] || enrollment.status}
-                        </b>
-                      </span>
+                      <div className="learner-course-actions">
+                        <span className="enrollment-status">
+                          Statut de l’inscription :{' '}
+                          <b className={`status status-${enrollment.status}`}>
+                            {statusLabels[enrollment.status] || enrollment.status}
+                          </b>
+                        </span>
+                        {enrollment.status === 'active' && (
+                          <Link
+                            className="btn btn-primary learner-lessons-link"
+                            to={`/courses/${encodeURIComponent(enrollment.course.id)}`}
+                          >
+                            Accéder aux leçons <Icon name="arrow" size={15} />
+                          </Link>
+                        )}
+                      </div>
                     }
                   />
                 )
