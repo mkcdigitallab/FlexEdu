@@ -1,0 +1,41 @@
+import { z } from 'zod'
+
+export const courseIdParamsSchema = z.object({
+  courseId: z.string().uuid('L’identifiant du cours doit être un UUID valide'),
+})
+export type CourseIdParams = z.infer<typeof courseIdParamsSchema>
+
+export const lessonParamsSchema = z.object({
+  courseId: z.string().uuid('L’identifiant du cours doit être un UUID valide'),
+  lessonId: z.string().uuid('L’identifiant de la leçon doit être un UUID valide'),
+})
+export type LessonParams = z.infer<typeof lessonParamsSchema>
+
+const durationMinutesSchema = z.preprocess(
+  (value) => value === null || value === undefined ? value : Number(value),
+  z.number().int().min(1).max(1000).nullable().optional(),
+)
+
+export const createLessonSchema = z.object({
+  title: z.string().trim().min(3).max(160),
+  description: z.string().trim().max(500).nullable().optional(),
+  content: z.string().trim().min(1).max(100000),
+  video_url: z.string().url().max(2048).nullable().optional(),
+  duration_minutes: durationMinutesSchema,
+  position: z.coerce.number().int().min(1).max(10000).optional(),
+  is_published: z.boolean().default(false),
+})
+export type CreateLessonBody = z.infer<typeof createLessonSchema>
+
+export const updateLessonSchema = z.object({
+  title: z.string().trim().min(3).max(160).optional(),
+  description: z.string().trim().max(500).nullable().optional(),
+  content: z.string().trim().min(1).max(100000).optional(),
+  video_url: z.string().url().max(2048).nullable().optional(),
+  duration_minutes: durationMinutesSchema,
+  position: z.coerce.number().int().min(1).max(10000).optional(),
+  is_published: z.boolean().optional(),
+}).refine((data) => Object.keys(data).length > 0, {
+  message: 'Au moins un champ doit être fourni pour la mise à jour.',
+})
+export type UpdateLessonBody = z.infer<typeof updateLessonSchema>

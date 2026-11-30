@@ -4,6 +4,7 @@ import { RefreshToken } from '../modules/auth/refresh-token.model.js'
 import { Course } from '../modules/courses/course.model.js'
 import { Enrollment } from '../modules/enrollments/enrollment.model.js'
 import { LiveSession } from '../modules/live-sessions/live-session.model.js'
+import { Lesson } from '../modules/lessons/lesson.model.js'
 import { User } from '../modules/users/user.model.js'
 import { sequelize } from './sequelize.js'
 
@@ -19,6 +20,7 @@ export function initializeModels(): void {
   Course.initModel(sequelize)
   Enrollment.initModel(sequelize)
   LiveSession.initModel(sequelize)
+  Lesson.initModel(sequelize)
 
   // 2. Associations Auth
   User.hasMany(RefreshToken, {
@@ -85,6 +87,9 @@ export function initializeModels(): void {
     onDelete: 'CASCADE',
   })
   LiveSession.belongsTo(Course, { foreignKey: 'courseId', as: 'course' })
+  Course.hasMany(Lesson, { foreignKey: 'courseId', as: 'lessons', onDelete: 'CASCADE' })
+  Lesson.belongsTo(Course, { foreignKey: 'courseId', as: 'course' })
+
   User.hasMany(LiveSession, {
     foreignKey: 'teacherId',
     as: 'liveSessions',
@@ -103,4 +108,5 @@ export const Models = {
   Course,
   Enrollment,
   LiveSession,
+  Lesson,
 }
