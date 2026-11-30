@@ -80,7 +80,7 @@ export function Home() {
                 placeholder="Que souhaitez-vous apprendre ?"
                 aria-label="Rechercher une formation"
               />
-              <button type="submit">Explorer <Icon name="arrow" size={16} /></button>
+              <button className="home-search-submit btn-motion" type="submit">Explorer <Icon name="arrow" size={16} /></button>
             </form>
             <div className="home-hero-foot">
               <span><b /> Apprenez quand vous le souhaitez</span>
@@ -111,7 +111,7 @@ export function Home() {
               <span className="home-eyebrow">VOTRE CURIOSITÉ, VOTRE DIRECTION</span>
               <h2>Quel sera votre <em>prochain défi ?</em></h2>
             </div>
-            <Link to="/courses" className="home-text-link">Explorer toutes les formations <Icon name="arrow" size={15} /></Link>
+            <Link to="/courses" className="home-text-link btn-motion">Explorer toutes les formations <Icon name="arrow" size={15} /></Link>
           </div>
           <div className="home-domain-grid">
             {courseCategories.map(({ value, label }, index) => (
@@ -135,7 +135,7 @@ export function Home() {
               <h2>Les formations à <em>découvrir.</em></h2>
               <p>Parcourez les formations publiées sur FlexEdu et trouvez votre prochain sujet d’apprentissage.</p>
             </div>
-            <Link to="/courses" className="home-text-link">Voir le catalogue <Icon name="arrow" size={15} /></Link>
+            <Link to="/courses" className="home-text-link btn-motion">Voir le catalogue <Icon name="arrow" size={15} /></Link>
           </div>
 
           {coursesState === 'loading' ? (
@@ -153,7 +153,7 @@ export function Home() {
                   course={course}
                   index={index}
                   action={
-                    <Link className="btn btn-outline" to={`/courses/${encodeURIComponent(course.id)}`}>
+                    <Link className="btn btn-outline btn-motion" to={`/courses/${encodeURIComponent(course.id)}`}>
                       Découvrir <Icon name="arrow" size={15} />
                     </Link>
                   }
@@ -175,7 +175,7 @@ export function Home() {
             <span className="home-eyebrow">BIEN PLUS QU’UN CATALOGUE</span>
             <h2>Faites de votre envie d’apprendre <em>un vrai mouvement.</em></h2>
             <p>Que vous commenciez, approfondissiez un domaine ou prépariez une nouvelle étape, FlexEdu vous accompagne dans votre parcours.</p>
-            <Link to="/register" className="home-benefits-cta">Créer mon compte <Icon name="arrow" size={16} /></Link>
+            <Link to="/register" className="home-benefits-cta btn-motion">Créer mon compte <Icon name="arrow" size={16} /></Link>
           </div>
           <div className="home-benefits-list">
             {learningBenefits.map((benefit) => (
@@ -194,7 +194,7 @@ export function Home() {
             <span className="home-eyebrow">VOTRE PARCOURS COMMENCE MAINTENANT</span>
             <h2>Le meilleur moment pour apprendre, <em>c’est maintenant.</em></h2>
           </div>
-          <Link to="/courses">Découvrir les formations <Icon name="arrow" size={16} /></Link>
+          <Link className="btn-motion" to="/courses">Découvrir les formations <Icon name="arrow" size={16} /></Link>
         </section>
       </main>
       <Footer />
