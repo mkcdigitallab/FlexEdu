@@ -105,9 +105,9 @@ export function TeacherSpace() {
           <div className="teacher-sidebar-label">VOTRE ESPACE</div>
           <nav className="teacher-sidebar-nav" aria-label="Navigation formateur">
             <NavLink to="/teacher" end className={({ isActive }) => isActive ? 'active' : ''}>
-              <Icon name="grid" size={17} /> Vue d’ensemble
+              <Icon name="grid" size={17} /> Tableau de bord
             </NavLink>
-            <a className="active" href="#formations">
+            <a href="#formations">
               <Icon name="book" size={17} /> Mes formations
             </a>
             <NavLink to="/create-course">
