@@ -23,11 +23,16 @@ export function Courses() {
   const [error, setError] = useState('')
   const [enrollmentStates, setEnrollmentStates] = useState({})
   const search = params.get('search') || ''
+  const [draftSearch, setDraftSearch] = useState(search)
   const level = params.get('level') || ''
   const category = params.get('category') || ''
   const page = Number(params.get('page') || 1)
   const requestKey = JSON.stringify({ page, search, level, category })
   const loading = loadedKey !== requestKey
+
+  useEffect(() => {
+    setDraftSearch(search)
+  }, [search])
 
   useEffect(() => {
     let active = true
@@ -94,16 +99,17 @@ export function Courses() {
         </section>
 
         <section className="catalog-tools" aria-label="Filtres du catalogue">
-          <label className="catalog-search">
+          <form className="catalog-search" onSubmit={(event) => { event.preventDefault(); updateFilters({ search: draftSearch.trim() }) }}>
             <Icon name="search" size={19} />
             <input
               type="search"
-              value={search}
-              onChange={(event) => updateFilters({ search: event.target.value })}
+              value={draftSearch}
+              onChange={(event) => setDraftSearch(event.target.value)}}
               placeholder="Rechercher une formation ou un sujet"
               aria-label="Rechercher une formation"
             />
-          </label>
+            <button type="submit" aria-label="Lancer la recherche"><Icon name="arrow" size={16} /></button>
+          </form>
           <label className="catalog-select">
             <span>Niveau</span>
             <select value={level} onChange={(event) => updateFilters({ level: event.target.value })}>
