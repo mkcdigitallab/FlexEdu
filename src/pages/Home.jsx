@@ -7,6 +7,27 @@ import { Footer } from '../components/Footer.jsx'
 import { Header } from '../components/Header.jsx'
 import { Icon } from '../components/Icon.jsx'
 
+const learningBenefits = [
+  {
+    number: '01',
+    title: 'Apprenez à votre rythme',
+    description: 'Organisez votre apprentissage selon vos objectifs, votre emploi du temps et votre niveau.',
+    icon: 'book',
+  },
+  {
+    number: '02',
+    title: 'Développez des compétences utiles',
+    description: 'Explorez des formations conçues pour vous aider à progresser et à passer à la pratique.',
+    icon: 'spark',
+  },
+  {
+    number: '03',
+    title: 'Gardez le cap',
+    description: 'Retrouvez vos formations au même endroit et avancez étape après étape.',
+    icon: 'arrow',
+  },
+]
+
 export function Home() {
   const [searchTerm, setSearchTerm] = useState('')
   const [courses, setCourses] = useState([])
@@ -44,58 +65,77 @@ export function Home() {
   return (
     <>
       <Header />
-      <main className="home-page">
-        <section className="home-dashboard-intro">
-          <div className="home-intro-copy">
-            <span className="home-eyebrow"><span /> PLATEFORME D’APPRENTISSAGE</span>
-            <h1>Apprenez. <span>Progressez.</span></h1>
-            <p>Accédez aux formations, développez vos compétences et avancez à votre rythme.</p>
+      <main className="home-page home-premium">
+        <section className="home-hero">
+          <div className="home-hero-copy">
+            <span className="home-eyebrow"><i /> LE SAVOIR OUVRE DES POSSIBILITÉS</span>
+            <h1>Le prochain chapitre de votre vie <em>commence ici.</em></h1>
+            <p>Explorez des formations, développez des compétences concrètes et donnez une nouvelle direction à vos ambitions.</p>
+            <form className="home-search home-hero-search" onSubmit={searchCourses}>
+              <Icon name="search" size={20} />
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                placeholder="Que souhaitez-vous apprendre ?"
+                aria-label="Rechercher une formation"
+              />
+              <button type="submit">Explorer <Icon name="arrow" size={16} /></button>
+            </form>
+            <div className="home-hero-foot">
+              <span><b /> Apprenez quand vous le souhaitez</span>
+              <span><b /> Progressez à votre rythme</span>
+            </div>
           </div>
-          <div className="home-intro-mark" aria-hidden="true">
-            <span><Icon name="book" size={25} /></span>
-            <div><strong>FlexEdu</strong><small>Votre espace de formation</small></div>
+
+          <div className="home-hero-visual" aria-label="Une personne qui apprend et travaille sur son ordinateur">
+            <img
+              className="home-hero-photo"
+              src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1400&q=90"
+              alt="Espace de travail et apprentissage numérique"
+              fetchPriority="high"
+            />
+            <div className="home-visual-shade" />
+            <div className="home-visual-label">
+              <span className="home-visual-mark"><Icon name="spark" size={19} /></span>
+              <div><strong>Apprendre change tout.</strong><small>À vous de jouer.</small></div>
+            </div>
+            <div className="home-visual-index">FLEXEDU <span>·</span> LEARNING PLATFORM</div>
           </div>
+          <div className="home-hero-orbit" aria-hidden="true" />
         </section>
 
-        <section className="home-discovery" aria-label="Rechercher une formation">
-          <div className="home-discovery-heading">
+        <section className="home-domain-section">
+          <div className="home-section-heading">
             <div>
-              <span className="home-eyebrow">TROUVER UNE FORMATION</span>
-              <h2>Que souhaitez-vous apprendre ?</h2>
+              <span className="home-eyebrow">VOTRE CURIOSITÉ, VOTRE DIRECTION</span>
+              <h2>Quel sera votre <em>prochain défi ?</em></h2>
             </div>
-            <Link to="/courses" className="home-text-link">Voir le catalogue <Icon name="arrow" size={15} /></Link>
+            <Link to="/courses" className="home-text-link">Explorer toutes les formations <Icon name="arrow" size={15} /></Link>
           </div>
-          <form className="home-search" onSubmit={searchCourses}>
-            <Icon name="search" size={20} />
-            <input
-              type="search"
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-              placeholder="Ex. développement web, analyse de données…"
-              aria-label="Rechercher une formation"
-            />
-            <button type="submit">Rechercher <Icon name="arrow" size={16} /></button>
-          </form>
-          <div className="home-domain-row">
-            <span>Explorer par domaine</span>
-            <div>
-              {courseCategories.map(({ value, label }) => (
-                <Link key={value} to={`/courses?category=${encodeURIComponent(value)}`}>
-                  {label}<Icon name="arrow" size={13} />
-                </Link>
-              ))}
-            </div>
+          <div className="home-domain-grid">
+            {courseCategories.map(({ value, label }, index) => (
+              <Link
+                key={value}
+                to={`/courses?category=${encodeURIComponent(value)}`}
+                className={`home-domain-card home-domain-${index + 1}`}
+              >
+                <span className="home-domain-number">0{index + 1}</span>
+                <span className="home-domain-title">{label}</span>
+                <span className="home-domain-action"><Icon name="arrow" size={17} /></span>
+              </Link>
+            ))}
           </div>
         </section>
 
         <section className="home-catalog-section">
           <div className="home-section-heading">
             <div>
-              <span className="home-eyebrow">À DÉCOUVRIR</span>
-              <h2>Les formations disponibles</h2>
-              <p>Choisissez un sujet et commencez à apprendre.</p>
+              <span className="home-eyebrow">PASSEZ À L’ACTION</span>
+              <h2>Les formations à <em>découvrir.</em></h2>
+              <p>Parcourez les formations publiées sur FlexEdu et trouvez votre prochain sujet d’apprentissage.</p>
             </div>
-            <Link to="/courses" className="home-catalog-link">Tout le catalogue <Icon name="arrow" size={16} /></Link>
+            <Link to="/courses" className="home-text-link">Voir le catalogue <Icon name="arrow" size={15} /></Link>
           </div>
 
           {coursesState === 'loading' ? (
@@ -114,7 +154,7 @@ export function Home() {
                   index={index}
                   action={
                     <Link className="btn btn-outline" to={`/courses/${encodeURIComponent(course.id)}`}>
-                      Consulter <Icon name="arrow" size={15} />
+                      Découvrir <Icon name="arrow" size={15} />
                     </Link>
                   }
                 />
@@ -123,19 +163,38 @@ export function Home() {
           ) : (
             <div className="home-courses-empty">
               <span><Icon name="book" size={25} /></span>
-              <h3>Aucune formation publiée pour le moment</h3>
-              <p>Les nouvelles formations apparaîtront ici dès leur publication.</p>
+              <h3>Les premières formations arrivent.</h3>
+              <p>Le catalogue affichera ici les formations dès leur publication.</p>
+              <Link to="/courses" className="home-text-link">Accéder au catalogue <Icon name="arrow" size={15} /></Link>
             </div>
           )}
         </section>
 
-        <section className="home-platform-note">
-          <div className="home-platform-icon"><Icon name="spark" size={20} /></div>
-          <div>
-            <strong>Apprendre, étape par étape</strong>
-            <p>Retrouvez vos formations et construisez vos compétences à votre rythme.</p>
+        <section className="home-benefits-section">
+          <div className="home-benefits-intro">
+            <span className="home-eyebrow">BIEN PLUS QU’UN CATALOGUE</span>
+            <h2>Faites de votre envie d’apprendre <em>un vrai mouvement.</em></h2>
+            <p>Que vous commenciez, approfondissiez un domaine ou prépariez une nouvelle étape, FlexEdu vous accompagne dans votre parcours.</p>
+            <Link to="/register" className="home-benefits-cta">Créer mon compte <Icon name="arrow" size={16} /></Link>
           </div>
-          <Link to="/courses">Commencer <Icon name="arrow" size={15} /></Link>
+          <div className="home-benefits-list">
+            {learningBenefits.map((benefit) => (
+              <article className="home-benefit" key={benefit.number}>
+                <span className="home-benefit-number">{benefit.number}</span>
+                <div className="home-benefit-icon"><Icon name={benefit.icon} size={19} /></div>
+                <div><h3>{benefit.title}</h3><p>{benefit.description}</p></div>
+                <Icon name="arrow" size={17} />
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="home-final-cta">
+          <div>
+            <span className="home-eyebrow">VOTRE PARCOURS COMMENCE MAINTENANT</span>
+            <h2>Le meilleur moment pour apprendre, <em>c’est maintenant.</em></h2>
+          </div>
+          <Link to="/courses">Découvrir les formations <Icon name="arrow" size={16} /></Link>
         </section>
       </main>
       <Footer />
