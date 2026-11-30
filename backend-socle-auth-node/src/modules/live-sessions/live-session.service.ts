@@ -137,13 +137,14 @@ export class LiveSessionService {
     token.addGrant({
       roomJoin: true,
       room: session.roomName,
-      canPublish: true,
+      canPublish: canManage,
       canSubscribe: true,
       canPublishData: true,
     })
     return {
       token: await token.toJwt(),
       server_url: serverUrl,
+      can_publish: canManage,
       session: session.toSafeJSON(),
     }
   }
