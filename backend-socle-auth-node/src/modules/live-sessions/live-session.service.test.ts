@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Course } from '../courses/course.model.js'
+import { logger }
 import { NotFoundError, ForbiddenError } from '../../shared/errors.js'
 import { LiveSession } from './live-session.model.js'
 import { LiveSessionRepository } from './live-session.repository.js'
@@ -106,5 +107,48 @@ describe('LiveSessionService', () => {
         { userId: 'b6f90e5c-b25a-44b9-9bc5-9a686c49eb64', role: 'teacher' },
       ),
     ).rejects.toBeInstanceOf(ForbiddenError)
+  })
+
+  it('marks the session as ended and closes its LiveKit room', async () => {
+    const save = vi.spyOn(session, 'save').mockResolvedValue(session)
+    const deleteRoom = vi.fn().mockResolvedValue({})
+    const createRoomServiceClient = vi.fn(() => ({ deleteRoom }))
+    service = new LiveSessionService(repository, createRoomServiceClient)
+
+    await service.end(session.id, { userId: session.teacherId, role: 'teacher' })
+
+    expect(session.status).toBe('ended')
+    expect(save).toHaveBeenCalledOnce()
+    expect(deleteRoom).toHaveBeenCalledWith(session.roomName)
+    expect(save.mock.invocationCallOrder[0]).toBeLessThan(
+      deleteRoom.mock.invocationCallOrder[0],
+    )
+  })
+
+  it('keeps the session ended when the LiveKit room no longer exists', async () => {
+    vi.spyOn(session, 'save').mockResolvedValue(session)
+    const deleteRoom = vi.fn().mockRejectedValue(new Error('room not found'))
+    service = new LiveSessionService(repository, () => ({ deleteRoom }))
+
+    await expect(
+      service.end(session.id, { userId: session.teacherId, role: 'teacher' }),
+    ).resolves.toEqual({ id: session.id })
+
+    expect(session.status).toBe('ended')
+    expect(deleteRoom).toHaveBeenCalledWith(session.roomName)
+  })
+
+  it('logs other LiveKit room-closing errors without undoing the ended status', async () => {
+    vi.spyOn(session, 'save').mockResolvedValue(session)
+    const deleteRoom = vi.fn().mockRejectedValue(new Error('LiveKit unavailable'))
+    const logError = vi.spyOn(logger, 'error').mockImplementation(() => undefined)
+    service = new LiveSessionService(repository, () => ({ deleteRoom }))
+
+    await expect(
+      service.end(session.id, { userId: session.teacherId, role: 'teacher' }),
+    ).resolves.toEqual({ id: session.id })
+
+    expect(session.status).toBe('ended')
+    expect(logError).toHaveBeenCalledOnce()
   })
 })
