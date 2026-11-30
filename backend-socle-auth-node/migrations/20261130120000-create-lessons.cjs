@@ -62,9 +62,19 @@ module.exports = {
     await queryInterface.addIndex('lessons', ['course_id', 'is_published'], {
       name: 'lessons_course_published_idx',
     })
+
+    await queryInterface.addConstraint('lesson_progress', {
+      fields: ['lesson_id'],
+      type: 'foreign key',
+      name: 'lesson_progress_lesson_fk',
+      references: { table: 'lessons', field: 'id' },
+      onDelete: 'CASCADE',
+      onUpdate: 'RESTRICT',
+    })
   },
 
   async down(queryInterface) {
+    await queryInterface.removeConstraint('lesson_progress', 'lesson_progress_lesson_fk')
     await queryInterface.dropTable('lessons')
   },
 }
