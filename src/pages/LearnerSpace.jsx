@@ -100,15 +100,15 @@ export function LearnerSpace() {
         <section className="work-main">
           <div className="work-heading">
             <div>
-              <span className="kicker">VOTRE ESPACE D’APPRENTISSAGE</span>
+              <span className="kicker">VOTRE PARCOURS</span>
               <h1>Bonjour {userName}.</h1>
               <p>
-                Retrouvez vos formations et accédez rapidement à vos séances en direct.
+                Reprenez votre apprentissage là où vous l’avez laissé.
               </p>
             </div>
             <div className="work-heading-actions">
               <Link className="btn btn-outline" to="/live">
-                Voir les lives
+                Voir les sessions
               </Link>
               <Link className="btn btn-primary" to="/courses">
                 Explorer le catalogue <Icon name="arrow" size={16} />
@@ -118,7 +118,7 @@ export function LearnerSpace() {
 
           <div className="learner-list-heading">
             <div>
-              <h2>Mes inscriptions</h2>
+              <h2>Mes formations</h2>
               <span>
                 {meta.total} inscription{meta.total === 1 ? '' : 's'}
                 {status ? ` · ${statusLabels[status] || status}` : ' au total'}
@@ -159,8 +159,7 @@ export function LearnerSpace() {
                 if (!enrollment.course) {
                   return (
                     <div className="alert" role="alert" key={enrollment.id}>
-                      Cette inscription ne contient plus les détails de sa
-                      formation.
+                      Les informations de cette formation ne sont plus disponibles.
                     </div>
                   )
                 }
@@ -173,7 +172,7 @@ export function LearnerSpace() {
                     action={
                       <div className="learner-course-actions">
                         <span className="enrollment-status">
-                          Statut de l’inscription :{' '}
+                          Statut :{' '}
                           <b className={`status status-${enrollment.status}`}>
                             {statusLabels[enrollment.status] || enrollment.status}
                           </b>
@@ -183,7 +182,7 @@ export function LearnerSpace() {
                             className="btn btn-primary learner-lessons-link"
                             to={`/courses/${encodeURIComponent(enrollment.course.id)}`}
                           >
-                            Accéder aux leçons <Icon name="arrow" size={15} />
+                            Continuer la formation <Icon name="arrow" size={15} />
                           </Link>
                         )}
                       </div>
@@ -198,12 +197,12 @@ export function LearnerSpace() {
               <h3>
                 {status
                   ? 'Aucune inscription ne correspond à ce filtre'
-                  : 'Aucune formation pour le moment'}
+                  : 'Votre parcours commence ici'}
               </h3>
               <p>
                 {status
                   ? 'Essayez un autre statut ou affichez toutes vos inscriptions.'
-                  : 'Explorez le catalogue et inscrivez-vous à une formation pour la retrouver ici.'}
+                  : 'Choisissez une formation dans le catalogue. Elle apparaîtra ici dès votre inscription.'}
               </p>
               {status ? (
                 <button
