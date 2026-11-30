@@ -65,6 +65,7 @@ export function LiveRoom() {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [disconnected, setDisconnected] = useState(false)
   const chatEndRef = useRef(null)
   const canManage = user?.role === 'teacher' || user?.role === 'admin'
 
@@ -102,6 +103,7 @@ export function LiveRoom() {
       setRoom(null)
       setSession(null)
       setCanPublish(false)
+      setDisconnected(false)
       setMicrophoneEnabled(false)
       setCameraEnabled(false)
       setMessages([])
@@ -119,6 +121,11 @@ export function LiveRoom() {
         connectedRoom.on(RoomEvent.ParticipantConnected, participantsChanged)
         connectedRoom.on(RoomEvent.ParticipantDisconnected, participantsChanged)
         connectedRoom.on(RoomEvent.DataReceived, receiveData)
+        connectedRoom.on(RoomEvent.Disconnected, () => {
+          if (!active) return
+          setRoom(null)
+          setDisconnected(true)
+        })
         await connectedRoom.connect(data.server_url, data.token)
         if (!active) {
           await connectedRoom.disconnect()
@@ -259,6 +266,12 @@ export function LiveRoom() {
         </div>
 
         {error && <div className="alert" role="alert">{error}</div>}
+        {disconnected && (
+          <div className="alert" role="status">
+            Le live est terminé ou la connexion a été interrompue.{' '}
+            <Link to="/live">Retour aux lives</Link>
+          </div>
+        )}
         {session?.recording_status === 'recording' && (
           <div className="live-recording-notice" role="status">
             Cet échange est en cours d’enregistrement.
