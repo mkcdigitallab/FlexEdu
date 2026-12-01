@@ -49,6 +49,27 @@ describe('EnrollmentService.enrollMany', () => {
     service = new EnrollmentService(enrollmentRepository, courseRepository)
   })
 
+  it('retourne la progression agrégée de chaque inscription sans requête par ligne', async () => {
+    const userId = randomUUID()
+    const enrollment = Enrollment.build({
+      id: randomUUID(), userId, courseId, status: 'active', completedAt: null,
+    })
+    const lessonId = randomUUID()
+    enrollmentRepository.listByUser = vi.fn(async () => ({ rows: [enrollment], count: 1 }))
+    enrollmentRepository.getProgressForEnrollments = vi.fn(async () => new Map([[enrollment.id, {
+      progressPercent: 40, completedLessons: 2, totalLessons: 5, lastLessonId: lessonId,
+    }]]))
+
+    const result = await service.listMine(userId, { page: 1, per_page: 20 })
+    expect(result.items[0]).toMatchObject({
+      progress_percent: 40,
+      completed_lessons: 2,
+      total_lessons: 5,
+      last_lesson_id: lessonId,
+    })
+    expect(enrollmentRepository.getProgressForEnrollments).toHaveBeenCalledWith([enrollment])
+  })
+
   it('inscrit un apprenant à un cours publié', async () => {
     const userId = randomUUID()
     enrollmentRepository.findByUserAndCourse = vi.fn(async () => null)
