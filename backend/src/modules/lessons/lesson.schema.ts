@@ -19,6 +19,7 @@ const durationMinutesSchema = z.preprocess(
 export const createLessonSchema = z.object({
   title: z.string().trim().min(3).max(160),
   module_title: z.string().trim().min(1).max(120).default('Module 1'),
+  module_id: z.string().uuid().optional(),
   description: z.string().trim().max(500).nullable().optional(),
   content: z.string().trim().min(1).max(100000),
   video_url: z.string().url().max(2048).nullable().optional(),
@@ -32,6 +33,7 @@ export type CreateLessonBody = z.infer<typeof createLessonSchema>
 export const updateLessonSchema = z.object({
   title: z.string().trim().min(3).max(160).optional(),
   module_title: z.string().trim().min(1).max(120).optional(),
+  module_id: z.string().uuid().optional(),
   description: z.string().trim().max(500).nullable().optional(),
   content: z.string().trim().min(1).max(100000).optional(),
   video_url: z.string().url().max(2048).nullable().optional(),
