@@ -26,7 +26,13 @@ const statusLabels = {
 const accessModeLabels = {
   course: 'Réservé aux apprenants inscrits',
   public: 'Lien public · accès direct',
-  public_waiting: 'Lien public · validation requise',
+  public_waiting: 'Lien public · validation par le formateur',
+}
+
+const accessModeDescriptions = {
+  course: 'Seuls les apprenants déjà inscrits à cette formation peuvent entrer. Leur accès est automatique, sans demande à valider.',
+  public: 'Toute personne qui possède le lien et se connecte à FlexEdu entre directement. Le formateur n’a aucune demande à accepter.',
+  public_waiting: 'Toute personne qui possède le lien peut demander à entrer. Elle attend dans la salle d’attente jusqu’à ce que le formateur accepte ou refuse.',
 }
 
 export function LiveSessions() {
@@ -124,9 +130,9 @@ export function LiveSessions() {
       setPublicLinks((current) => ({ ...current, [sessionId]: publicLink }))
       try {
         await navigator.clipboard.writeText(publicLink)
-        setNotice('Lien public copié. Seuls les comptes connectés peuvent le rejoindre.')
+        setNotice('Lien copié. Partagez-le avec les personnes que vous souhaitez inviter.')
       } catch {
-        setNotice('Lien créé. Copiez-le depuis le champ affiché sous la séance.')
+        setNotice('Lien créé. Vous pouvez le copier dans le champ affiché sous la séance.')
       }
     } catch (requestError) {
       setError(requestError.message)
@@ -221,23 +227,58 @@ export function LiveSessions() {
                     ))}
                   </select>
                 </label>
-                <label className="field">
-                  Accès au live
-                  <select
-                    value={accessMode}
-                    onChange={(event) => setAccessMode(event.target.value)}
-                  >
-                    <option value="course">Apprenants inscrits — accès direct</option>
-                    <option value="public">Lien public — accès direct, sans salle d’attente</option>
-                    <option value="public_waiting">Lien public — le formateur accepte les demandes</option>
-                  </select>
+                <fieldset className="live-access-options">
+                  <legend>Qui peut rejoindre cette séance ?</legend>
+                  <label className={`live-access-option ${accessMode === 'course' ? 'is-selected' : ''}`}>
+                    <input
+                      type="radio"
+                      name="live-access-mode"
+                      value="course"
+                      checked={accessMode === 'course'}
+                      onChange={() => setAccessMode('course')}
+                    />
+                    <span className="live-access-option-copy">
+                      <strong>Mes apprenants inscrits</strong>
+                      <small>Ils rejoignent directement le live avec leur compte FlexEdu.</small>
+                    </span>
+                    <span className="live-access-check" aria-hidden="true">✓</span>
+                  </label>
+                  <label className={`live-access-option ${accessMode === 'public' ? 'is-selected' : ''}`}>
+                    <input
+                      type="radio"
+                      name="live-access-mode"
+                      value="public"
+                      checked={accessMode === 'public'}
+                      onChange={() => setAccessMode('public')}
+                    />
+                    <span className="live-access-option-copy">
+                      <strong>Toute personne avec le lien</strong>
+                      <small>Accès immédiat : aucune salle d’attente, aucune validation du formateur.</small>
+                    </span>
+                    <span className="live-access-check" aria-hidden="true">✓</span>
+                  </label>
+                  <label className={`live-access-option ${accessMode === 'public_waiting' ? 'is-selected' : ''}`}>
+                    <input
+                      type="radio"
+                      name="live-access-mode"
+                      value="public_waiting"
+                      checked={accessMode === 'public_waiting'}
+                      onChange={() => setAccessMode('public_waiting')}
+                    />
+                    <span className="live-access-option-copy">
+                      <strong>Toute personne avec le lien, après mon accord</strong>
+                      <small>Les visiteurs demandent à entrer. Vous acceptez ou refusez chaque demande.</small>
+                    </span>
+                    <span className="live-access-check" aria-hidden="true">✓</span>
+                  </label>
                   {accessMode !== 'course' && (
-                    <small className="hint">
-                      Les personnes invitées doivent être connectées à un compte FlexEdu.
-                      Renouveler le lien invalide le précédent.
-                    </small>
+                    <p className="live-access-note">
+                      <strong>À savoir :</strong> vous devrez partager le lien après la planification.
+                      Les invités doivent se connecter ou créer un compte FlexEdu. Un nouveau lien
+                      remplace l’ancien.
+                    </p>
                   )}
-                </label>
+                </fieldset>
                 <label className="field">
                   Titre de la séance
                   <input
@@ -315,15 +356,22 @@ export function LiveSessions() {
                     <p className="live-access-label">
                       {accessModeLabels[session.access_mode] || accessModeLabels.course}
                     </p>
+                    <p className="live-access-description">
+                      {accessModeDescriptions[session.access_mode] || accessModeDescriptions.course}
+                    </p>
                     <p>Avec {session.teacher?.name || (isTeacher ? user?.name : 'votre formateur')}</p>
                     <small>{session.duration_minutes} minutes</small>
                     {isTeacher &&
                       session.access_mode !== 'course' &&
                       publicLinks[session.id] && (
                         <label className="live-share-link">
-                          Lien d’invitation (comptes connectés uniquement)
-                          <input readOnly value={publicLinks[session.id]} />
-                          <small>La création d’un nouveau lien invalide celui-ci.</small>
+                          Lien à partager
+                          <input readOnly value={publicLinks[session.id]} aria-label={`Lien à partager pour ${session.title}`} />
+                          <small>
+                            Les invités doivent être connectés à FlexEdu.
+                            Ce lien donne un accès direct ou ouvre une demande de validation,
+                            selon le mode choisi pour cette séance.
+                          </small>
                         </label>
                       )}
                   </div>
