@@ -257,6 +257,10 @@ export const openApiDocument = {
         required: ['title', 'content'],
         properties: {
           title: { type: 'string', minLength: 3, maxLength: 160 },
+          slug: { type: 'string', maxLength: 180 },
+          lesson_type: { type: 'string', enum: ['video', 'text', 'document', 'quiz', 'external_link'], default: 'text' },
+          content_format: { type: 'string', const: 'markdown', default: 'markdown' },
+          module_id: { type: 'string', format: 'uuid' },
           module_title: { type: 'string', minLength: 1, maxLength: 120, default: 'Module 1' },
           description: { type: ['string', 'null'], maxLength: 500 },
           content: { type: 'string', minLength: 1, maxLength: 100000 },
