@@ -26,6 +26,7 @@ import {
 import { liveSessionRouter } from './modules/live-sessions/live-session.routes.js'
 import { lessonRouter } from './modules/lessons/lesson.routes.js'
 import { courseCurriculumRouter, courseModuleRouter } from './modules/course-modules/course-module.routes.js'
+import { categoryRouter } from './modules/categories/category.routes.js'
 
 initializeModels()
 
@@ -74,6 +75,7 @@ app.get(
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument))
 app.use('/api/auth', authRouter)
 app.use('/api/users', userRouter)
+app.use('/api/categories', categoryRouter)
 if (env.NODE_ENV !== 'production') {
   app.use('/api/demo', demoRouter)
   app.use('/test/courses', testCourseRouter)
