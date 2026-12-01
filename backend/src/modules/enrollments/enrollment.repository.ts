@@ -30,6 +30,7 @@ export type BulkEnrollmentResult =
 export interface IEnrollmentRepository {
   findByUserAndCourse(userId: string, courseId: string): Promise<Enrollment | null>
   create(data: CreateEnrollmentRecord): Promise<Enrollment>
+  reactivate(enrollment: Enrollment): Promise<Enrollment>
   createManyForCourse(courseId: string, studentIds: string[]): Promise<BulkEnrollmentResult>
   listByUser(params: ListUserEnrollmentsParams): Promise<ListEnrollmentsResult>
 }
@@ -42,6 +43,10 @@ export class EnrollmentRepository implements IEnrollmentRepository {
     return Enrollment.findOne({
       where: { userId, courseId },
     })
+  }
+
+  async reactivate(enrollment: Enrollment): Promise<Enrollment> {
+    return enrollment.update({ status: 'active', completedAt: null })
   }
 
   async create(data: CreateEnrollmentRecord): Promise<Enrollment> {
