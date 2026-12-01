@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { extname } from 'node:path'
 import { env } from '../../config/env.js'
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../shared/errors.js'
+import { ForbiddenError, NotFoundError, ValidationError } from '../../shared/errors.js'
 import type { RequesterContext } from '../courses/course.service.js'
 import type { ICourseRepository } from '../courses/course.repository.js'
 import type { IEnrollmentRepository } from '../enrollments/enrollment.repository.js'
