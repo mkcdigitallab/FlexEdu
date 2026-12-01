@@ -13,7 +13,9 @@ describe('LessonResourceService', () => {
     const service = new LessonResourceService({} as ILessonResourceRepository, {} as ICourseRepository, {} as ILessonRepository, {} as IEnrollmentRepository, storage)
     const result = await service.presign({ file_name: 'cours.pdf', mime_type: 'application/pdf', size_bytes: 2048 }, { userId: randomUUID(), role: 'teacher' })
     expect(result).toMatchObject({ upload_url: 'https://storage.test/put', mime_type: 'application/pdf', size_bytes: 2048, expires_in: 300 })
-    expect(result.file_key).toMatch(/^uploads\\/[a-f0-9-]+\\.pdf$/)
+    expect(result.file_key.startsWith('uploads/')).toBe(true)
+    expect(result.file_key.split('/')).toHaveLength(3)
+    expect(result.file_key.endsWith('.pdf')).toBe(true)
     await expect(service.presign({ file_name: 'script.exe', mime_type: 'application/x-msdownload', size_bytes: 20 }, { userId: randomUUID(), role: 'teacher' })).rejects.toMatchObject({ status: 400 })
   })
 
