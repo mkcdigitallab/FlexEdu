@@ -8,11 +8,12 @@ import {
   NonAttribute,
   Sequelize,
 } from 'sequelize';
-import { User } from '../users/user.model.js';
+import { User } from '../users/user.model.js'
+import { Category } from '../categories/category.model.js';
 
 export type CourseLevel = 'beginner' | 'intermediate' | 'advanced';
 export type CourseStatus = 'draft' | 'published' | 'archived';
-export type CourseCategory = 'Dev' | 'Data' | 'other';
+export type CourseCategory = string;
 
 export interface SafeCourseJSON {
   id: string;
@@ -20,7 +21,7 @@ export interface SafeCourseJSON {
   title: string;
   description: string | null;
   level: CourseLevel;
-  category: CourseCategory;
+  category: string;
   status: CourseStatus;
   teacher?: {
     id: string;
@@ -40,7 +41,9 @@ export class Course extends Model<
   declare title: string;
   declare description: CreationOptional<string | null>;
   declare level: CreationOptional<CourseLevel>;
-  declare category: CreationOptional<CourseCategory>;
+  declare category: CreationOptional<string>;
+  declare categoryId: CreationOptional<ForeignKey<Category['id']>>;
+  declare categoryRef?: NonAttribute<Category>;
   declare status: CreationOptional<CourseStatus>;
   declare publishedAt: CreationOptional<Date | null>;
   declare createdAt: CreationOptional<Date>;
@@ -55,7 +58,7 @@ export class Course extends Model<
       title: this.title,
       description: this.description ?? null,
       level: this.level,
-      category: this.category,
+      category: this.categoryRef?.slug ?? (this.category === 'Dev' ? 'dev' : this.category === 'Data' ? 'data' : 'other'),
       status: this.status,
       ...(this.teacher && {
         teacher: {
@@ -106,6 +109,7 @@ export class Course extends Model<
           allowNull: false,
           defaultValue: 'beginner',
         },
+        categoryId: { type: DataTypes.UUID, allowNull: false, field: 'category_id', references: { model: 'categories', key: 'id' }, onDelete: 'RESTRICT' },
         category: {
           type: DataTypes.ENUM('Dev', 'Data', 'other'),
           allowNull: false,
