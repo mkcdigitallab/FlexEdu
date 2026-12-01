@@ -16,6 +16,8 @@ module.exports = {
     }
 
     const teacherId = users[0].id;
+    const [categories] = await queryInterface.sequelize.query('SELECT id, slug FROM categories;');
+    const categoryIds = new Map(categories.map(({ id, slug }) => [slug, id]));
     const now = new Date();
 
     const demoCourses = [
@@ -72,6 +74,10 @@ module.exports = {
         updated_at: now,
       },
     ]
+    for (const course of demoCourses) {
+      const slug = course.category === 'Dev' ? 'dev' : course.category === 'Data' ? 'data' : 'other';
+      course.category_id = categoryIds.get(slug);
+    }
     const titles = demoCourses.map(({ title }) => title)
     const [existingCourses] = await queryInterface.sequelize.query(
       'SELECT title FROM courses WHERE title IN (:titles)',
