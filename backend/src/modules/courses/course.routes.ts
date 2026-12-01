@@ -55,7 +55,6 @@ courseRouter.get(
 courseRouter.post(
   '/',
   authenticate,
-  requireVerifiedEmail,
   createCourseLimiter,
   authorize('teacher', 'admin'),
   requireVerifiedEmail,
