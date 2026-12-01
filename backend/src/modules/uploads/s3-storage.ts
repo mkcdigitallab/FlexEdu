@@ -25,6 +25,16 @@ export class S3Storage {
       throw new NotFoundError('Fichier introuvable dans le stockage.')
     }
   }
+  async verifyImageObject(key: string) {
+    const { client, bucket } = this.configuration()
+    try {
+      const result = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }))
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(result.ContentType?.split(';')[0] ?? '') || !result.ContentLength || result.ContentLength > 5 * 1024 * 1024) throw new ConflictError('L’avatar doit être une image JPEG, PNG ou WebP de 5 Mio maximum.')
+    } catch (error) {
+      if (error instanceof ConflictError) throw error
+      throw new NotFoundError('Image introuvable dans le stockage.')
+    }
+  }
   async deleteObject(key: string) { const { client, bucket } = this.configuration(); await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key })) }
   async presignGet(key: string) {
     const { client, bucket } = this.configuration()
