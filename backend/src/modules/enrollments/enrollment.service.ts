@@ -31,7 +31,8 @@ export class EnrollmentService {
 
     if (existingEnrollment) {
       if (existingEnrollment.status === 'cancelled') {
-        const reactivated = await this.enrollmentRepository.reactivate(existingEnrollment)
+        const reactivated = await this.enrollmentRepository.reactivate?.(existingEnrollment)
+        if (!reactivated) throw new ConflictError('La réactivation de cette inscription est indisponible.')
         return reactivated.toSafeJSON()
       }
       throw new ConflictError('Vous êtes déjà inscrit à ce cours.')
@@ -71,7 +72,8 @@ export class EnrollmentService {
     if (enrollment.status === 'completed') {
       throw new ConflictError('Une formation terminée ne peut pas être annulée.')
     }
-    const cancelled = await this.enrollmentRepository.cancel(enrollment)
+    const cancelled = await this.enrollmentRepository.cancel?.(enrollment)
+    if (!cancelled) throw new ConflictError('L’annulation de cette inscription est indisponible.')
     logger.info({ enrollmentId: cancelled.id, userId, courseId }, 'Inscription annulée')
     return cancelled.toSafeJSON()
   }
