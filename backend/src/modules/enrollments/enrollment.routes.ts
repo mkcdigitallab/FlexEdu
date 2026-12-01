@@ -28,6 +28,7 @@ courseBulkEnrollmentRouter.post(
   '/bulk',
   authenticate,
   authorize('teacher', 'admin'),
+  requireVerifiedEmail,
   validateParams(courseIdParamsSchema),
   validateBody(bulkEnrollStudentsSchema),
   asyncHandler(enrollmentController.enrollMany),
