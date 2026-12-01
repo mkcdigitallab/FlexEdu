@@ -159,8 +159,11 @@ module.exports = {
       );
     }
 
+    const [categories] = await queryInterface.sequelize.query('SELECT id, slug FROM categories;');
+    const categoryIds = new Map(categories.map(({ id, slug }) => [slug, id]));
     const now = new Date();
     const courses = demoCourses.map((course, index) => ({
+      category_id: categoryIds.get(course.category === 'Dev' ? 'dev' : course.category === 'Data' ? 'data' : 'other'),
       ...course,
       teacher_id: teachers[0].id,
       status: 'published',
