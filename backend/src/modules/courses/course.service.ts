@@ -57,12 +57,13 @@ export class CourseService {
   }
 
   async listByTeacher(
-    teacherId: string,
+    teacherId: string | undefined,
     query: ListTeacherCoursesQuery,
   ): Promise<ListCoursesResponse> {
     const { page, per_page: perPage, status } = query
+    const effectiveTeacherId = teacherId ?? query.teacher_id
     const { rows, count } = await this.courseRepository.listByTeacher({
-      teacherId,
+      teacherId: effectiveTeacherId,
       page,
       perPage,
       status,
