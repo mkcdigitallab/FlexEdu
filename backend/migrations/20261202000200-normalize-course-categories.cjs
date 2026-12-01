@@ -1,5 +1,16 @@
 'use strict'
 
+async function dropForeignKeysForColumn(queryInterface, tableName, columnName) {
+  const [references] = await queryInterface.sequelize.query(
+    'SELECT CONSTRAINT_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :tableName AND COLUMN_NAME = :columnName AND REFERENCED_TABLE_NAME IS NOT NULL',
+    { replacements: { tableName, columnName } },
+  )
+  for (const reference of references) {
+    const constraint = String(reference.CONSTRAINT_NAME).replace(/[^a-zA-Z0-9_]/g, '')
+    await queryInterface.sequelize.query(`ALTER TABLE \`${tableName}\` DROP FOREIGN KEY \`${constraint}\``)
+  }
+}
+
 const { randomUUID } = require('node:crypto')
 
 module.exports = {
@@ -30,6 +41,7 @@ module.exports = {
     await queryInterface.addIndex('courses', ['category_id', 'status'], { name: 'courses_category_status_idx' })
   },
   async down(queryInterface) {
+    await dropForeignKeysForColumn(queryInterface, 'courses', 'category_id')
     await queryInterface.removeIndex('courses', 'courses_category_status_idx')
     await queryInterface.removeColumn('courses', 'category_id')
     await queryInterface.dropTable('categories')
