@@ -136,11 +136,8 @@ if (status) {
       limit,
       offset,
       include: [
-        {
-          model: User,
-          as: 'teacher',
-          attributes: ['id', 'name'],
-        },
+        { model: User, as: 'teacher', attributes: ['id', 'name'] },
+        { model: Category, as: 'categoryRef', attributes: ['id', 'name', 'slug'] },
       ],
       order: [
         ['publishedAt', 'DESC'],
@@ -155,7 +152,7 @@ if (status) {
     const slug = data.category === 'Dev' ? 'dev' : data.category === 'Data' ? 'data' : data.category.toLowerCase()
     const category = await Category.findOne({ where: { slug, isActive: true } })
     if (!category) throw new Error('La catégorie demandée est introuvable ou inactive.')
-    return Course.create({
+    const course = await Course.create({
       categoryId: category.id,
       teacherId: data.teacherId,
       title: data.title,
@@ -164,16 +161,15 @@ if (status) {
       category: slug === 'dev' ? 'Dev' : slug === 'data' ? 'Data' : 'other',
       status: data.status,
     })
+    course.categoryRef = category
+    return course
   }
 
   async findById(id: string): Promise<Course | null> {
   return Course.findByPk(id, {
     include: [
-      {
-        model: User,
-        as: 'teacher',
-        attributes: ['id', 'name'],
-      },
+      { model: User, as: 'teacher', attributes: ['id', 'name'] },
+      { model: Category, as: 'categoryRef', attributes: ['id', 'name', 'slug'] },
     ],
   })
 }
