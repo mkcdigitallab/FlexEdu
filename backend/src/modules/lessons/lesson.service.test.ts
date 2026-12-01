@@ -151,8 +151,8 @@ describe('LessonService access and listing', () => {
 
   it('requires a published lesson quiz to be passed before completion', async () => {
     const f = fixtures()
-    const quizGate = { hasPassedQuizForLesson: vi.fn(async () => false) }
-    const service = new LessonService(f.lessons, f.courses, f.enrollments, f.progress, undefined, quizGate)
+    const quizCompletion = { hasPassedRequiredQuiz: vi.fn(async () => false) }
+    const service = new LessonService(f.lessons, f.courses, f.enrollments, f.progress, undefined, quizCompletion)
     await expect(service.complete(f.course.id, f.lesson.id, { userId: randomUUID(), role: 'learner' })).rejects.toMatchObject({ status: 409 })
     expect(f.progress.markCompleted).not.toHaveBeenCalled()
   })
