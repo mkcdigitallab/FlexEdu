@@ -131,7 +131,7 @@ export class CourseRepository implements ICourseRepository {
     }
 
     const ratingFilter = params.ratingMin === undefined ? undefined : literal('(SELECT COALESCE(AVG(rating), 0) FROM course_reviews WHERE course_reviews.course_id = Course.id AND course_reviews.is_approved = 1) >= ' + Number(params.ratingMin))
-    if (ratingFilter) where[Op.and] = [ratingFilter]
+    if (ratingFilter) Object.assign(where, { [Op.and]: [ratingFilter] })
     const order = params.sort === 'popular'
       ? [[literal('(SELECT COUNT(*) FROM enrollments WHERE enrollments.course_id = Course.id)'), 'DESC'], ['publishedAt', 'DESC']]
       : params.sort === 'rating'
