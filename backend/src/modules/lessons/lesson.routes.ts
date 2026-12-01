@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { authenticate, authorize } from '../../middlewares/authenticate.js'
+import { authenticate, optionalAuthenticate, authorize } from '../../middlewares/authenticate.js'
 import { validateBody, validateParams } from '../../middlewares/validate.js'
 import { asyncHandler } from '../../shared/async-handler.js'
 import { CourseRepository } from '../courses/course.repository.js'
@@ -21,7 +21,7 @@ const controller = new LessonController(
 
 export const lessonRouter = Router({ mergeParams: true })
 
-lessonRouter.use(authenticate)
+lessonRouter.use(optionalAuthenticate)
 
 lessonRouter.get(
   '/',
@@ -37,6 +37,7 @@ lessonRouter.get(
 
 lessonRouter.post(
   '/:lessonId/complete',
+  authenticate,
   validateParams(lessonParamsSchema),
   asyncHandler(controller.complete),
 )
