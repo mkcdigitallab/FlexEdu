@@ -315,9 +315,7 @@ export function LiveSessions() {
                     <p className="live-access-label">
                       {accessModeLabels[session.access_mode] || accessModeLabels.course}
                     </p>
-                    {!isTeacher && session.teacher?.name && (
-                      <p>Avec {session.teacher.name}</p>
-                    )}
+                    <p>Avec {session.teacher?.name || (isTeacher ? user?.name : 'votre formateur')}</p>
                     <small>{session.duration_minutes} minutes</small>
                     {isTeacher &&
                       session.access_mode !== 'course' &&
