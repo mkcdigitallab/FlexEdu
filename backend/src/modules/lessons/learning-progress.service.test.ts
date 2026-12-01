@@ -33,9 +33,9 @@ describe('LearningProgressService', () => {
   })
   it('saves playback position for the next unlocked lesson', async () => {
     const f = setup()
-    const result = await f.service.savePosition(f.userId, f.courseId, f.lessons[0].id, 75)
-    expect(result).toMatchObject({ lesson_id: f.lessons[0].id, last_position_seconds: 75, saved: true })
-    expect(f.progress.savePosition).toHaveBeenCalledWith(expect.any(String), f.lessons[0].id, 75)
+    const result = await f.service.savePosition(f.userId, f.courseId, f.firstLesson.id, 75)
+    expect(result).toMatchObject({ lesson_id: f.firstLesson.id, last_position_seconds: 75, saved: true })
+    expect(f.progress.savePosition).toHaveBeenCalledWith(expect.any(String), f.firstLesson.id, 75)
   })
   it('rejects playback updates beyond the sequentially unlocked lesson', async () => {
     const f = setup()
