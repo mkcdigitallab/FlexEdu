@@ -33,7 +33,7 @@ export const createCourseSchema = z.object({
     .string()
     .trim()
     .min(3, 'Le titre doit contenir au moins 3 caractères')
-    .max(64, 'Le titre ne peut pas dépasser 64 caractères'),
+    .max(160, 'Le titre ne peut pas dépasser 160 caractères'),
   description: z
     .string()
     .trim()
@@ -58,7 +58,7 @@ export const updateCourseSchema = z
       .string()
       .trim()
       .min(3, 'Le titre doit contenir au moins 3 caractères')
-      .max(64, 'Le titre ne peut pas dépasser 64 caractères')
+      .max(160, 'Le titre ne peut pas dépasser 160 caractères')
       .optional(),
     description: z
       .string()
