@@ -38,6 +38,14 @@ route → validation/middlewares → controller → service → repository → m
 
 Le contrôleur ne porte pas les règles métier. Les repositories concentrent Sequelize. Les services contrôlent les scénarios d’authentification.
 
+## Catégories du catalogue
+
+Les catégories sont stockées dans la table `categories` (slug unique, ordre et état actif). La migration `20261202000200-normalize-course-categories.cjs` crée les trois catégories initiales et rattache les cours existants via `courses.category_id`. Les valeurs historiques `Dev` et `Data` restent acceptées à l'entrée et les filtres numériques `1|2|3` sont convertis vers les slugs `dev|data|other`.
+
+- `GET /api/categories` : catégories actives, public.
+- `GET /api/categories/admin` : toutes les catégories, admin.
+- `POST /api/categories`, `PATCH /api/categories/:id`, `DELETE /api/categories/:id` : gestion admin. Une catégorie référencée par un cours ne peut pas être supprimée.
+
 ## Modules de cours et curriculum
 
 Les cours possèdent désormais une structure hiérarchique dans `course_modules`. La migration `20261202000100-create-course-modules.cjs` crée un module pour chaque valeur historique de `lessons.module_title`, rattache les leçons et conserve le champ historique dans les réponses pour compatibilité.
