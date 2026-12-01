@@ -135,6 +135,7 @@ export class Lesson extends Model<
         modelName: 'Lesson',
         underscored: true,
         timestamps: true,
+        indexes: [{ unique: true, fields: ['course_id', 'position'], name: 'lessons_course_position_uq' }],
         indexes: [
           { fields: ['course_id', 'position'], name: 'lessons_course_position_idx' },
           { fields: ['course_id', 'is_published'], name: 'lessons_course_published_idx' },
