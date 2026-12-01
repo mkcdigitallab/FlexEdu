@@ -142,8 +142,12 @@ export const openApiDocument = {
       },
       UpdateProfileInput: {
         type: 'object',
-        required: ['name'],
-        properties: { name: { type: 'string' } },
+        minProperties: 1,
+        properties: {
+          name: { type: 'string', minLength: 2, maxLength: 120 },
+          bio: { type: ['string', 'null'], maxLength: 2000 },
+          avatar_key: { type: ['string', 'null'], maxLength: 512 },
+        },
       },
       ChangePasswordInput: {
         type: 'object',
