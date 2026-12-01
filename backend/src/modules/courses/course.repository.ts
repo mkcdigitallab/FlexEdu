@@ -10,7 +10,7 @@ export interface ListCoursesParams {
   category?: CourseCategory
 }
 export interface ListTeacherCoursesParams {
-  teacherId: string
+  teacherId?: string
   page: number
   perPage: number
   status?: CourseStatus
@@ -99,7 +99,7 @@ export class CourseRepository implements ICourseRepository {
   const { teacherId, page, perPage, status } = params
     const limit = perPage
     const offset = (page - 1) * perPage
-    const where: WhereOptions<Course> = {teacherId}
+    const where: WhereOptions<Course> = teacherId ? { teacherId } : {}
 
 
 if (status) {
