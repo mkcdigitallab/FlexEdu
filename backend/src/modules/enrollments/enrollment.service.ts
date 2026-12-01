@@ -63,6 +63,19 @@ export class EnrollmentService {
     return enrollment.toSafeJSON()
   }
 
+  async cancel(userId: string, courseId: string): Promise<SafeEnrollmentJSON> {
+    const enrollment = await this.enrollmentRepository.findByUserAndCourse(userId, courseId)
+    if (!enrollment || enrollment.status === 'cancelled') {
+      throw new NotFoundError('Inscription introuvable.')
+    }
+    if (enrollment.status === 'completed') {
+      throw new ConflictError('Une formation terminée ne peut pas être annulée.')
+    }
+    const cancelled = await this.enrollmentRepository.cancel(enrollment)
+    logger.info({ enrollmentId: cancelled.id, userId, courseId }, 'Inscription annulée')
+    return cancelled.toSafeJSON()
+  }
+
   async enrollMany(
     courseId: string,
     studentIds: BulkEnrollStudentsInput['student_ids'],
