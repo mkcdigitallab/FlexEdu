@@ -89,6 +89,10 @@ export class CourseRepository implements ICourseRepository {
 
   async update(course: Course, data: UpdateCourseRecord): Promise<Course> {
     const updates: UpdateCourseRecord & { categoryId?: string } = { ...data }
+    if (data.slug !== undefined && data.slug !== course.slug) {
+      const existingSlug = await Course.findOne({ where: { slug: data.slug, id: { [Op.ne]: course.id } } })
+      if (existingSlug) throw new ConflictError('Ce slug de formation est déjà utilisé.')
+    }
     if (data.category !== undefined) {
       const slug = data.category === 'Dev' ? 'dev' : data.category === 'Data' ? 'data' : data.category.toLowerCase()
       const category = await Category.findOne({ where: { slug, isActive: true } })
