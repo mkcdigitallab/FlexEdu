@@ -1,4 +1,4 @@
-# Backend Cours-Alygne Auth
+# Backend FlexEdu
 
 ## Stack
 
@@ -59,7 +59,7 @@ Le catalogue affiche neuf formations par page. Avec les quatre cours publiés
 déjà présents dans la base de démonstration, ces données permettent de parcourir
 trois pages.
 
-La route `GET /test/courses` nécessite un jeton d’accès Bearer. Elle accepte une
+La route de diagnostic `GET /test/courses` est disponible uniquement hors production et nécessite un jeton d’accès Bearer. Elle accepte une
 recherche dans le titre ou la description, et la pagination est configurable :
 
 ~~~text
@@ -78,7 +78,7 @@ réponse contient les cours dans `courses`, les informations de pagination dans 
 
 ## Ajouter plusieurs étudiants à un cours
 
-La route `POST /test/courses/:courseId/enrolers` ajoute jusqu’à 100 étudiants actifs
+La route historique `POST /test/courses/:courseId/enrolers` (hors production uniquement) ajoute jusqu’à 100 étudiants actifs
 existants, dont les comptes ont le rôle `learner`. Le corps contient leurs UUID dans
 `student_ids`. L’ID du cours est fourni dans l’URL, pas dans le corps. Un enseignant
 peut ajouter des étudiants uniquement à son propre cours; un administrateur peut le
@@ -119,7 +119,7 @@ MAIL_PORT=587
 MAIL_SECURE=false
 MAIL_USER=...
 MAIL_PASSWORD=...
-MAIL_FROM=Cours-Alygne <no-reply@example.com>
+MAIL_FROM=FlexEdu <no-reply@example.com>
 ~~~
 
 AUTH_EXPOSE_DEBUG_TOKENS=true ajoute les tokens à la réponse en développement pour faciliter Postman. Le démarrage de production refuse cette option.
