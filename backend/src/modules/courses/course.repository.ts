@@ -1,5 +1,7 @@
 import { Op, WhereOptions } from 'sequelize'
 import { User } from '../users/user.model.js'
+import { Enrollment } from '../enrollments/enrollment.model.js'
+import { Lesson } from '../lessons/lesson.model.js'
 import { Course, CourseCategory, CourseLevel, CourseStatus } from './course.model.js'
 
 export interface ListCoursesParams {
@@ -37,6 +39,8 @@ export interface ICourseRepository {
   create(data: CreateCourseRecord): Promise<Course>
   findById(id: string): Promise<Course | null>
   update(course: Course, data: UpdateCourseRecord): Promise<Course>
+  hasPublishedLessons?(courseId: string): Promise<boolean>
+  countActiveEnrollments?(courseId: string): Promise<number>
 }
 
 export interface UpdateCourseRecord {
@@ -49,6 +53,14 @@ export interface UpdateCourseRecord {
 }
 
 export class CourseRepository implements ICourseRepository {
+
+  async hasPublishedLessons(courseId: string): Promise<boolean> {
+    return (await Lesson.count({ where: { courseId, isPublished: true } })) > 0
+  }
+
+  async countActiveEnrollments(courseId: string): Promise<number> {
+    return Enrollment.count({ where: { courseId, status: 'active' } })
+  }
 
   async update(course: Course, data: UpdateCourseRecord): Promise<Course> {
   return course.update(data)
