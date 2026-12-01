@@ -12,7 +12,8 @@ import { QuizAttemptAnswer } from './quiz-attempt-answer.model.js'
 
 export interface QuizQuestionInput { type: 'single' | 'multiple' | 'true_false'; prompt: string; explanation?: string | null; points: number; options: Array<{ label: string; is_correct: boolean }> }
 export interface QuizInput { title: string; module_id?: string | null; lesson_id?: string | null; passing_score: number; max_attempts?: number | null; time_limit_minutes?: number | null; shuffle_questions: boolean; is_published: boolean; questions: QuizQuestionInput[] }
-export interface IQuizRepository {
+export interface IQuizGate { hasPassedQuizForLesson(lessonId: string, enrollmentId: string): Promise<boolean> }
+export interface IQuizRepository extends IQuizGate {
   create(courseId: string, input: QuizInput): Promise<Quiz>
   list(courseId: string, publishedOnly: boolean): Promise<Quiz[]>
   findById(id: string): Promise<Quiz | null>
