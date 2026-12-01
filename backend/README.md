@@ -38,6 +38,11 @@ route → validation/middlewares → controller → service → repository → m
 
 Le contrôleur ne porte pas les règles métier. Les repositories concentrent Sequelize. Les services contrôlent les scénarios d’authentification.
 
+## Tableaux de bord
+
+- `GET /api/dashboard/teacher` : volumes de cours publiés/brouillons, inscriptions actives/terminées et moyenne des avis approuvés du formateur.
+- `GET /api/dashboard/admin` : volumes utilisateurs par rôle, cours et inscriptions par statut, avis en attente et sessions live.
+
 ## Profils publics des formateurs
 
 - `GET /api/teachers/:id` : profil public d'un formateur actif, biographie, avatar via URL signée courte et liste de cours publiés.
