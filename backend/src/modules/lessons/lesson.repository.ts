@@ -42,6 +42,8 @@ export interface ILessonRepository {
   create(data: CreateLessonRecord): Promise<Lesson>
   update(lesson: Lesson, data: UpdateLessonRecord): Promise<Lesson>
   delete(lesson: Lesson): Promise<void>
+  reorder?(courseId: string, lessonIds: string[]): Promise<Lesson[]>
+  duplicate?(lesson: Lesson): Promise<Lesson>
 }
 
 export class LessonRepository implements ILessonRepository {
@@ -105,6 +107,35 @@ export class LessonRepository implements ILessonRepository {
         updates.moduleId = module.id
       }
       return lesson.update(updates, { transaction })
+    })
+  }
+
+  async reorder(courseId: string, lessonIds: string[]): Promise<Lesson[]> {
+    return sequelize.transaction(async (transaction) => {
+      await Course.findByPk(courseId, { transaction, lock: transaction.LOCK.UPDATE })
+      const lessons = await Lesson.findAll({ where: { courseId }, order: [['position', 'ASC']], transaction, lock: transaction.LOCK.UPDATE })
+      if (lessons.length !== lessonIds.length || new Set(lessonIds).size !== lessonIds.length || lessonIds.some((id) => !lessons.some((lesson) => lesson.id === id))) throw new Error('INVALID_LESSON_ORDER')
+      for (let index = 0; index < lessonIds.length; index++) await Lesson.update({ position: lessonIds.length + index + 1000 }, { where: { id: lessonIds[index], courseId }, transaction })
+      for (let index = 0; index < lessonIds.length; index++) await Lesson.update({ position: index + 1 }, { where: { id: lessonIds[index], courseId }, transaction })
+      return Lesson.findAll({ where: { courseId }, order: [['position', 'ASC']], transaction })
+    })
+  }
+
+  async duplicate(lesson: Lesson): Promise<Lesson> {
+    return sequelize.transaction(async (transaction) => {
+      await Course.findByPk(lesson.courseId, { transaction, lock: transaction.LOCK.UPDATE })
+      const maximum = await Lesson.max('position', { where: { courseId: lesson.courseId }, transaction }) as number | null
+      const baseSlug = lesson.slug + '-copie'
+      let slug = baseSlug
+      let suffix = 2
+      while (await Lesson.findOne({ where: { courseId: lesson.courseId, slug }, transaction })) slug = baseSlug + '-' + suffix++
+      return Lesson.create({
+        courseId: lesson.courseId, moduleId: lesson.moduleId, title: lesson.title + ' (copie)', slug,
+        lessonType: lesson.lessonType, contentFormat: lesson.contentFormat, moduleTitle: lesson.moduleTitle,
+        description: lesson.description, content: lesson.content, videoUrl: lesson.videoUrl,
+        durationMinutes: lesson.durationMinutes, position: (maximum ?? 0) + 1,
+        isPublished: false, isPreview: false,
+      }, { transaction })
     })
   }
 
