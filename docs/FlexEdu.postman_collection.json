@@ -24,6 +24,14 @@
     {
       "key": "resourceId",
       "value": ""
+    },
+    {
+      "key": "uploadUrl",
+      "value": ""
+    },
+    {
+      "key": "fileKey",
+      "value": ""
     }
   ],
   "item": [
@@ -197,6 +205,29 @@
           }
         },
         {
+          "name": "Envoyer le fichier vers S3",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/pdf"
+              },
+              {
+                "key": "Content-Length",
+                "value": "2048"
+              }
+            ],
+            "body": {
+              "mode": "file",
+              "file": {
+                "src": "/chemin/vers/support.pdf"
+              }
+            },
+            "url": "{{uploadUrl}}"
+          }
+        },
+        {
           "name": "Enregistrer la ressource après PUT S3",
           "request": {
             "method": "POST",
@@ -212,7 +243,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Support PDF\",\n  \"file_key\": \"uploads/{{userId}}/{{objectId}}.pdf\",\n  \"mime_type\": \"application/pdf\",\n  \"size_bytes\": 2048\n}"
+              "raw": "{\n  \"title\": \"Support PDF\",\n  \"file_key\": \"{{fileKey}}\",\n  \"mime_type\": \"application/pdf\",\n  \"size_bytes\": 2048\n}"
             },
             "url": "{{baseUrl}}/api/courses/{{courseId}}/lessons/{{lessonId}}/resources"
           }
