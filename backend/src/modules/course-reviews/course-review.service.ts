@@ -13,6 +13,10 @@ export class CourseReviewService {
     const { rows, count } = await this.reviews.list(courseId, page, perPage)
     return { items: rows.map((item) => item.toSafeJSON()), pagination: { page, per_page: perPage, total: count, total_pages: Math.ceil(count / perPage) } }
   }
+  async listForModeration(page: number, perPage: number, status: 'pending' | 'approved' | 'all') {
+    const { rows, count } = await this.reviews.listForModeration(page, perPage, status)
+    return { items: rows.map((item) => item.toSafeJSON(true)), pagination: { page, per_page: perPage, total: count, total_pages: Math.ceil(count / perPage) } }
+  }
   async create(courseId: string, input: CreateCourseReviewBody, requester: RequesterContext) {
     const course = await this.courses.findById(courseId)
     if (!course || course.status !== 'published') throw new NotFoundError('Cours introuvable.')
