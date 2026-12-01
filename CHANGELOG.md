@@ -23,6 +23,7 @@
 - Added public teacher profiles with published course listings, optional presigned avatar URLs, editable biography and owner-scoped avatar keys.
 - Added moderated course reviews (one per enrolled learner), author editing/deletion, admin moderation and SQL-subquery rating aggregates in course JSON.
 - Added idempotent course-completion certificates, private learner downloads as PDF, and public verification by non-guessable code.
+- Added public teacher profiles with short-lived avatar URLs and a verified-teacher self-service profile/biography/avatar update flow.
 - Added owner/admin module CRUD, atomic module ordering and a curriculum endpoint with duration totals and preview/sequential-access masking.
 - Automatic enrollment completion in the same transaction as the final published lesson completion.
 - Optional payment-provider contract and a local mock adapter. No real payment provider is connected; payments remain disabled by default.
