@@ -11604,6 +11604,7 @@ textarea:focus-visible {
   align-items: stretch;
 }
 .live-meet-stage {
+  position: relative;
   min-height: 670px;
   overflow: hidden;
   border: 1px solid #27324b;
