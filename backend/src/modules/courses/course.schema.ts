@@ -1,6 +1,6 @@
 import {  z } from 'zod'
 
-export const courseCategorySchema = z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80)
+export const courseCategorySchema = z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80).refine((value) => !/^\\d+$/.test(value), 'Le slug de catégorie ne peut pas être uniquement numérique.')
 
 const courseCategoryFilterSchema = z.preprocess((value) => {
   if (value === '1' || value === 1) return 'dev'
@@ -9,7 +9,7 @@ const courseCategoryFilterSchema = z.preprocess((value) => {
   if (value === 'Dev') return 'dev'
   if (value === 'Data') return 'data'
   return value
-}, z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80))
+}, z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80).refine((value) => !/^\\d+$/.test(value), 'Catégorie invalide.'))
 
 export const listCoursesSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -43,7 +43,7 @@ export const createCourseSchema = z.object({
     .nullable()
     .optional(),
   level: z.enum(['beginner', 'intermediate', 'advanced']).default('beginner'),
-  category: z.preprocess((value) => value === 'Dev' ? 'dev' : value === 'Data' ? 'data' : value, z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80)).default('other'),
+  category: z.preprocess((value) => value === 'Dev' ? 'dev' : value === 'Data' ? 'data' : value, z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80).refine((value) => !/^\\d+$/.test(value))).default('other'),
 })
 
 export type CreateCourseBody = z.infer<typeof createCourseSchema>
