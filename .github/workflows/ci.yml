@@ -70,6 +70,7 @@ jobs:
           npm run db:migrate:undo -- --name 20261201000300-add-lesson-preview.cjs
           npm run db:migrate
           npm run db:seed
+          npm run db:seed
       - run: npm audit --omit=dev
       - name: Validate Docker Compose and build images
         run: |
