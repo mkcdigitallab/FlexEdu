@@ -33,7 +33,7 @@ export class Lesson extends Model<
 > {
   declare id: CreationOptional<string>
   declare courseId: ForeignKey<Course['id']>
-  declare moduleId: ForeignKey<CourseModule['id']>
+  declare moduleId: CreationOptional<ForeignKey<CourseModule['id']>>
   declare title: string
   declare description: CreationOptional<string | null>
   declare content: string
