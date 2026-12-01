@@ -42,8 +42,7 @@ const corsOrigins = new Set(
 )
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || corsOrigins.has(origin)) return callback(null, true)
-    return callback(new Error('Origine CORS non autorisée.'))
+    return callback(null, !origin || corsOrigins.has(origin))
   },
   credentials: true,
 }))
