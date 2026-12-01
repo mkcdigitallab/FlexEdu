@@ -5,6 +5,7 @@ import {
   InferAttributes,
   InferCreationAttributes,
   Model,
+  NonAttribute,
   Sequelize,
 } from 'sequelize'
 import { Enrollment } from '../enrollments/enrollment.model.js'
@@ -21,6 +22,7 @@ export class LessonProgress extends Model<
   declare completedAt: CreationOptional<Date | null>
   declare createdAt: CreationOptional<Date>
   declare updatedAt: CreationOptional<Date>
+  declare lesson?: NonAttribute<Lesson>
 
   static initModel(sequelize: Sequelize): typeof LessonProgress {
     LessonProgress.init(
