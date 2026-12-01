@@ -34,7 +34,27 @@ function LiveIcon({ name, size = 19 }) {
   return <svg {...common}>{paths[name] || paths.chat}</svg>
 }
 
-function VideoTile({ participant, revision, source = Track.Source.Camera }) {
+function participantDisplayName(participant, localName) {
+  if (participant.isLocal) return localName || 'Vous'
+  return participant.name?.trim() || 'Participant'
+}
+
+function participantRole(participant) {
+  try {
+    return JSON.parse(participant.metadata || '{}').role || 'learner'
+  } catch {
+    return 'learner'
+  }
+}
+
+function formatElapsedTime(seconds) {
+  const hours = Math.floor(seconds / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  const remainingSeconds = seconds % 60
+  return [hours, minutes, remainingSeconds].map((value) => String(value).padStart(2, '0')).join(':')
+}
+
+function VideoTile({ participant, revision, source = Track.Source.Camera, displayName, isSpeaking, isPinned }) {
   const videoRef = useRef(null)
   const publication = participant.getTrackPublication(source)
   const track = publication?.track
@@ -49,15 +69,17 @@ function VideoTile({ participant, revision, source = Track.Source.Camera }) {
   }, [track, revision])
 
   return (
-    <article className={source === Track.Source.ScreenShare ? 'live-video-tile live-screen-tile' : 'live-video-tile'}>
+    <article className={`${source === Track.Source.ScreenShare ? 'live-video-tile live-screen-tile' : 'live-video-tile'}${isSpeaking ? ' is-speaking' : ''}${isPinned ? ' is-pinned' : ''}`}>
+
       {track ? (
         <video ref={videoRef} autoPlay playsInline muted={participant.isLocal} />
       ) : (
         <div className="live-video-placeholder">
-          {(participant.name || participant.identity || 'A').slice(0, 1).toUpperCase()}
+          {displayName.slice(0, 1).toUpperCase()}
         </div>
       )}
-      <span>{source === Track.Source.ScreenShare ? 'Partage d’écran · ' : ''}{participant.isLocal ? 'Vous' : participant.name || participant.identity}</span>
+      <span>{source === Track.Source.ScreenShare ? 'Partage d’écran · ' : ''}{displayName}</span>
+      {isSpeaking && <b className="live-speaking-badge">Prend la parole</b>}
     </article>
   )
 }
@@ -101,6 +123,15 @@ export function LiveRoom() {
   const [cameraEnabled, setCameraEnabled] = useState(false)
   const [screenShareEnabled, setScreenShareEnabled] = useState(false)
   const [activePanel, setActivePanel] = useState('chat')
+  const [raisedHands, setRaisedHands] = useState({})
+  const [reactionFeed, setReactionFeed] = useState([])
+  const [activeSpeakerIds, setActiveSpeakerIds] = useState([])
+  const [pinnedIdentity, setPinnedIdentity] = useState('')
+  const [handRaised, setHandRaised] = useState(false)
+  const [connectedAt, setConnectedAt] = useState(null)
+  const [elapsedSeconds, setElapsedSeconds] = useState(0)
+  const [notice, setNotice] = useState('')
+  const [moderatingIdentity, setModeratingIdentity] = useState('')
   const [canPublish, setCanPublish] = useState(false)
   const [revision, setRevision] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -113,6 +144,7 @@ export function LiveRoom() {
   const [busyRequestId, setBusyRequestId] = useState('')
   const chatEndRef = useRef(null)
   const stageRef = useRef(null)
+  const reactionTimersRef = useRef(new Set())
   const canManage = Boolean(
     session &&
       (user?.role === 'admin' ||
@@ -125,26 +157,47 @@ export function LiveRoom() {
     let connectedRoom
     const participantsChanged = () => setRevision((value) => value + 1)
     const receiveData = (payload, participant, _kind, topic) => {
-      if (topic !== 'forma-chat') return
       try {
         const content = JSON.parse(new TextDecoder().decode(payload))
+        if (topic === 'forma-chat') {
+          if (
+            content?.type !== 'chat' ||
+            typeof content.text !== 'string' ||
+            !content.text.trim() ||
+            content.text.length > 500
+          ) return
+          setMessages((current) => [
+            ...current.slice(-99),
+            {
+              id: `${Date.now()}-${current.length}`,
+              sender: participant?.name?.trim() || 'Participant',
+              text: content.text.trim(),
+              sentAt: new Date().toISOString(),
+            },
+          ])
+          return
+        }
+        if (topic !== 'forma-live-control' || !participant) return
+        if (content?.type === 'raise_hand' && typeof content.active === 'boolean') {
+          setRaisedHands((current) => {
+            const next = { ...current }
+            if (content.active) {
+              next[participant.identity] = participant.name?.trim() || 'Participant'
+            } else {
+              delete next[participant.identity]
+            }
+            return next
+          })
+        }
         if (
-          content?.type !== 'chat' ||
-          typeof content.text !== 'string' ||
-          !content.text.trim() ||
-          content.text.length > 500
-        ) return
-        setMessages((current) => [
-          ...current.slice(-99),
-          {
-            id: `${Date.now()}-${current.length}`,
-            sender: participant?.name || participant?.identity || 'Participant',
-            text: content.text.trim(),
-            sentAt: new Date().toISOString(),
-          },
-        ])
+          content?.type === 'reaction' &&
+          typeof content.emoji === 'string' &&
+          ['👍', '👏', '❤️', '😂', '🎉', '🤔'].includes(content.emoji)
+        ) {
+          addReaction(content.emoji, participant.name?.trim() || 'Participant')
+        }
       } catch {
-        setError('Un message reçu dans le chat est illisible.')
+        setError('Un message reçu dans la salle est illisible.')
       }
     }
 
@@ -160,6 +213,12 @@ export function LiveRoom() {
       setCameraEnabled(false)
       setScreenShareEnabled(false)
       setMessages([])
+      setRaisedHands({})
+      setReactionFeed([])
+      setActiveSpeakerIds([])
+      setHandRaised(false)
+      setConnectedAt(null)
+      setElapsedSeconds(0)
       try {
         if (inviteToken) {
           const accessResponse = await liveSessionsApi.requestAccess(id, inviteToken)
@@ -189,7 +248,18 @@ export function LiveRoom() {
           }
         })
         connectedRoom.on(RoomEvent.ParticipantConnected, participantsChanged)
-        connectedRoom.on(RoomEvent.ParticipantDisconnected, participantsChanged)
+        connectedRoom.on(RoomEvent.ParticipantDisconnected, (participant) => {
+          participantsChanged()
+          setRaisedHands((current) => {
+            const next = { ...current }
+            delete next[participant.identity]
+            return next
+          })
+          if (pinnedIdentity === participant.identity) setPinnedIdentity('')
+        })
+        connectedRoom.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+          setActiveSpeakerIds(speakers.map((speaker) => speaker.identity))
+        })
         connectedRoom.on(RoomEvent.DataReceived, receiveData)
         connectedRoom.on(RoomEvent.Disconnected, () => {
           if (!active) return
@@ -203,6 +273,7 @@ export function LiveRoom() {
           return
         }
         setRoom(connectedRoom)
+        setConnectedAt(Date.now())
         setRevision((value) => value + 1)
       } catch (requestError) {
         if (active) {
@@ -269,6 +340,19 @@ export function LiveRoom() {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
 
+  useEffect(() => {
+    if (!room || !connectedAt) return undefined
+    const timer = window.setInterval(() => {
+      setElapsedSeconds(Math.floor((Date.now() - connectedAt) / 1000))
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [room, connectedAt])
+
+  useEffect(() => () => {
+    reactionTimersRef.current.forEach((timer) => window.clearTimeout(timer))
+    reactionTimersRef.current.clear()
+  }, [])
+
   async function toggleMicrophone() {
     if (!room) return
     const enabled = !microphoneEnabled
@@ -305,6 +389,73 @@ export function LiveRoom() {
       setError('')
     } catch (requestError) {
       setError(requestError.message)
+    }
+  }
+
+  function addReaction(emoji, sender) {
+    const reaction = { id: `${Date.now()}-${Math.random()}`, emoji, sender }
+    setReactionFeed((current) => [...current.slice(-5), reaction])
+    const timer = window.setTimeout(() => {
+      setReactionFeed((current) => current.filter((item) => item.id !== reaction.id))
+      reactionTimersRef.current.delete(timer)
+    }, 2800)
+    reactionTimersRef.current.add(timer)
+  }
+
+  async function publishLiveControl(payload) {
+    if (!room) return
+    await room.localParticipant.publishData(
+      new TextEncoder().encode(JSON.stringify(payload)),
+      { reliable: true, topic: 'forma-live-control' },
+    )
+  }
+
+  async function toggleHandRaise() {
+    const next = !handRaised
+    try {
+      await publishLiveControl({ type: 'raise_hand', active: next })
+      setHandRaised(next)
+      setRaisedHands((current) => {
+        const updated = { ...current }
+        if (next) updated[room.localParticipant.identity] = user?.name || 'Vous'
+        else delete updated[room.localParticipant.identity]
+        return updated
+      })
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  async function sendReaction(emoji) {
+    try {
+      await publishLiveControl({ type: 'reaction', emoji })
+      addReaction(emoji, user?.name || 'Vous')
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  async function copyMeetingLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      setNotice('Lien de la salle copié.')
+      window.setTimeout(() => setNotice(''), 2600)
+    } catch {
+      setError('Impossible de copier le lien sur cet appareil.')
+    }
+  }
+
+  async function removeParticipant(identity) {
+    setModeratingIdentity(identity)
+    setError('')
+    try {
+      await liveSessionsApi.removeParticipant(id, identity)
+      setNotice('Le participant a été retiré de la salle.')
+      window.setTimeout(() => setNotice(''), 2800)
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setModeratingIdentity('')
     }
   }
 
@@ -400,6 +551,12 @@ export function LiveRoom() {
       ...(screenTrack ? [{ participant, source: Track.Source.ScreenShare }] : []),
       { participant, source: Track.Source.Camera },
     ]
+  }).sort((first, second) => {
+    if (first.source === Track.Source.ScreenShare) return -1
+    if (second.source === Track.Source.ScreenShare) return 1
+    if (first.participant.identity === pinnedIdentity) return -1
+    if (second.participant.identity === pinnedIdentity) return 1
+    return 0
   })
    return (
     <>
@@ -419,6 +576,8 @@ export function LiveRoom() {
           </div>
           <div className="live-meet-heading-meta">
             <span className="live-secure-badge"><i /> Connexion sécurisée</span>
+            {room && <span className="live-meet-duration">{formatElapsedTime(elapsedSeconds)}</span>}
+            {room && <button className="live-copy-link" type="button" onClick={copyMeetingLink}>Copier le lien</button>}
             <span className="live-room-indicator">
               <i />
               {loading ? 'CONNEXION…' : disconnected ? 'DÉCONNECTÉ' : room ? 'EN DIRECT' : 'NON CONNECTÉ'}
@@ -442,6 +601,7 @@ export function LiveRoom() {
             <Link to="/live">Retour aux sessions</Link>
           </div>
         )}
+        {notice && <div className="live-meet-notice" role="status">{notice}</div>}
         {session?.recording_status === 'recording' && (
           <div className="live-recording-notice live-meet-recording" role="status">
             <i /> Enregistrement en cours
@@ -479,6 +639,13 @@ export function LiveRoom() {
                 </div>
               </div>
 
+              {reactionFeed.length > 0 && (
+                <div className="live-reaction-feed" aria-live="polite">
+                  {reactionFeed.map((reaction) => (
+                    <span className="live-reaction-bubble" key={reaction.id}><b>{reaction.emoji}</b><small>{reaction.sender}</small></span>
+                  ))}
+                </div>
+              )}
               <div className={videoTiles.some((tile) => tile.source === Track.Source.ScreenShare) ? 'live-video-grid live-video-grid-screen' : 'live-video-grid live-video-grid-meet'}>
                 {videoTiles.map(({ participant, source }) => (
                   <VideoTile
@@ -486,6 +653,9 @@ export function LiveRoom() {
                     participant={participant}
                     source={source}
                     revision={revision}
+                    displayName={participantDisplayName(participant, user?.name)}
+                    isSpeaking={activeSpeakerIds.includes(participant.identity)}
+                    isPinned={pinnedIdentity === participant.identity}
                   />
                 ))}
                 {participants.filter((participant) => !participant.isLocal).map((participant) => (
@@ -508,6 +678,16 @@ export function LiveRoom() {
                 </button>
               </div>
 
+              <div className="live-social-controls">
+                <button className={handRaised ? 'live-social-button is-raised' : 'live-social-button'} type="button" disabled={!room} onClick={toggleHandRaise}>
+                  <span>✋</span>{handRaised ? 'Baisser la main' : 'Lever la main'}
+                </button>
+                <div className="live-reaction-picker" aria-label="Envoyer une réaction">
+                  {['👍', '👏', '❤️', '😂', '🎉', '🤔'].map((emoji) => (
+                    <button key={emoji} type="button" disabled={!room} onClick={() => sendReaction(emoji)} aria-label={`Réagir ${emoji}`}>{emoji}</button>
+                  ))}
+                </div>
+              </div>
               <div className="live-controls live-meet-controls">
                 <div className="live-control-group">
                   {canPublish && (
@@ -539,7 +719,7 @@ export function LiveRoom() {
                     </button>
                   )}
                 </div>
-                {canManage && (
+                {room && (
                   <button className="live-hangup-button" type="button" disabled={!room || (canManage && busy)} onClick={canManage ? endSession : leaveSession} aria-label={canManage ? 'Terminer le live' : 'Quitter le live'}>
                     <LiveIcon name="phone" size={19} />
                     <span>{canManage ? 'Terminer' : 'Quitter'}</span>
@@ -588,9 +768,16 @@ export function LiveRoom() {
                   <div className="live-people-list">
                     {participants.map((participant) => (
                       <article className="live-person-row" key={participant.identity}>
-                        <span className="live-person-avatar">{(participant.name || participant.identity || 'A').slice(0, 1).toUpperCase()}</span>
-                        <span className="live-person-name"><strong>{participant.isLocal ? 'Vous' : participant.name || participant.identity}</strong><small>{participant.isLocal ? 'Votre compte' : 'Participant'}</small></span>
+                        <span className="live-person-avatar">{participantDisplayName(participant, user?.name).slice(0, 1).toUpperCase()}</span>
+                        <span className="live-person-name"><strong>{participant.isLocal ? 'Vous' : participantDisplayName(participant, user?.name)}</strong><small>{participant.isLocal ? 'Votre compte' : participantRole(participant) === 'teacher' ? 'Formateur' : 'Apprenant'}{activeSpeakerIds.includes(participant.identity) ? ' · Parle' : ''}</small></span>
+                        {raisedHands[participant.identity] && <span className="live-raised-hand" title="Main levée">✋</span>}
                         <span className="live-person-status" title="Connecté"><i /></span>
+                        <div className="live-person-actions">
+                          <button type="button" onClick={() => setPinnedIdentity((current) => current === participant.identity ? '' : participant.identity)}>{pinnedIdentity === participant.identity ? 'Désépingler' : 'Épingler'}</button>
+                          {canManage && !participant.isLocal && (
+                            <button className="is-danger" type="button" disabled={moderatingIdentity === participant.identity} onClick={() => removeParticipant(participant.identity)}>{moderatingIdentity === participant.identity ? 'Retrait…' : 'Retirer'}</button>
+                          )}
+                        </div>
                       </article>
                     ))}
                     {!participants.length && <p className="live-chat-empty">Aucun participant pour le moment.</p>}
