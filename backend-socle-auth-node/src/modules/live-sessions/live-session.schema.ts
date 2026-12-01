@@ -14,6 +14,10 @@ export const liveParticipantParamsSchema = z.object({
   identity: z.string().uuid(),
 })
 
+export const screenSharePermissionSchema = z.object({
+  allowed: z.boolean(),
+})
+
 export const muteLiveParticipantSchema = z.object({
   track_sid: z.string().trim().min(1).max(128),
 })
