@@ -1,4 +1,5 @@
 import { Op } from 'sequelize'
+import { Op } from 'sequelize'
 import { sequelize } from '../../database/sequelize.js'
 import { CourseModule } from '../course-modules/course-module.model.js'
 import { Lesson } from '../lessons/lesson.model.js'
@@ -24,6 +25,7 @@ export interface IQuizRepository {
   listAttempts(quizId: string, enrollmentId: string): Promise<QuizAttempt[]>
   hasPassedQuizForLesson(lessonId: string, enrollmentId: string): Promise<boolean>
   hasAttempts(quizId: string): Promise<boolean>
+  hasPassedRequiredQuiz(enrollmentId: string, courseId: string, lessonId: string, moduleId: string): Promise<boolean>
   submitAttempt(attempt: QuizAttempt, answers: Array<{ question_id: string; option_ids: string[] }>): Promise<{ score: number; passed: boolean; results: Array<{ question_id: string; selected_option_ids: string[]; correct_option_ids: string[]; is_correct: boolean; points_awarded: number; explanation: string | null }> }>
 }
 const includeQuestions = [{ model: QuizQuestion, as: 'questions', include: [{ model: QuizOption, as: 'options' }] }]
@@ -54,6 +56,13 @@ export class QuizRepository implements IQuizRepository {
   createAttempt(quizId: string, enrollmentId: string) { return QuizAttempt.create({ quizId, enrollmentId, startedAt: new Date() }) }
   findAttempt(id: string) { return QuizAttempt.findByPk(id, { include: [{ model: Quiz, as: 'quiz', include: includeQuestions }, { model: Enrollment, as: 'enrollment' }] }) }
   listAttempts(quizId: string, enrollmentId: string) { return QuizAttempt.findAll({ where: { quizId, enrollmentId }, order: [['startedAt', 'DESC']] }) }
+  async hasPassedRequiredQuiz(enrollmentId: string, courseId: string, lessonId: string, moduleId: string): Promise<boolean> {
+    const required = await Quiz.findAll({ where: { courseId, isPublished: true, [Op.or]: [{ lessonId }, { moduleId }] }, attributes: ['id'] })
+    if (required.length === 0) return true
+    const passed = await QuizAttempt.findAll({ where: { enrollmentId, quizId: { [Op.in]: required.map((quiz) => quiz.id) }, passed: true }, attributes: ['quizId'] })
+    const passedIds = new Set(passed.map((attempt) => attempt.quizId))
+    return required.every((quiz) => passedIds.has(quiz.id))
+  }
   async submitAttempt(attempt: QuizAttempt, answers: Array<{ question_id: string; option_ids: string[] }>) {
     return sequelize.transaction(async (transaction) => {
       const locked = await QuizAttempt.findByPk(attempt.id, { transaction, lock: transaction.LOCK.UPDATE, include: [{ model: Quiz, as: 'quiz', include: includeQuestions }] })
