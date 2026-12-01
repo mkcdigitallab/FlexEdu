@@ -29,6 +29,8 @@ import { LiveSession } from './live-session.model.js'
 
 type RoomServiceClientLike = {
   deleteRoom(roomName: string): Promise<unknown>
+  getParticipant(roomName: string, identity: string): Promise<{ tracks?: Array<{ sid: string }> }>
+  mutePublishedTrack(roomName: string, identity: string, trackSid: string, muted: boolean): Promise<unknown>
   removeParticipant(
     roomName: string,
     identity: string,
@@ -280,6 +282,30 @@ export class LiveSessionService {
     }
     joinRequest.status = status
     return joinRequest.toSafeJSON()
+  }
+
+  async muteParticipant(
+    id: string,
+    identity: string,
+    trackSid: string,
+    requester: RequesterContext,
+  ) {
+    const session = await this.getManagedSession(id, requester)
+    if (session.status !== 'live') {
+      throw new ConflictError('La session n’est plus en cours.')
+    }
+    if (identity === requester.userId || identity === session.teacherId) {
+      throw new ForbiddenError('Vous ne pouvez pas couper le micro du formateur.')
+    }
+
+    const { apiKey, apiSecret, apiUrl } = this.requireLiveKitConfig()
+    const roomService = this.createRoomServiceClient(apiUrl, apiKey, apiSecret)
+    const participant = await roomService.getParticipant(session.roomName, identity)
+    if (!participant.tracks?.some((track) => track.sid === trackSid)) {
+      throw new NotFoundError('Piste audio introuvable pour ce participant.')
+    }
+    await roomService.mutePublishedTrack(session.roomName, identity, trackSid, true)
+    return { muted: true }
   }
 
   async removeParticipant(
