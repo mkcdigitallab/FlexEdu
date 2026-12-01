@@ -31,7 +31,7 @@ export class LiveJoinRequest extends Model<
       status: this.status,
       created_at: this.createdAt,
       ...(this.user && {
-        user: { id: this.user.id, name: this.user.name },
+        user: { name: this.user.name, role: this.user.role },
       }),
     }
   }
