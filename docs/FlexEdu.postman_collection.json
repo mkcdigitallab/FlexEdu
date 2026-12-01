@@ -60,6 +60,10 @@
     {
       "key": "userId",
       "value": ""
+    },
+    {
+      "key": "teacherId",
+      "value": ""
     }
   ],
   "item": [
@@ -497,6 +501,39 @@
               "raw": "{\n  \"name\": \"Awa Diop\",\n  \"bio\": \"Formatrice en développement web\",\n  \"avatar_key\": \"uploads/{{userId}}/avatar.webp\"\n}"
             },
             "url": "{{baseUrl}}/api/auth/profile"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profils formateurs",
+      "item": [
+        {
+          "name": "Profil public du formateur",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/teachers/{{teacherId}}"
+          }
+        },
+        {
+          "name": "Modifier mon profil formateur",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bio\": \"Formateur en développement web\",\n  \"avatar_key\": null\n}"
+            },
+            "url": "{{baseUrl}}/api/teachers/me/profile"
           }
         }
       ]
