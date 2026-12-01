@@ -70,6 +70,20 @@ describe('EnrollmentService.enrollMany', () => {
     expect(enrollmentRepository.getProgressForEnrollments).toHaveBeenCalledWith([enrollment])
   })
 
+  it('liste les étudiants du cours avec progression et pagination', async () => {
+    const enrollment = Enrollment.build({ id: randomUUID(), userId: studentIds[0]!, courseId, status: 'active', completedAt: null })
+    enrollmentRepository.listStudents = vi.fn(async () => ({ rows: [enrollment], count: 1 }))
+    enrollmentRepository.getProgressForEnrollments = vi.fn(async () => new Map([[enrollment.id, { progressPercent: 60, completedLessons: 3, totalLessons: 5, lastLessonId: randomUUID() }]]))
+    const result = await service.listStudents(courseId, { userId: teacherId, role: 'teacher' }, { page: 1, per_page: 20 })
+    expect(result.items[0]).toMatchObject({ progress_percent: 60, completed_lessons: 3, total_lessons: 5 })
+    expect(enrollmentRepository.listStudents).toHaveBeenCalledWith({ courseId, page: 1, perPage: 20, status: undefined, search: undefined })
+  })
+
+  it('refuse à un formateur non propriétaire de consulter les étudiants', async () => {
+    await expect(service.listStudents(courseId, { userId: randomUUID(), role: 'teacher' }, { page: 1, per_page: 20 })).rejects.toMatchObject({ status: 403 })
+    expect(enrollmentRepository.listStudents).not.toHaveBeenCalled()
+  })
+
   it('inscrit un apprenant à un cours publié', async () => {
     const userId = randomUUID()
     enrollmentRepository.findByUserAndCourse = vi.fn(async () => null)
