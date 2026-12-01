@@ -1,0 +1,64 @@
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../shared/errors.js'
+import type { RequesterContext } from '../courses/course.service.js'
+import type { ICourseRepository } from '../courses/course.repository.js'
+import type { IEnrollmentRepository } from '../enrollments/enrollment.repository.js'
+import type { ILessonRepository } from '../lessons/lesson.repository.js'
+import type { CreateCourseModuleBody, UpdateCourseModuleBody } from './course-module.schema.js'
+import type { ICourseModuleRepository } from './course-module.repository.js'
+
+export class CourseModuleService {
+  constructor(private readonly modules: ICourseModuleRepository, private readonly courses: ICourseRepository, private readonly enrollments: IEnrollmentRepository, private readonly lessons: ILessonRepository) {}
+  private async access(courseId: string, requester?: RequesterContext) {
+    const course = await this.courses.findById(courseId)
+    if (!course || course.status !== 'published' && requester?.role !== 'admin' && requester?.userId !== course.teacherId) throw new NotFoundError('Cours introuvable.')
+    const canManage = requester?.role === 'admin' || requester?.role === 'teacher' && requester.userId === course.teacherId
+    if (!canManage && requester?.role !== 'learner' && course.status !== 'published') throw new NotFoundError('Cours introuvable.')
+    if (!canManage && requester?.role === 'learner') {
+      const enrollment = await this.enrollments.findByUserAndCourse(requester.userId, courseId)
+      if (!enrollment || !['active', 'completed'].includes(enrollment.status)) throw new ForbiddenError('Inscrivez-vous à ce cours pour consulter son programme.')
+    }
+    if (!canManage && !requester && course.status !== 'published') throw new NotFoundError('Cours introuvable.')
+    return { canManage }
+  }
+  async list(courseId: string, requester?: RequesterContext) { const { canManage } = await this.access(courseId, requester); return (await this.modules.list(courseId, !canManage)).map((item) => item.toSafeJSON()) }
+  async create(courseId: string, input: CreateCourseModuleBody, requester: RequesterContext) {
+    await this.assertManager(courseId, requester)
+    const item = await this.modules.create({ courseId, title: input.title, description: input.description ?? null, position: input.position, isPublished: input.is_published })
+    return item.toSafeJSON()
+  }
+  async update(courseId: string, moduleId: string, input: UpdateCourseModuleBody, requester: RequesterContext) {
+    await this.assertManager(courseId, requester)
+    const item = await this.modules.find(courseId, moduleId)
+    if (!item) throw new NotFoundError('Module introuvable.')
+    return (await this.modules.update(item, { ...(input.title !== undefined ? { title: input.title } : {}), ...(input.description !== undefined ? { description: input.description } : {}), ...(input.position !== undefined ? { position: input.position } : {}), ...(input.is_published !== undefined ? { isPublished: input.is_published } : {}) })).toSafeJSON()
+  }
+  async delete(courseId: string, moduleId: string, requester: RequesterContext) {
+    await this.assertManager(courseId, requester)
+    const item = await this.modules.find(courseId, moduleId)
+    if (!item) throw new NotFoundError('Module introuvable.')
+    const lessons = await this.lessons.listByCourse(courseId, false)
+    if (lessons.some((lesson) => lesson.moduleId === moduleId)) throw new ConflictError('Ce module contient encore des leçons. Déplacez-les ou supprimez-les avant de supprimer le module.')
+    await this.modules.delete(item)
+  }
+  async reorder(courseId: string, moduleIds: string[], requester: RequesterContext) {
+    await this.assertManager(courseId, requester)
+    try { return (await this.modules.reorder(courseId, moduleIds)).map((item) => item.toSafeJSON()) } catch { throw new ValidationError('La liste doit contenir exactement tous les modules du cours.') }
+  }
+  async curriculum(courseId: string, requester?: RequesterContext) {
+    const { canManage } = await this.access(courseId, requester)
+    const modules = await this.modules.list(courseId, !canManage)
+    const allLessons = await this.lessons.listByCourse(courseId, !canManage)
+    const lessons = allLessons.filter((lesson) => canManage || lesson.isPublished)
+    const items = modules.map((module) => {
+      const moduleLessons = lessons.filter((lesson) => lesson.moduleId === module.id)
+      const duration = moduleLessons.reduce((sum, lesson) => sum + (lesson.durationMinutes ?? 0), 0)
+      return { ...module.toSafeJSON(), duration_minutes: duration, lessons: moduleLessons.map((lesson) => ({ ...lesson.toSafeJSON(), is_completed: false, is_locked: false })) }
+    })
+    return { modules: items, total_duration_minutes: items.reduce((sum, item) => sum + item.duration_minutes, 0), total_lessons: items.reduce((sum, item) => sum + item.lessons.length, 0) }
+  }
+  private async assertManager(courseId: string, requester: RequesterContext) {
+    const course = await this.courses.findById(courseId)
+    if (!course) throw new NotFoundError('Cours introuvable.')
+    if (requester.role !== 'admin' && !(requester.role === 'teacher' && requester.userId === course.teacherId)) throw new ForbiddenError('Seul le formateur propriétaire ou un administrateur peut gérer les modules.')
+  }
+}
