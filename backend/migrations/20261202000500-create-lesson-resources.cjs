@@ -15,7 +15,6 @@ module.exports = {
     await queryInterface.addIndex('lesson_resources', ['lesson_id'], { name: 'lesson_resources_lesson_idx' })
   },
   async down(queryInterface) {
-    await queryInterface.removeIndex('lesson_resources', 'lesson_resources_lesson_idx')
     await queryInterface.dropTable('lesson_resources')
   },
 }
