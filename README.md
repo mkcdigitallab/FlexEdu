@@ -47,7 +47,7 @@ npm audit --omit=dev
 
 ## Docker
 
-Copiez `.env.example` vers `.env` à la racine et `backend/.env.example` vers `backend/.env`. Définissez le même `DB_PASSWORD` dans les deux fichiers (Compose l'utilise pour initialiser MySQL, l'API le lit depuis `backend/.env`), puis lancez `docker compose up --build -d`. Les migrations doivent être appliquées explicitement avant de mettre l'API en service ; consultez `backend/README.md`.
+Copiez `.env.example` vers `.env` à la racine et `backend/.env.example` vers `backend/.env`. Définissez le même `DB_PASSWORD` dans les deux fichiers (Compose l'utilise pour initialiser MySQL, l'API le lit depuis `backend/.env`), puis lancez `docker compose up --build -d`. Le service `migrate` applique les migrations avec les dépendances de développement avant que l'API ne démarre. Consultez `backend/README.md` pour les déploiements hors Docker.
 
 ## Déploiement
 
