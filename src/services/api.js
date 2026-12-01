@@ -176,6 +176,11 @@ export const liveSessionsApi = {
         `/live-sessions/${encodeURIComponent(id)}/participants/${encodeURIComponent(identity)}`,
         { method: 'DELETE' },
       ),
+    setScreenSharePermission: (id, identity, allowed) =>
+      apiRequest(
+        `/live-sessions/${encodeURIComponent(id)}/participants/${encodeURIComponent(identity)}/screen-share`,
+        { method: 'PATCH', body: JSON.stringify({ allowed }) },
+      ),
     muteParticipant: (id, identity, trackSid) =>
       apiRequest(
         `/live-sessions/${encodeURIComponent(id)}/participants/${encodeURIComponent(identity)}/mute`,
