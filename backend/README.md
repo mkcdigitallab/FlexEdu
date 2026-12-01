@@ -38,6 +38,14 @@ route → validation/middlewares → controller → service → repository → m
 
 Le contrôleur ne porte pas les règles métier. Les repositories concentrent Sequelize. Les services contrôlent les scénarios d’authentification.
 
+## Certificats de réussite
+
+À la validation de la dernière leçon publiée, l'inscription passe à `completed` dans la même transaction que la progression. Un certificat idempotent est ensuite émis pour cette inscription. Son code aléatoire permet la vérification publique ; le PDF est généré côté serveur sans dépendance externe.
+
+- `GET /api/certificates/me` : certificats de l'apprenant connecté.
+- `GET /api/certificates/:id/download` : PDF pour le propriétaire ou un admin.
+- `GET /api/certificates/verify/:code` : vérification publique limitée au nom, cours, date et validité.
+
 ## Avis et notes des formations
 
 Un apprenant inscrit peut déposer un avis unique par cours (note de 1 à 5 et commentaire). Les avis restent privés du catalogue jusqu'à approbation par un administrateur. Leur auteur peut modifier ou supprimer son avis ; une modification remet l'avis en attente de modération. Les cours exposent `rating_average` et `rating_count`, calculés par sous-requêtes SQL dans les lectures catalogue (pas de requêtes N+1).
