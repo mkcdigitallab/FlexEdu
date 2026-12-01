@@ -12,6 +12,9 @@ describe('OpenAPI route coverage for completed backend modules', () => {
   it('documents student listing and private S3 resources', () => {
     for (const path of ['/courses/{courseId}/students', '/courses/{courseId}/reviews', '/reviews/admin', '/reviews/{reviewId}', '/reviews/{reviewId}/moderation', '/uploads/presign', '/courses/{courseId}/lessons/{lessonId}/resources', '/lesson-resources/{resourceId}/download']) expect(paths).toContain(path)
   })
+  it('documents the public teacher profile endpoint', () => {
+    expect(paths).toContain('/teachers/{id}')
+  })
   it('documents private certificate downloads and public verification', () => {
     for (const path of ['/certificates/me', '/certificates/{id}/download', '/certificates/verify/{code}']) expect(paths).toContain(path)
   })
