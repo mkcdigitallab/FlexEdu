@@ -22,6 +22,14 @@ export interface SafeCourseJSON {
   description: string | null;
   level: CourseLevel;
   category: string;
+  slug: string;
+  language: string;
+  cover_image_key: string | null;
+  estimated_duration_minutes: number | null;
+  learning_objectives: string[];
+  prerequisites: string | null;
+  price_cents: number;
+  currency: string;
   rating_average: number;
   rating_count: number;
   status: CourseStatus;
@@ -45,6 +53,14 @@ export class Course extends Model<
   declare level: CreationOptional<CourseLevel>;
   declare category: CreationOptional<string>;
   declare categoryId: CreationOptional<ForeignKey<Category['id']>>;
+  declare slug: string;
+  declare language: CreationOptional<string>;
+  declare coverImageKey: CreationOptional<string | null>;
+  declare estimatedDurationMinutes: CreationOptional<number | null>;
+  declare learningObjectives: CreationOptional<string[]>;
+  declare prerequisites: CreationOptional<string | null>;
+  declare priceCents: CreationOptional<number>;
+  declare currency: CreationOptional<string>;
   declare categoryRef?: NonAttribute<Category>;
   declare ratingAverage?: NonAttribute<number>;
   declare ratingCount?: NonAttribute<number>;
@@ -63,6 +79,14 @@ export class Course extends Model<
       description: this.description ?? null,
       level: this.level,
       category: this.categoryRef?.slug ?? (this.category === 'Dev' ? 'dev' : this.category === 'Data' ? 'data' : 'other'),
+      slug: this.slug,
+      language: this.language,
+      cover_image_key: this.coverImageKey ?? null,
+      estimated_duration_minutes: this.estimatedDurationMinutes ?? null,
+      learning_objectives: this.learningObjectives ?? [],
+      prerequisites: this.prerequisites ?? null,
+      price_cents: this.priceCents,
+      currency: this.currency,
       rating_average: Number(this.get('ratingAverage') ?? 0),
       rating_count: Number(this.get('ratingCount') ?? 0),
       status: this.status,
@@ -116,6 +140,14 @@ export class Course extends Model<
           defaultValue: 'beginner',
         },
         categoryId: { type: DataTypes.UUID, allowNull: false, field: 'category_id', references: { model: 'categories', key: 'id' }, onDelete: 'RESTRICT' },
+        slug: { type: DataTypes.STRING(180), allowNull: false, unique: true },
+        language: { type: DataTypes.STRING(8), allowNull: false, defaultValue: 'fr' },
+        coverImageKey: { type: DataTypes.STRING(512), allowNull: true, field: 'cover_image_key' },
+        estimatedDurationMinutes: { type: DataTypes.INTEGER, allowNull: true, field: 'estimated_duration_minutes' },
+        learningObjectives: { type: DataTypes.JSON, allowNull: false, defaultValue: [], field: 'learning_objectives' },
+        prerequisites: { type: DataTypes.TEXT, allowNull: true },
+        priceCents: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0, field: 'price_cents' },
+        currency: { type: DataTypes.STRING(3), allowNull: false, defaultValue: 'XOF' },
         category: {
           type: DataTypes.ENUM('Dev', 'Data', 'other'),
           allowNull: false,
