@@ -18,6 +18,7 @@ import {
   updateCourseSchema,
 } from './course.schema.js'
 import { CourseService } from './course.service.js'
+import { S3Storage } from '../uploads/s3-storage.js'
 import { createRateLimiter } from '../../middlewares/rate-limit.js'
 
 const createCourseLimiter = createRateLimiter({
@@ -25,7 +26,7 @@ const createCourseLimiter = createRateLimiter({
   limit: 20,
 })
 const courseRepository = new CourseRepository()
-const courseService = new CourseService(courseRepository)
+const courseService = new CourseService(courseRepository, new S3Storage())
 const courseController = new CourseController(courseService)
 
 const courseRouter = Router()
@@ -60,6 +61,13 @@ courseRouter.post(
   requireVerifiedEmail,
   validateBody(createCourseSchema),
   asyncHandler(courseController.create)
+)
+
+courseRouter.get(
+  '/:id/cover',
+  optionalAuthenticate,
+  validateParams(courseIdParamsSchema),
+  asyncHandler(courseController.cover),
 )
 
 courseRouter.get(
