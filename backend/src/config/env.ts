@@ -60,6 +60,12 @@ const envSchema = z.object({
   LIVEKIT_S3_ACCESS_KEY: optionalString,
   LIVEKIT_S3_SECRET_KEY: optionalString,
   LIVEKIT_S3_ENDPOINT: optionalString,
+  UPLOAD_S3_BUCKET: optionalString,
+  UPLOAD_S3_REGION: optionalString,
+  UPLOAD_S3_ACCESS_KEY: optionalString,
+  UPLOAD_S3_SECRET_KEY: optionalString,
+  UPLOAD_S3_ENDPOINT: optionalString,
+  UPLOAD_MAX_BYTES: z.coerce.number().int().positive().max(100 * 1024 * 1024).default(10 * 1024 * 1024),
   AUTH_EXPOSE_DEBUG_TOKENS: booleanString,
   PAYMENTS_ENABLED: booleanString,
   PAYMENT_PROVIDER: z.enum(['mock', 'wave', 'orange_money', 'paydunya', 'cinetpay', 'stripe']).default('mock'),
@@ -94,6 +100,10 @@ export function assertSafeProductionConfiguration(): void {
   }
   if (env.PAYMENTS_ENABLED && env.PAYMENT_PROVIDER === 'mock') {
     throw new Error('Le fournisseur de paiement mock est interdit en production.')
+  }
+  const uploadConfig = [env.UPLOAD_S3_BUCKET, env.UPLOAD_S3_REGION, env.UPLOAD_S3_ACCESS_KEY, env.UPLOAD_S3_SECRET_KEY]
+  if (uploadConfig.some(Boolean) && !uploadConfig.every(Boolean)) {
+    throw new Error('La configuration S3 des uploads doit être entièrement renseignée.')
   }
   if (env.MAIL_DRIVER !== 'smtp') {
     throw new Error('MAIL_DRIVER=smtp est obligatoire en production.')
