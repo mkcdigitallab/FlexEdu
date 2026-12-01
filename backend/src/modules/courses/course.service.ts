@@ -93,11 +93,11 @@ export class CourseService {
     teacherId: string
   ): Promise<SafeCourseJSON> {
     if (input.cover_image_key) {
-      if (!input.cover_image_key.startsWith('uploads/' + teacherId + '/') || !/\\.(jpg|jpeg|png|webp)$/i.test(input.cover_image_key)) throw new ForbiddenError('La couverture doit être une image issue de votre espace de téléversement.')
+      if (!input.cover_image_key.startsWith('uploads/' + teacherId + '/') || !/\.(jpg|jpeg|png|webp)$/i.test(input.cover_image_key)) throw new ForbiddenError('La couverture doit être une image issue de votre espace de téléversement.')
       if (!this.storage) throw new ConflictError('Le stockage d’images n’est pas configuré.')
       await this.storage.verifyImageObject(input.cover_image_key)
     }
-    const slug = input.slug ?? input.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 160)
+    const slug = input.slug ?? (input.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 160) || 'formation')
     const course = await this.courseRepository.create({
       teacherId,
       title: input.title,
@@ -201,7 +201,7 @@ async update(
   if (input.language !== undefined) updates.language = input.language
   if (input.cover_image_key !== undefined) {
     if (input.cover_image_key !== null) {
-      if (!input.cover_image_key.startsWith('uploads/' + requester.userId + '/') || !/\\.(jpg|jpeg|png|webp)$/i.test(input.cover_image_key)) throw new ForbiddenError('La couverture doit être une image issue de votre espace de téléversement.')
+      if (!input.cover_image_key.startsWith('uploads/' + requester.userId + '/') || !/\.(jpg|jpeg|png|webp)$/i.test(input.cover_image_key)) throw new ForbiddenError('La couverture doit être une image issue de votre espace de téléversement.')
       if (!this.storage) throw new ConflictError('Le stockage d’images n’est pas configuré.')
       await this.storage.verifyImageObject(input.cover_image_key)
     }
