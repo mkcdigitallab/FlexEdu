@@ -162,6 +162,8 @@ async update(
     )
   }
 
+  if (input.status === 'archived') return this.archive(id, requester)
+
   const updates: UpdateCourseRecord = {}
   if (input.title !== undefined) updates.title = input.title
   if (input.description !== undefined) updates.description = input.description
