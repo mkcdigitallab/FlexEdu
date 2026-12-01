@@ -40,8 +40,8 @@ Le contrôleur ne porte pas les règles métier. Les repositories concentrent Se
 
 ## Tableaux de bord
 
-- `GET /api/teacher/stats` : volumes de cours publiés/brouillons, inscriptions actives/terminées et moyenne des avis approuvés du formateur.
-- `GET /api/admin/stats` : volumes utilisateurs par rôle, cours et inscriptions par statut, avis en attente et sessions live.
+- `GET /api/teacher/stats` : statistiques par cours, étudiants actifs/terminés, taux de complétion, moyenne des avis, scores de quiz, leçons avec le plus de progressions inachevées et montants des commandes payées.
+- `GET /api/admin/stats` : utilisateurs par rôle, cours et inscriptions par statut, avis en attente, lives actifs, top 5 des cours et évolution mensuelle des inscriptions.
 - Les anciennes routes `/api/dashboard/teacher` et `/api/dashboard/admin` restent disponibles comme alias de compatibilité.
 
 ## Profils publics des formateurs
