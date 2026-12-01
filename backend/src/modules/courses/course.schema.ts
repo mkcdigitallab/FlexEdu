@@ -69,7 +69,7 @@ export const updateCourseSchema = z
       .nullable()
       .optional(),
     level: z.enum(['beginner', 'intermediate', 'advanced']).optional(),
-    category: courseCategorySchema.optional(),
+    category: z.preprocess((value) => value === 'Dev' ? 'dev' : value === 'Data' ? 'data' : value, courseCategorySchema).optional(),
     status: z.enum(['draft', 'published', 'archived']).optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
