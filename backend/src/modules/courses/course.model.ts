@@ -53,7 +53,7 @@ export class Course extends Model<
   declare level: CreationOptional<CourseLevel>;
   declare category: CreationOptional<string>;
   declare categoryId: CreationOptional<ForeignKey<Category['id']>>;
-  declare slug: string;
+  declare slug: CreationOptional<string>;
   declare language: CreationOptional<string>;
   declare coverImageKey: CreationOptional<string | null>;
   declare estimatedDurationMinutes: CreationOptional<number | null>;
@@ -79,7 +79,7 @@ export class Course extends Model<
       description: this.description ?? null,
       level: this.level,
       category: this.categoryRef?.slug ?? (this.category === 'Dev' ? 'dev' : this.category === 'Data' ? 'data' : 'other'),
-      slug: this.slug,
+      slug: this.slug ?? '',
       language: this.language,
       cover_image_key: this.coverImageKey ?? null,
       estimated_duration_minutes: this.estimatedDurationMinutes ?? null,
