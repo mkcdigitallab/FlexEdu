@@ -706,6 +706,7 @@ export const openApiDocument = {
     '/demo/authenticated': {
       get: {
         ...secured,
+        deprecated: true,
         tags: ['Authorization demos'],
         operationId: 'demoAuthenticated',
         summary: 'Démontre authenticate',
@@ -715,6 +716,7 @@ export const openApiDocument = {
     '/demo/verified': {
       get: {
         ...secured,
+        deprecated: true,
         tags: ['Authorization demos'],
         operationId: 'demoVerified',
         summary: 'Démontre requireVerifiedEmail',
@@ -724,6 +726,7 @@ export const openApiDocument = {
     '/demo/admin': {
       get: {
         ...secured,
+        deprecated: true,
         tags: ['Authorization demos'],
         operationId: 'demoAdmin',
         summary: 'Démontre authorize(admin)',
@@ -733,6 +736,7 @@ export const openApiDocument = {
     '/demo/teaching-team': {
       get: {
         ...secured,
+        deprecated: true,
         tags: ['Authorization demos'],
         operationId: 'demoTeachingTeam',
         summary: 'Démontre authorize(admin, teacher)',
@@ -1146,6 +1150,22 @@ export const openApiDocument = {
           '404': error('Inscription introuvable'),
           '409': error('Une formation terminée ne peut pas être annulée'),
         },
+      },
+    },
+    '/test/courses': {
+      get: {
+        ...secured,
+        deprecated: true,
+        tags: ['Courses'],
+        operationId: 'listTestCourses',
+        summary: 'Route de diagnostic de catalogue (hors production)',
+        parameters: [
+          { in: 'query', name: 'page', schema: { type: 'integer', minimum: 1, default: 1 } },
+          { in: 'query', name: 'per_page', schema: { type: 'integer', minimum: 1, maximum: 50, default: 2 } },
+          { in: 'query', name: 'search', schema: { type: 'string', maxLength: 64 } },
+          { in: 'query', name: 'category', schema: { oneOf: [{ type: 'integer', enum: [1, 2, 3] }, { type: 'string', enum: ['Dev', 'Data', 'other'] }] } },
+        ],
+        responses: { '200': { description: 'Catalogue de test' }, '401': error('Non authentifié') },
       },
     },
     '/test/courses/{courseId}/enrolers': {
