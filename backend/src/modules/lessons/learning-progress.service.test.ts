@@ -15,17 +15,19 @@ function setup() {
   const course = Course.build({ id: courseId, teacherId: randomUUID(), title: 'Cours', description: null, level: 'beginner', category: 'Dev', status: 'published', publishedAt: new Date() })
   const enrollment = Enrollment.build({ id: enrollmentId, userId, courseId, status: 'active', completedAt: null })
   const lessons = [1, 2].map((position) => Lesson.build({ id: randomUUID(), courseId, moduleId, title: 'Leçon ' + position, slug: 'lesson-' + position, description: null, content: 'Contenu', videoUrl: null, durationMinutes: 10, moduleTitle: 'Module 1', position, isPublished: true, isPreview: position === 1 }))
+  const firstLesson = lessons[0]!
+  const secondLesson = lessons[1]!
   const courses: ICourseRepository = { list: vi.fn(), listByTeacher: vi.fn(), create: vi.fn(), findById: vi.fn(async () => course), update: vi.fn() }
   const enrollments: IEnrollmentRepository = { findByUserAndCourse: vi.fn(async () => enrollment), create: vi.fn(), createManyForCourse: vi.fn(), listByUser: vi.fn() }
   const lessonRepository: ILessonRepository = { listByCourse: vi.fn(async () => lessons), findById: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() }
-  const progress: ILessonProgressRepository = { listCompletedLessonIds: vi.fn(async () => []), markCompleted: vi.fn(), getPositions: vi.fn(async () => new Map([[lessons[0].id, 45]])), savePosition: vi.fn(async () => undefined) }
+  const progress: ILessonProgressRepository = { listCompletedLessonIds: vi.fn(async () => []), markCompleted: vi.fn(), getPositions: vi.fn(async () => new Map([[firstLesson.id, 45]])), savePosition: vi.fn(async () => undefined) }
   return { userId, courseId, lessons, progress, service: new LearningProgressService(courses, enrollments, lessonRepository, progress) }
 }
 describe('LearningProgressService', () => {
   it('returns course, module and resume progress summaries', async () => {
     const f = setup()
     const result = await f.service.getCourseProgress(f.userId, f.courseId)
-    expect(result).toMatchObject({ progress_percent: 0, completed_lessons: 0, total_lessons: 2, current_lesson_id: f.lessons[0].id, next_lesson_id: f.lessons[1].id, estimated_remaining_minutes: 20 })
+    expect(result).toMatchObject({ progress_percent: 0, completed_lessons: 0, total_lessons: 2, current_lesson_id: f.lessons[0].id, next_lesson_id: f.secondLesson.id, estimated_remaining_minutes: 20 })
     expect(result.lessons[0].last_position_seconds).toBe(45)
     expect(result.modules[0].module_title).toBe('Module 1')
   })
