@@ -17,20 +17,11 @@ import {
   updateCourseSchema,
 } from './course.schema.js'
 import { CourseService } from './course.service.js'
-import rateLimit from 'express-rate-limit'
+import { createRateLimiter } from '../../middlewares/rate-limit.js'
 
-const createCourseLimiter = rateLimit({
+const createCourseLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
-  max: 20,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    success: false,
-    error: {
-      code: 'TOO_MANY_REQUESTS',
-      message: 'Trop de créations de cours. Réessayez plus tard.',
-    },
-  },
+  limit: 20,
 })
 const courseRepository = new CourseRepository()
 const courseService = new CourseService(courseRepository)
@@ -76,8 +67,6 @@ courseRouter.get(
   asyncHandler(courseController.show)
 )
 
-export { courseRouter, testCourseRouter }
-
 courseRouter.patch(
   '/:id',
   authenticate,
@@ -86,3 +75,6 @@ courseRouter.patch(
   validateBody(updateCourseSchema),
   asyncHandler(courseController.update)
 )
+
+
+export { courseRouter, testCourseRouter }
