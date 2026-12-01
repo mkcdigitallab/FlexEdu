@@ -13,6 +13,7 @@ import {
   EgressClient,
   RoomServiceClient,
   S3Upload,
+  TrackSource,
 } from 'livekit-server-sdk'
 import { env } from '../../config/env.js'
 import { logger } from '../../config/logger.js'
@@ -31,6 +32,7 @@ type RoomServiceClientLike = {
   deleteRoom(roomName: string): Promise<unknown>
   getParticipant?(roomName: string, identity: string): Promise<{ tracks?: Array<{ sid: string }> }>
   mutePublishedTrack?(roomName: string, identity: string, trackSid: string, muted: boolean): Promise<unknown>
+  updateParticipant?(roomName: string, identity: string, metadata?: string, permission?: { canPublish?: boolean; canPublishSources?: TrackSource[] }): Promise<unknown>
   removeParticipant?(
     roomName: string,
     identity: string,
@@ -196,14 +198,18 @@ export class LiveSessionService {
     token.addGrant({
       roomJoin: true,
       room: session.roomName,
-      canPublish: canManage,
+      canPublish: true,
+      canPublishSources: canManage
+        ? [TrackSource.SOURCE_CAMERA, TrackSource.SOURCE_MICROPHONE, TrackSource.SOURCE_SCREENSHARE, TrackSource.SOURCE_SCREENSHARE_AUDIO]
+        : [TrackSource.SOURCE_CAMERA, TrackSource.SOURCE_MICROPHONE],
       canSubscribe: true,
       canPublishData: true,
     })
     return {
       token: await token.toJwt(),
       server_url: serverUrl,
-      can_publish: canManage,
+      can_publish: true,
+      can_share_screen: canManage,
       session: session.toSafeJSON(),
     }
   }
@@ -282,6 +288,35 @@ export class LiveSessionService {
     }
     joinRequest.status = status
     return joinRequest.toSafeJSON()
+  }
+
+  async setScreenSharePermission(
+    id: string,
+    identity: string,
+    allowed: boolean,
+    requester: RequesterContext,
+  ) {
+    const session = await this.getManagedSession(id, requester)
+    if (session.status !== 'live') {
+      throw new ConflictError('La session n’est plus en cours.')
+    }
+    if (identity === requester.userId || identity === session.teacherId) {
+      throw new ForbiddenError('Cette autorisation concerne un apprenant de la session.')
+    }
+    const { apiKey, apiSecret, apiUrl } = this.requireLiveKitConfig()
+    const roomService = this.createRoomServiceClient(apiUrl, apiKey, apiSecret)
+    if (!roomService.getParticipant || !roomService.updateParticipant) {
+      throw new AppError(503, 'LIVEKIT_PERMISSION_UPDATE_UNAVAILABLE', 'La gestion des autorisations de partage est indisponible.')
+    }
+    const participant = await roomService.getParticipant(session.roomName, identity)
+    if (!participant) throw new NotFoundError('Participant introuvable dans cette salle.')
+    const sources = [TrackSource.SOURCE_CAMERA, TrackSource.SOURCE_MICROPHONE]
+    if (allowed) sources.push(TrackSource.SOURCE_SCREENSHARE, TrackSource.SOURCE_SCREENSHARE_AUDIO)
+    await roomService.updateParticipant(session.roomName, identity, undefined, {
+      canPublish: true,
+      canPublishSources: sources,
+    })
+    return { identity, screen_share_allowed: allowed }
   }
 
   async muteParticipant(
