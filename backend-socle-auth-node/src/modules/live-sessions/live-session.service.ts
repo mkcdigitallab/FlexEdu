@@ -29,7 +29,11 @@ import { LiveSession } from './live-session.model.js'
 
 type RoomServiceClientLike = {
   deleteRoom(roomName: string): Promise<unknown>
-  removeParticipant(roomName: string, identity: string): Promise<unknown>
+  removeParticipant(
+    roomName: string,
+    identity: string,
+    options?: { revokeTokenTs?: bigint },
+  ): Promise<unknown>
 }
 
 export class LiveSessionService {
@@ -295,6 +299,7 @@ export class LiveSessionService {
     await this.createRoomServiceClient(apiUrl, apiKey, apiSecret).removeParticipant(
       session.roomName,
       identity,
+      { revokeTokenTs: BigInt(Math.floor(Date.now() / 1000)) },
     )
     return { removed: true }
   }
