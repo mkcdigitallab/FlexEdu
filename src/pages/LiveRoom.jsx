@@ -131,6 +131,9 @@ export function LiveRoom() {
   const [microphoneEnabled, setMicrophoneEnabled] = useState(false)
   const [cameraEnabled, setCameraEnabled] = useState(false)
   const [screenShareEnabled, setScreenShareEnabled] = useState(false)
+  const [screenShareAllowed, setScreenShareAllowed] = useState(false)
+  const [screenShareRequestPending, setScreenShareRequestPending] = useState(false)
+  const [screenShareRequests, setScreenShareRequests] = useState({})
   const [activePanel, setActivePanel] = useState('chat')
   const [raisedHands, setRaisedHands] = useState({})
   const [reactionFeed, setReactionFeed] = useState([])
@@ -188,6 +191,18 @@ export function LiveRoom() {
           return
         }
         if (topic !== 'forma-live-control' || !participant) return
+        if (content?.type === 'screen_share_request') {
+          setScreenShareRequests((current) => ({ ...current, [participant.identity]: participant.name?.trim() || 'Apprenant' }))
+          return
+        }
+        if (content?.type === 'screen_share_decision') {
+          if (content.targetIdentity === room?.localParticipant?.identity) {
+            setScreenShareRequestPending(false)
+            setScreenShareAllowed(content.allowed === true)
+            setNotice(content.allowed ? 'Le professeur a autorisé votre partage d’écran.' : 'Le professeur a refusé votre demande de partage.')
+          }
+          return
+        }
         if (content?.type === 'raise_hand' && typeof content.active === 'boolean') {
           setRaisedHands((current) => {
             const next = { ...current }
@@ -221,6 +236,9 @@ export function LiveRoom() {
       setRoom(null)
       setSession(null)
       setCanPublish(false)
+      setScreenShareAllowed(false)
+      setScreenShareRequestPending(false)
+      setScreenShareRequests({})
       setDisconnected(false)
       setWaitingRoomStatus('')
       setMicrophoneEnabled(false)
@@ -251,6 +269,7 @@ export function LiveRoom() {
         if (!active) return
         setSession(data.session)
         setCanPublish(data.can_publish === true)
+        setScreenShareAllowed(data.can_share_screen === true)
         connectedRoom = new Room({ adaptiveStream: true, dynacast: true })
         connectedRoom.on(RoomEvent.TrackSubscribed, participantsChanged)
         connectedRoom.on(RoomEvent.TrackUnsubscribed, participantsChanged)
@@ -392,6 +411,39 @@ export function LiveRoom() {
       setError('')
     } catch (requestError) {
       setError(requestError.message)
+    }
+  }
+
+  async function requestScreenShare() {
+    if (!room || canManage || screenShareAllowed || screenShareRequestPending) return
+    try {
+      await publishLiveControl({ type: 'screen_share_request' })
+      setScreenShareRequestPending(true)
+      setNotice('Votre demande de partage a été envoyée au professeur.')
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  async function decideScreenShareRequest(identity, allowed) {
+    setModeratingIdentity(identity)
+    setError('')
+    try {
+      await liveSessionsApi.setScreenSharePermission(id, identity, allowed)
+      await room.localParticipant.publishData(
+        new TextEncoder().encode(JSON.stringify({ type: 'screen_share_decision', targetIdentity: identity, allowed })),
+        { reliable: true, topic: 'forma-live-control', destinationIdentities: [identity] },
+      )
+      setScreenShareRequests((current) => {
+        const next = { ...current }
+        delete next[identity]
+        return next
+      })
+      setNotice(allowed ? 'Partage d’écran autorisé.' : 'Demande de partage refusée.')
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setModeratingIdentity('')
     }
   }
 
@@ -825,6 +877,20 @@ export function LiveRoom() {
                 </button>
               </div>
 
+              {canManage && Object.keys(screenShareRequests).length > 0 && (
+                <section className="live-admission-queue live-screen-share-requests" aria-live="polite">
+                  <div className="live-sidebar-section-heading"><h2>Demandes de partage d’écran</h2><span>{Object.keys(screenShareRequests).length}</span></div>
+                  {Object.entries(screenShareRequests).map(([identity, name]) => (
+                    <article className="live-admission-request" key={identity}>
+                      <strong>{name}</strong>
+                      <div>
+                        <button type="button" disabled={moderatingIdentity === identity} onClick={() => decideScreenShareRequest(identity, true)}>Autoriser</button>
+                        <button type="button" disabled={moderatingIdentity === identity} onClick={() => decideScreenShareRequest(identity, false)}>Refuser</button>
+                      </div>
+                    </article>
+                  ))}
+                </section>
+              )}
               <div className="live-social-controls">
                 {canManage && participants.some((participant) => !participant.isLocal && participant.getTrackPublication(Track.Source.Microphone)?.trackSid && !participant.getTrackPublication(Track.Source.Microphone)?.isMuted) && (
                   <button className="live-social-button" type="button" disabled={!room || moderatingIdentity === 'all'} onClick={muteAllParticipants}>
@@ -852,10 +918,17 @@ export function LiveRoom() {
                         <span className="live-control-icon"><LiveIcon name={cameraEnabled ? 'camera' : 'cameraOff'} /></span>
                         <small>{cameraEnabled ? 'Caméra active' : 'Caméra coupée'}</small>
                       </button>
-                      <button className={screenShareEnabled ? 'live-control-button is-on' : 'live-control-button'} type="button" disabled={!room} onClick={toggleScreenShare} aria-label={screenShareEnabled ? 'Arrêter le partage d’écran' : 'Partager l’écran'}>
-                        <span className="live-control-icon"><LiveIcon name="screen" /></span>
-                        <small>{screenShareEnabled ? 'Partage actif' : 'Partager'}</small>
-                      </button>
+                      {canManage || screenShareAllowed ? (
+                        <button className={screenShareEnabled ? 'live-control-button is-on' : 'live-control-button'} type="button" disabled={!room} onClick={toggleScreenShare} aria-label={screenShareEnabled ? 'Arrêter le partage d’écran' : 'Partager l’écran'}>
+                          <span className="live-control-icon"><LiveIcon name="screen" /></span>
+                          <small>{screenShareEnabled ? 'Partage actif' : 'Partager l’écran'}</small>
+                        </button>
+                      ) : (
+                        <button className={screenShareRequestPending ? 'live-control-button is-on' : 'live-control-button'} type="button" disabled={!room || screenShareRequestPending} onClick={requestScreenShare} aria-label="Demander l’autorisation de partager l’écran">
+                          <span className="live-control-icon"><LiveIcon name="screen" /></span>
+                          <small>{screenShareRequestPending ? 'Demande envoyée' : 'Demander à partager'}</small>
+                        </button>
+                      )}
                     </>
                   )}
                   {canManage && session?.recording_status !== 'recording' && (
