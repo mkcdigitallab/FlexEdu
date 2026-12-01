@@ -93,7 +93,7 @@ app.use('/api/courses/:courseId/quizzes', courseQuizRouter)
 app.use('/api/quizzes', quizRouter)
 app.use('/api/quiz-attempts', quizAttemptRouter)
 app.use('/api/reviews', reviewRouter)
-app.use('/api/dashboard', dashboardRouter)
+app.use('/api', dashboardRouter)
 if (env.NODE_ENV !== 'production') {
   app.use('/api/demo', demoRouter)
   app.use('/test/courses', testCourseRouter)
