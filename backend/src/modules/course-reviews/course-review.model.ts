@@ -1,7 +1,7 @@
 import { CreationOptional, DataTypes, ForeignKey, InferAttributes, InferCreationAttributes, Model, Sequelize } from 'sequelize'
 import { Course } from '../courses/course.model.js'
 import { User } from '../users/user.model.js'
-export interface SafeCourseReviewJSON { id: string; course_id: string; user_id: string; rating: number; comment: string | null; is_approved?: boolean; created_at: Date; user?: { id: string; name: string } }
+export interface SafeCourseReviewJSON { id: string; course_id: string; user_id: string; rating: number; comment: string | null; is_approved?: boolean; created_at: Date; user?: { id: string; name: string }; course?: { id: string; title: string } }
 export class CourseReview extends Model<InferAttributes<CourseReview>, InferCreationAttributes<CourseReview>> {
   declare id: CreationOptional<string>
   declare courseId: ForeignKey<Course['id']>
