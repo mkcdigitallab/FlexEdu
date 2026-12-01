@@ -22,7 +22,7 @@ describe('CourseModuleService', () => {
     const courses: ICourseRepository = { list: vi.fn(), listByTeacher: vi.fn(), create: vi.fn(), findById: vi.fn(async () => course), update: vi.fn() }
     const enrollments: IEnrollmentRepository = { findByUserAndCourse: vi.fn(), create: vi.fn(), createManyForCourse: vi.fn(), listByUser: vi.fn() }
     const lessons: ILessonRepository = { listByCourse: vi.fn(async () => [lesson as never]), findById: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() }
-    const progress = { listCompletedLessonIds: vi.fn(async () => []) }
+    const progress = { listCompletedLessonIds: vi.fn(async () => []), markCompleted: vi.fn(async () => undefined) }
     const service = new CourseModuleService(modules, courses, enrollments, lessons, progress)
     const result = await service.curriculum(courseId)
     expect(result).toMatchObject({ total_duration_minutes: 12, total_lessons: 1, modules: [{ title: 'Bases', duration_minutes: 12 }] })
