@@ -38,7 +38,7 @@ export class LessonService {
       requester.userId,
       courseId,
     )
-    if (!enrollment || enrollment.status !== 'active') {
+    if (!enrollment || !['active', 'completed'].includes(enrollment.status)) {
       throw new ForbiddenError('Vous devez être inscrit à ce cours pour consulter ses leçons.')
     }
 
