@@ -54,3 +54,7 @@
 
 ### Not yet delivered
 The full platform scope in `PROMPT_FINALISATION_BACKEND_FLEXEDU.md` remains larger than this pass. Quizzes and quiz-gated progression, discussions, notifications/outbox, dashboards, course-cover image workflow, real payment gateways, rich demo course/module/lesson/quiz seed data, Redis-backed rate limiting, exhaustive Express-to-OpenAPI route parity, full Supertest/MySQL workflow coverage and ≥80% coverage remain to implement. New migrations have an automated rollback/reapply check in CI; migration data-backfill tests with populated legacy fixtures remain to add.
+### Contenu de démonstration
+
+- Ajout d’un seeder idempotent de cinq parcours francophones, avec modules, leçons, quiz, ressources fictives clairement signalées, avis, progressions et certificat d’exemple.
+- Le mot de passe des comptes de démonstration est fourni par `SEED_DEFAULT_PASSWORD`; les seeders sont interdits en production.
