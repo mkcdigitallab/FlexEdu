@@ -10,6 +10,7 @@ import {
   decideLiveJoinRequestSchema,
   joinLiveSessionSchema,
   liveJoinRequestParamsSchema,
+  liveParticipantParamsSchema,
   liveSessionIdSchema,
   requestLiveSessionAccessSchema,
   updateLiveSessionSchema,
@@ -21,6 +22,7 @@ export const liveSessionRouter = Router()
 
 const requester = (request: Parameters<typeof authenticate>[0]): RequesterContext => ({
   userId: request.auth!.userId,
+  name: request.auth!.name,
   role: request.auth!.role,
 })
 
@@ -151,6 +153,16 @@ liveSessionRouter.patch(
       response,
       await service.decideJoinRequest(id, requestId, status, requester(request)),
     )
+  }),
+)
+
+liveSessionRouter.delete(
+  '/:id/participants/:identity',
+  authorize('teacher', 'admin'),
+  validateParams(liveParticipantParamsSchema),
+  asyncHandler(async (request, response) => {
+    const { id, identity } = request.validated?.params as typeof liveParticipantParamsSchema._output
+    sendSuccess(response, await service.removeParticipant(id, identity, requester(request)))
   }),
 )
 
