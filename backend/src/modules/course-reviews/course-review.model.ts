@@ -12,7 +12,8 @@ export class CourseReview extends Model<InferAttributes<CourseReview>, InferCrea
   declare createdAt: CreationOptional<Date>
   declare updatedAt: CreationOptional<Date>
   declare user?: import('sequelize').NonAttribute<User>
-  toSafeJSON(includeModeration = false): SafeCourseReviewJSON { return { id: this.id, course_id: this.courseId, user_id: this.userId, rating: this.rating, comment: this.comment ?? null, ...(includeModeration ? { is_approved: this.isApproved } : {}), created_at: this.createdAt, ...(this.user ? { user: { id: this.user.id, name: this.user.name } } : {}) } }
+  declare course?: import('sequelize').NonAttribute<Course>
+  toSafeJSON(includeModeration = false): SafeCourseReviewJSON { return { id: this.id, course_id: this.courseId, user_id: this.userId, rating: this.rating, comment: this.comment ?? null, ...(includeModeration ? { is_approved: this.isApproved } : {}), created_at: this.createdAt, ...(this.user ? { user: { id: this.user.id, name: this.user.name } } : {}), ...(this.course ? { course: { id: this.course.id, title: this.course.title } } : {}) } }
   static initModel(sequelize: Sequelize): typeof CourseReview {
     CourseReview.init({
       id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, allowNull: false, primaryKey: true },
