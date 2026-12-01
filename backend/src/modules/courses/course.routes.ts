@@ -69,6 +69,14 @@ courseRouter.get(
   asyncHandler(courseController.show)
 )
 
+courseRouter.delete(
+  '/:id',
+  authenticate,
+  authorize('teacher', 'admin'),
+  validateParams(courseIdParamsSchema),
+  asyncHandler(courseController.archive),
+)
+
 courseRouter.patch(
   '/:id',
   authenticate,
