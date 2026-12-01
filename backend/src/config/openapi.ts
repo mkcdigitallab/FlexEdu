@@ -232,6 +232,7 @@ export const openApiDocument = {
           module_title: { type: 'string', maxLength: 120 },
           position: { type: 'integer', minimum: 1 },
           is_published: { type: 'boolean' },
+          is_preview: { type: 'boolean' },
           is_completed: { type: 'boolean' },
           is_locked: { type: 'boolean' },
           created_at: { type: 'string', format: 'date-time' },
@@ -250,6 +251,7 @@ export const openApiDocument = {
           duration_minutes: { type: ['integer', 'null'], minimum: 1, maximum: 1000 },
           position: { type: 'integer', minimum: 1, maximum: 10000 },
           is_published: { type: 'boolean', default: false },
+          is_preview: { type: 'boolean', default: false, description: 'Leçon consultable gratuitement sans inscription.' },
         },
       },
       UpdateLessonInput: {
@@ -950,8 +952,8 @@ export const openApiDocument = {
         ...secured,
         tags: ['Courses'],
         operationId: 'listCourseLessons',
-        summary: 'Liste les leçons publiées d’un cours auquel l’apprenant est inscrit',
-        description: 'Le formateur propriétaire et les administrateurs voient aussi les brouillons.',
+        summary: 'Liste les leçons publiées et les aperçus gratuits d’un cours',
+        description: 'Les visiteurs voient les aperçus gratuits sans contenu des autres leçons. Les apprenants inscrits voient leur progression. Le formateur propriétaire et les administrateurs voient aussi les brouillons.',
         parameters: [{ name: 'courseId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
         responses: {
           '200': { description: 'Liste ordonnée des leçons', ...json({ type: 'object', properties: { success: { type: 'boolean', const: true }, data: { type: 'array', items: { $ref: '#/components/schemas/Lesson' } } } }) },
