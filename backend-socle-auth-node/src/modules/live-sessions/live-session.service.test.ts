@@ -61,6 +61,8 @@ describe('LiveSessionService', () => {
     const removeParticipant = vi.fn().mockResolvedValue(undefined)
     const moderatedService = new LiveSessionService(repository, () => ({
       deleteRoom: vi.fn().mockResolvedValue(undefined),
+      getParticipant: vi.fn().mockResolvedValue({ tracks: [{ sid: 'TR_AUDIO_1' }] }),
+      mutePublishedTrack: vi.fn().mockResolvedValue(undefined),
       removeParticipant,
     }))
 
@@ -74,7 +76,31 @@ describe('LiveSessionService', () => {
     expect(removeParticipant).toHaveBeenCalledWith(
       session.roomName,
       'b6f90e5c-b25a-44b9-9bc5-9a686c49eb64',
-      expect.objectContaining({ revokeTokenTs: expect.any(BigInt) }),
+      expect.objectContaining({ revokeTokenTs: expect.anything() }),
+    )
+    expect(typeof removeParticipant.mock.calls[0]?.[2]?.revokeTokenTs).toBe('bigint')
+  })
+
+  it('lets the session owner mute an audio track published by another participant', async () => {
+    const getParticipant = vi.fn().mockResolvedValue({ tracks: [{ sid: 'TR_AUDIO_1' }] })
+    const mutePublishedTrack = vi.fn().mockResolvedValue(undefined)
+    const moderationService = new LiveSessionService(repository, () => ({
+      deleteRoom: vi.fn().mockResolvedValue(undefined),
+      getParticipant,
+      mutePublishedTrack,
+      removeParticipant: vi.fn().mockResolvedValue(undefined),
+    }))
+
+    const result = await moderationService.muteParticipant(
+      session.id,
+      'b6f90e5c-b25a-44b9-9bc5-9a686c49eb64',
+      'TR_AUDIO_1',
+      { userId: session.teacherId, role: 'teacher' },
+    )
+
+    expect(result.muted).toBe(true)
+    expect(getParticipant).toHaveBeenCalledWith(session.roomName, 'b6f90e5c-b25a-44b9-9bc5-9a686c49eb64')
+    expect(mutePublishedTrack).toHaveBeenCalledWith(session.roomName, 'b6f90e5c-b25a-44b9-9bc5-9a686c49eb64', 'TR_AUDIO_1', true)
     )
   })
 
