@@ -209,7 +209,7 @@ export const openApiDocument = {
           title: { type: 'string', maxLength: 160, example: 'Introduction à TypeScript' },
           description: { type: ['string', 'null'] },
           level: { type: 'string', enum: ['beginner', 'intermediate', 'advanced'] },
-          category: { type: 'string', enum: ['Dev', 'Data', 'other'] },
+          category: { type: 'string', example: 'dev', description: 'Slug de catégorie. Les anciennes valeurs Dev/Data restent acceptées.' },
           status: { type: 'string', enum: ['draft', 'published', 'archived'] },
           teacher: {
             type: 'object',
@@ -360,7 +360,7 @@ export const openApiDocument = {
           title: { type: 'string', minLength: 3, maxLength: 160 },
           description: { type: ['string', 'null'], maxLength: 5000 },
           level: { type: 'string', enum: ['beginner', 'intermediate', 'advanced'] },
-          category: { type: 'string', enum: ['Dev', 'Data', 'other'] },
+          category: { type: 'string', example: 'dev' },
           status: { type: 'string', enum: ['draft', 'published', 'archived'] },
         },
       },
