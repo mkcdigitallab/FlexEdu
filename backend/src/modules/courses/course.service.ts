@@ -31,7 +31,7 @@ export class CourseService {
   constructor(private readonly courseRepository: ICourseRepository) {}
 
   async list(query: ListCoursesQuery): Promise<ListCoursesResponse> {
-    const { page, per_page: perPage, search, level, category } = query
+    const { page, per_page: perPage, search, level, category, language, price, rating_min, duration_max, teacher_id, sort } = query
 
     const { rows, count } = await this.courseRepository.list({
       page,
@@ -39,6 +39,12 @@ export class CourseService {
       search,
       level,
       category,
+      language,
+      price,
+      ratingMin: rating_min,
+      durationMax: duration_max,
+      teacherId: teacher_id,
+      sort,
     })
 
     const totalPages = Math.ceil(count / perPage)
@@ -85,9 +91,19 @@ export class CourseService {
     input: CreateCourseBody,
     teacherId: string
   ): Promise<SafeCourseJSON> {
+    if (input.cover_image_key && !input.cover_image_key.startsWith('uploads/' + teacherId + '/')) throw new ForbiddenError('La couverture doit provenir de votre espace de téléversement.')
+    const slug = input.slug ?? input.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 160)
     const course = await this.courseRepository.create({
       teacherId,
       title: input.title,
+      slug,
+      language: input.language,
+      coverImageKey: input.cover_image_key ?? null,
+      estimatedDurationMinutes: input.estimated_duration_minutes ?? null,
+      learningObjectives: input.learning_objectives,
+      prerequisites: input.prerequisites ?? null,
+      priceCents: input.price_cents,
+      currency: input.currency,
       description: input.description ?? null,
       level: input.level,
       category: input.category,
@@ -166,6 +182,17 @@ async update(
 
   const updates: UpdateCourseRecord = {}
   if (input.title !== undefined) updates.title = input.title
+  if (input.slug !== undefined) updates.slug = input.slug
+  if (input.language !== undefined) updates.language = input.language
+  if (input.cover_image_key !== undefined) {
+    if (input.cover_image_key !== null && !input.cover_image_key.startsWith('uploads/' + requester.userId + '/')) throw new ForbiddenError('La couverture doit provenir de votre espace de téléversement.')
+    updates.coverImageKey = input.cover_image_key
+  }
+  if (input.estimated_duration_minutes !== undefined) updates.estimatedDurationMinutes = input.estimated_duration_minutes
+  if (input.learning_objectives !== undefined) updates.learningObjectives = input.learning_objectives
+  if (input.prerequisites !== undefined) updates.prerequisites = input.prerequisites
+  if (input.price_cents !== undefined) updates.priceCents = input.price_cents
+  if (input.currency !== undefined) updates.currency = input.currency
   if (input.description !== undefined) updates.description = input.description
   if (input.level !== undefined) updates.level = input.level
   if (input.category !== undefined) updates.category = input.category
