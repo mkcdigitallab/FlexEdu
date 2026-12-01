@@ -46,6 +46,19 @@ export class LessonResourceService {
     const { lesson } = await this.access(courseId, lessonId, requester)
     return (await this.resources.list(lesson.id)).map((item) => item.toSafeJSON())
   }
+  async delete(resourceId: string, requester: RequesterContext) {
+    const resource = await this.resources.findById(resourceId)
+    if (!resource) throw new NotFoundError('Ressource introuvable.')
+    const lesson = await this.resources.findLessonByResourceId(resourceId)
+    if (!lesson) throw new NotFoundError('Ressource introuvable.')
+    const course = await this.courses.findById(lesson.courseId)
+    if (!course) throw new NotFoundError('Cours introuvable.')
+    const owner = requester.role === 'teacher' && course.teacherId === requester.userId
+    if (!owner && requester.role !== 'admin') throw new ForbiddenError('Seul le formateur propriétaire ou un administrateur peut supprimer cette ressource.')
+    await this.storage.deleteObject(resource.fileKey)
+    await this.resources.delete(resource)
+  }
+
   async download(resourceId: string, requester: RequesterContext) {
     const resource = await this.resources.findById(resourceId)
     if (!resource) throw new NotFoundError('Ressource introuvable.')
