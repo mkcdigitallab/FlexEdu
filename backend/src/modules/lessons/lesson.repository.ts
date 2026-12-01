@@ -1,3 +1,5 @@
+import { sequelize } from '../../database/sequelize.js'
+import { Course } from '../courses/course.model.js'
 import { Lesson } from './lesson.model.js'
 
 export interface CreateLessonRecord {
@@ -47,12 +49,21 @@ export class LessonRepository implements ILessonRepository {
   }
 
   async create(data: CreateLessonRecord): Promise<Lesson> {
-    const position = data.position ?? (
-(await Lesson.max('position', {
-  where: { courseId: data.courseId },
-}) as number | null) ?? 0    ) + 1
+    return sequelize.transaction(async (transaction) => {
+      const course = await Course.findByPk(data.courseId, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      })
+      if (!course) throw new Error('Le cours n’existe plus.')
 
-    return Lesson.create({ ...data, position })
+      const maximum = await Lesson.max('position', {
+        where: { courseId: data.courseId },
+        transaction,
+      }) as number | null
+      const position = data.position ?? (maximum ?? 0) + 1
+
+      return Lesson.create({ ...data, position }, { transaction })
+    })
   }
 
   update(lesson: Lesson, data: UpdateLessonRecord): Promise<Lesson> {
