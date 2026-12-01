@@ -41,12 +41,19 @@ export class QuizService {
     const course = await this.courses.findById(courseId)
     if (!course || course.status !== 'published' && requester?.role !== 'admin' && requester?.userId !== course.teacherId) throw new NotFoundError('Cours introuvable.')
     const manager = requester?.role === 'admin' || requester?.role === 'teacher' && requester.userId === course.teacherId
-    let enrolled = false
-    if (!manager && requester?.role === 'learner') { const e=await this.enrollments.findByUserAndCourse(requester.userId,courseId); enrolled=!!e&&['active','completed'].includes(e.status) }
-    if (!manager && !enrolled) return (await this.quizzes.list(courseId,true)).filter(q=>q.isPublished).map(q=> { const plain=q.get({plain:true}) as Record<string,unknown>; const questions=(plain.questions as unknown[]|undefined)??[]; return { ...plain, question_count: questions.length, questions: [] } })
-    return (await this.quizzes.list(courseId,!manager)).map(q=>safeQuiz(q,manager))
+    let enrollment: Awaited<ReturnType<IEnrollmentRepository['findByUserAndCourse']>> = null
+    if (!manager && requester?.role === 'learner') {
+      const found = await this.enrollments.findByUserAndCourse(requester.userId, courseId)
+      if (found && ['active', 'completed'].includes(found.status)) enrollment = found
+    }
+    const quizzes = await this.quizzes.list(courseId, !manager)
+    if (manager) return quizzes.map((quiz) => safeQuiz(quiz, true))
+    if (!enrollment) return quizzes.filter((quiz) => quiz.isPublished).map((quiz) => { const plain = quiz.get({ plain: true }) as Record<string, unknown>; const questions = (plain.questions as unknown[] | undefined) ?? []; return { ...plain, question_count: questions.length, questions: [] } })
+    const accessible = await Promise.all(quizzes.map(async (quiz) => ({ quiz, allowed: await this.quizzes.canStartAttempt(quiz.id, enrollment!.id) })))
+    return accessible.filter(({ allowed }) => allowed).map(({ quiz }) => safeQuiz(quiz, false))
   }
-  async show(quizId: string, requester?: RequesterContext) { const quiz=await this.quizzes.findById(quizId); if(!quiz)throw new NotFoundError('Quiz introuvable.'); const {manager}=await this.access(quiz,requester); return safeQuiz(quiz,manager) }
+
+  async show(quizId: string, requester?: RequesterContext) { const quiz=await this.quizzes.findById(quizId); if(!quiz)throw new NotFoundError('Quiz introuvable.'); const {manager,enrollment}=await this.access(quiz,requester); if(!manager && enrollment && !(await this.quizzes.canStartAttempt(quiz.id,enrollment.id))) throw new NotFoundError('Quiz introuvable.'); return safeQuiz(quiz,manager) }
   async update(quizId: string, input: UpdateQuizBody, requester: RequesterContext) { const quiz=await this.quizzes.findById(quizId); if(!quiz)throw new NotFoundError('Quiz introuvable.'); await this.assertManager(quiz.courseId,requester); return safeQuiz(await this.quizzes.update(quiz,{...(input.title!==undefined?{title:input.title}:{}),...(input.passing_score!==undefined?{passingScore:input.passing_score}:{}),...(input.max_attempts!==undefined?{maxAttempts:input.max_attempts}:{}),...(input.time_limit_minutes!==undefined?{timeLimitMinutes:input.time_limit_minutes}:{}),...(input.shuffle_questions!==undefined?{shuffleQuestions:input.shuffle_questions}:{}),...(input.is_published!==undefined?{isPublished:input.is_published}:{})}),true) }
   async replaceQuestions(quizId:string, questions:QuizQuestionInput[], requester:RequesterContext) { const quiz=await this.quizzes.findById(quizId); if(!quiz)throw new NotFoundError('Quiz introuvable.'); await this.assertManager(quiz.courseId,requester); if(await this.quizzes.hasAttempts(quiz.id))throw new ConflictError('Les questions ne peuvent plus être modifiées après la première tentative.'); return safeQuiz(await this.quizzes.replaceQuestions(quiz,questions),true) }
   async delete(quizId:string,requester:RequesterContext) { const quiz=await this.quizzes.findById(quizId); if(!quiz)throw new NotFoundError('Quiz introuvable.'); await this.assertManager(quiz.courseId,requester); if(await this.quizzes.hasAttempts(quiz.id))throw new ConflictError('Un quiz ayant des tentatives ne peut pas être supprimé.'); await this.quizzes.delete(quiz) }
