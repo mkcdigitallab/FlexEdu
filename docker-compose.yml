@@ -4,7 +4,7 @@ services:
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: ${DB_NAME:-flexedu}
-      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD dans backend/.env}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD dans le fichier .env à la racine}
     volumes:
       - flexedu_mysql:/var/lib/mysql
     healthcheck:
@@ -12,6 +12,24 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: build
+    restart: "no"
+    env_file:
+      - ./backend/.env
+    environment:
+      NODE_ENV: production
+      DB_HOST: mysql
+      DB_NAME: ${DB_NAME:-flexedu}
+      DB_USER: root
+    command: ["npm", "run", "db:migrate"]
+    depends_on:
+      mysql:
+        condition: service_healthy
 
   backend:
     build:
@@ -28,8 +46,8 @@ services:
     ports:
       - "${PORT:-3000}:3000"
     depends_on:
-      mysql:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   flexedu_mysql:
