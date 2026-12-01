@@ -34,6 +34,7 @@ function fixtures(status: 'published' | 'draft' = 'published') {
     durationMinutes: 15,
     position: 1,
     isPublished: true,
+    isPreview: true,
   })
   const courses: ICourseRepository = {
     list: vi.fn(), listByTeacher: vi.fn(), create: vi.fn(),
@@ -55,6 +56,7 @@ function fixtures(status: 'published' | 'draft' = 'published') {
     durationMinutes: 20,
     position: 2,
     isPublished: true,
+    isPreview: false,
   })
   const lessonRows = [lesson, secondLesson]
   const lessons: ILessonRepository = {
@@ -135,11 +137,19 @@ describe('LessonService access and listing', () => {
     expect(f.progress.markCompleted).not.toHaveBeenCalled()
   })
 
-  it('does not expose lessons to a learner who is not enrolled', async () => {
+  it('exposes only preview content to a learner who is not enrolled', async () => {
     const f = fixtures()
     vi.mocked(f.enrollments.findByUserAndCourse).mockResolvedValue(null)
-    await expect(f.service.list(f.course.id, { userId: randomUUID(), role: 'learner' }))
-      .rejects.toMatchObject({ status: 403 })
+    const result = await f.service.list(f.course.id, { userId: randomUUID(), role: 'learner' })
+    expect(result[0]).toMatchObject({ is_locked: false, is_preview: true, content: 'Contenu' })
+    expect(result[1]).toMatchObject({ is_locked: true, is_preview: false, content: '' })
+  })
+
+  it('allows anonymous access to a published preview lesson only', async () => {
+    const f = fixtures()
+    const preview = await f.service.get(f.course.id, f.lesson.id)
+    expect(preview.content).toBe('Contenu')
+    await expect(f.service.get(f.course.id, f.secondLesson.id)).rejects.toMatchObject({ status: 403 })
   })
 
   it('allows the owning teacher to see unpublished lessons', async () => {
