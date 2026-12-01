@@ -44,6 +44,14 @@
     {
       "key": "certificateCode",
       "value": ""
+    },
+    {
+      "key": "certificateId",
+      "value": ""
+    },
+    {
+      "key": "certificateCode",
+      "value": ""
     }
   ],
   "item": [
@@ -360,6 +368,19 @@
             },
             "url": "{{baseUrl}}/api/reviews/{{reviewId}}/moderation"
           }
+        },
+        {
+          "name": "File de modération des avis",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reviews/admin?status=pending&page=1&per_page=20"
+          }
         }
       ]
     },
@@ -394,6 +415,44 @@
         },
         {
           "name": "Vérifier un certificat publiquement",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/certificates/verify/{{certificateCode}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Certificats",
+      "item": [
+        {
+          "name": "Mes certificats",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/certificates/me"
+          }
+        },
+        {
+          "name": "Télécharger mon certificat PDF",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/certificates/{{certificateId}}/download"
+          }
+        },
+        {
+          "name": "Vérifier publiquement un certificat",
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/certificates/verify/{{certificateCode}}"
