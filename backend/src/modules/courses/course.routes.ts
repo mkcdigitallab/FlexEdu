@@ -3,6 +3,7 @@ import {
   authenticate,
   optionalAuthenticate,
   authorize,
+  requireVerifiedEmail,
 } from '../../middlewares/authenticate.js'
 import { validateBody, validateParams, validateQuery } from '../../middlewares/validate.js'
 import { asyncHandler } from '../../shared/async-handler.js'
@@ -17,23 +18,15 @@ import {
   updateCourseSchema,
 } from './course.schema.js'
 import { CourseService } from './course.service.js'
-import rateLimit from 'express-rate-limit'
+import { S3Storage } from '../uploads/s3-storage.js'
+import { createRateLimiter } from '../../middlewares/rate-limit.js'
 
-const createCourseLimiter = rateLimit({
+const createCourseLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
-  max: 20,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    success: false,
-    error: {
-      code: 'TOO_MANY_REQUESTS',
-      message: 'Trop de créations de cours. Réessayez plus tard.',
-    },
-  },
+  limit: 20,
 })
 const courseRepository = new CourseRepository()
-const courseService = new CourseService(courseRepository)
+const courseService = new CourseService(courseRepository, new S3Storage())
 const courseController = new CourseController(courseService)
 
 const courseRouter = Router()
@@ -55,7 +48,7 @@ courseRouter.get(
 courseRouter.get(
   '/mine',
   authenticate,
-  authorize('teacher'),
+  authorize('teacher', 'admin'),
   validateQuery(listTeacherCoursesSchema),
   asyncHandler(courseController.mine),
 )
@@ -65,8 +58,16 @@ courseRouter.post(
   authenticate,
   createCourseLimiter,
   authorize('teacher', 'admin'),
+  requireVerifiedEmail,
   validateBody(createCourseSchema),
   asyncHandler(courseController.create)
+)
+
+courseRouter.get(
+  '/:id/cover',
+  optionalAuthenticate,
+  validateParams(courseIdParamsSchema),
+  asyncHandler(courseController.cover),
 )
 
 courseRouter.get(
@@ -76,7 +77,13 @@ courseRouter.get(
   asyncHandler(courseController.show)
 )
 
-export { courseRouter, testCourseRouter }
+courseRouter.delete(
+  '/:id',
+  authenticate,
+  authorize('teacher', 'admin'),
+  validateParams(courseIdParamsSchema),
+  asyncHandler(courseController.archive),
+)
 
 courseRouter.patch(
   '/:id',
@@ -86,3 +93,6 @@ courseRouter.patch(
   validateBody(updateCourseSchema),
   asyncHandler(courseController.update)
 )
+
+
+export { courseRouter, testCourseRouter }

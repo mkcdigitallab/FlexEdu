@@ -1,5 +1,7 @@
 'use strict';
 
+function slugify(value) { return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') }
+
 const demoCourses = [
   {
     id: '00000000-0000-4000-8000-000000000201',
@@ -149,6 +151,7 @@ const demoCourses = [
 
 module.exports = {
   async up(queryInterface) {
+    if (process.env.NODE_ENV === 'production') throw new Error('Les seeders de démonstration sont interdits en production.')
     const [teachers] = await queryInterface.sequelize.query(
       "SELECT id FROM users WHERE role = 'teacher' ORDER BY created_at ASC LIMIT 1;"
     );
@@ -159,8 +162,16 @@ module.exports = {
       );
     }
 
+    const [categories] = await queryInterface.sequelize.query('SELECT id, slug FROM categories;');
+    const categoryIds = new Map(categories.map(({ id, slug }) => [slug, id]));
     const now = new Date();
     const courses = demoCourses.map((course, index) => ({
+      category_id: categoryIds.get(course.category === 'Dev' ? 'dev' : course.category === 'Data' ? 'data' : 'other'),
+      slug: slugify(course.title) + '-demo',
+      language: 'fr',
+      price_cents: 0,
+      currency: 'XOF',
+      learning_objectives: JSON.stringify([]),
       ...course,
       teacher_id: teachers[0].id,
       status: 'published',

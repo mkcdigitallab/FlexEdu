@@ -1,0 +1,80 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main, "fix/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: flexedu_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      NODE_ENV: test
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: flexedu
+      DB_TEST_NAME: flexedu_test
+      SEED_DEFAULT_PASSWORD: CI-Seed-Password-Only-2026!
+      DB_USER: root
+      DB_PASSWORD: root
+      JWT_ACCESS_SECRET: ci-access-secret-change-me-123456789
+      JWT_REFRESH_SECRET: ci-refresh-secret-change-me-123456789
+      MAIL_DRIVER: log
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Run database migrations against MySQL
+        run: npm run db:migrate
+      - run: npm run validate
+      - name: Measure test coverage
+        run: npm run test:coverage
+      - name: Verify new migrations can roll back and reapply
+        run: |
+          npm run db:migrate:undo -- --name 20261204000200-create-payment-foundation.cjs
+          npm run db:migrate:undo -- --name 20261203000400-create-quizzes.cjs
+          npm run db:migrate:undo -- --name 20261203000300-enrich-course-catalog.cjs
+          npm run db:migrate:undo -- --name 20261203000200-add-teacher-profile-fields.cjs
+          npm run db:migrate:undo -- --name 20261203000100-create-certificates.cjs
+          npm run db:migrate:undo -- --name 20261202000600-create-course-reviews.cjs
+          npm run db:migrate:undo -- --name 20261202000500-create-lesson-resources.cjs
+          npm run db:migrate:undo -- --name 20261202000400-add-video-progress-position.cjs
+          npm run db:migrate:undo -- --name 20261202000300-enrich-lessons.cjs
+          npm run db:migrate:undo -- --name 20261202000200-normalize-course-categories.cjs
+          npm run db:migrate:undo -- --name 20261202000100-create-course-modules.cjs
+          npm run db:migrate:undo -- --name 20261201090000-add-live-access-modes-and-join-requests.cjs
+          npm run db:migrate:undo -- --name 20261201000300-add-lesson-preview.cjs
+          npm run db:migrate
+          npm run db:seed
+          npm run db:seed
+      - run: npm audit --omit=dev
+      - name: Validate Docker Compose and build images
+        run: |
+          cp ../.env.example ../.env
+          cp .env.example .env
+          docker compose -f ../docker-compose.yml config --quiet
+          docker compose -f ../docker-compose.yml build --quiet

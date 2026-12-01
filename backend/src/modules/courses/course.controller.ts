@@ -37,7 +37,7 @@ export class CourseController {
     try {
       const query = request.validated?.query as ListTeacherCoursesQuery
       const { items, pagination } = await this.courseService.listByTeacher(
-        request.auth!.userId,
+        request.auth!.role === 'admin' ? undefined : request.auth!.userId,
         query,
       )
 
@@ -53,8 +53,8 @@ export class CourseController {
     next: NextFunction
   ): Promise<void> => {
     try {
-      const query = request.validated?.query as TestCoursesQuery
-      const { items, pagination } = await this.courseService.list(query)
+      const query = { ...(request.validated?.query as TestCoursesQuery), sort: 'newest' as const }
+      const { items, pagination } = await this.courseService.list({ ...query, sort: 'newest' })
       const auth = request.auth!
 
       response.status(200).json({
@@ -91,6 +91,12 @@ export class CourseController {
       next(error)
     }
   }
+  cover = async (request: Request, response: Response) => {
+    const { id } = request.validated!.params as CourseIdParams
+    const requester = request.auth ? { userId: request.auth.userId, role: request.auth.role } : undefined
+    return sendSuccess(response, await this.courseService.getCover(id, requester))
+  }
+
   show = async (
   request: Request,
   response: Response,
@@ -107,6 +113,20 @@ export class CourseController {
 
     const course = await this.courseService.getById(id, requester)
 
+    sendSuccess(response, course, 200)
+  } catch (error) {
+    next(error)
+  }
+}
+archive = async (
+  request: Request,
+  response: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { id } = request.validated?.params as CourseIdParams
+    const requester = { userId: request.auth!.userId, role: request.auth!.role }
+    const course = await this.courseService.archive(id, requester)
     sendSuccess(response, course, 200)
   } catch (error) {
     next(error)

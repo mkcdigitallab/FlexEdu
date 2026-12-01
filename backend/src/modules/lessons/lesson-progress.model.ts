@@ -5,6 +5,7 @@ import {
   InferAttributes,
   InferCreationAttributes,
   Model,
+  NonAttribute,
   Sequelize,
 } from 'sequelize'
 import { Enrollment } from '../enrollments/enrollment.model.js'
@@ -18,9 +19,11 @@ export class LessonProgress extends Model<
   declare enrollmentId: ForeignKey<Enrollment['id']>
   declare lessonId: ForeignKey<Lesson['id']>
   declare completed: CreationOptional<boolean>
+  declare lastPositionSeconds: CreationOptional<number>
   declare completedAt: CreationOptional<Date | null>
   declare createdAt: CreationOptional<Date>
   declare updatedAt: CreationOptional<Date>
+  declare lesson?: NonAttribute<Lesson>
 
   static initModel(sequelize: Sequelize): typeof LessonProgress {
     LessonProgress.init(
@@ -46,6 +49,7 @@ export class LessonProgress extends Model<
           allowNull: false,
           defaultValue: false,
         },
+        lastPositionSeconds: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0, field: 'last_position_seconds' },
         completedAt: {
           type: DataTypes.DATE,
           allowNull: true,

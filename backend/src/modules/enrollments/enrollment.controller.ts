@@ -4,6 +4,7 @@ import {
   BulkEnrollStudentsInput,
   CourseIdParams,
   ListMyEnrollmentsQuery,
+  ListCourseStudentsQuery,
 } from './enrollment.schema.js'
 import { EnrollmentService } from './enrollment.service.js'
 
@@ -22,6 +23,20 @@ export class EnrollmentController {
       const enrollment = await this.enrollmentService.enroll(userId, courseId)
 
       sendSuccess(response, enrollment, 201)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  cancel = async (
+    request: Request,
+    response: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const { courseId } = request.validated?.params as CourseIdParams
+      const enrollment = await this.enrollmentService.cancel(request.auth!.userId, courseId)
+      sendSuccess(response, enrollment, 200)
     } catch (error) {
       next(error)
     }
@@ -51,6 +66,15 @@ export class EnrollmentController {
     } catch (error) {
       next(error)
     }
+  }
+
+  students = async (request: Request, response: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { courseId } = request.validated?.params as CourseIdParams
+      const query = request.validated?.query as ListCourseStudentsQuery
+      const result = await this.enrollmentService.listStudents(courseId, { userId: request.auth!.userId, role: request.auth!.role }, query)
+      sendSuccess(response, result.items, 200, result.pagination)
+    } catch (error) { next(error) }
   }
 
   mine = async (

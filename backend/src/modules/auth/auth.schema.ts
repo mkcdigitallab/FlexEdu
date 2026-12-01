@@ -66,7 +66,11 @@ export const resetPasswordSchema = z
   .superRefine(passwordsMatch)
 
 export const verifyEmailSchema = z.object({ token: z.string().min(32).max(256) })
-export const updateProfileSchema = z.object({ name: z.string().trim().min(2).max(120) })
+export const updateProfileSchema = z.object({
+  name: z.string().trim().min(2).max(120).optional(),
+  bio: z.string().trim().max(2000).nullable().optional(),
+  avatar_key: z.string().trim().min(10).max(512).nullable().optional(),
+}).refine((value) => Object.keys(value).length > 0, 'Au moins un champ doit être fourni.')
 
 export const changePasswordSchema = z
   .object({

@@ -1,0 +1,586 @@
+{
+  "info": {
+    "name": "FlexEdu API",
+    "description": "Collection de base pour tester l'API FlexEdu. Configurez baseUrl et accessToken après connexion.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "courseId",
+      "value": ""
+    },
+    {
+      "key": "lessonId",
+      "value": ""
+    },
+    {
+      "key": "resourceId",
+      "value": ""
+    },
+    {
+      "key": "uploadUrl",
+      "value": ""
+    },
+    {
+      "key": "fileKey",
+      "value": ""
+    },
+    {
+      "key": "reviewId",
+      "value": ""
+    },
+    {
+      "key": "certificateId",
+      "value": ""
+    },
+    {
+      "key": "certificateCode",
+      "value": ""
+    },
+    {
+      "key": "certificateId",
+      "value": ""
+    },
+    {
+      "key": "certificateCode",
+      "value": ""
+    },
+    {
+      "key": "teacherId",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "teacherId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentification",
+      "item": [
+        {
+          "name": "Connexion",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"learner@example.test\",\n  \"password\": \"change-me\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catalogue",
+      "item": [
+        {
+          "name": "Catégories",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/categories"
+          }
+        },
+        {
+          "name": "Cours publiés",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/courses?page=1&per_page=20&category=dev"
+          }
+        },
+        {
+          "name": "Programme du cours",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/courses/{{courseId}}/curriculum"
+          }
+        },
+        {
+          "name": "Modules du cours",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/courses/{{courseId}}/modules"
+          }
+        },
+        {
+          "name": "Leçons du cours",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/courses/{{courseId}}/lessons"
+          }
+        },
+        {
+          "name": "Avis approuvés du cours",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/courses/{{courseId}}/reviews?page=1&per_page=20"
+          }
+        },
+        {
+          "name": "Déposer un avis (apprenant inscrit)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 5,\n  \"comment\": \"Formation claire et utile.\"\n}"
+            },
+            "url": "{{baseUrl}}/api/courses/{{courseId}}/reviews"
+          }
+        },
+        {
+          "name": "Image de couverture du cours",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/courses/{{courseId}}/cover"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Apprentissage",
+      "item": [
+        {
+          "name": "Mes inscriptions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/enrollments/me"
+          }
+        },
+        {
+          "name": "Progression détaillée",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/enrollments/{{courseId}}/progress"
+          }
+        },
+        {
+          "name": "Sauvegarder la position vidéo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"last_position_seconds\": 90\n}"
+            },
+            "url": "{{baseUrl}}/api/courses/{{courseId}}/lessons/{{lessonId}}/progress"
+          }
+        },
+        {
+          "name": "Valider une leçon",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/courses/{{courseId}}/lessons/{{lessonId}}/complete"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ressources S3 (formateur/admin)",
+      "item": [
+        {
+          "name": "Créer une URL d'upload",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"file_name\": \"support.pdf\",\n  \"mime_type\": \"application/pdf\",\n  \"size_bytes\": 2048\n}"
+            },
+            "url": "{{baseUrl}}/api/uploads/presign"
+          }
+        },
+        {
+          "name": "Envoyer le fichier vers S3",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/pdf"
+              },
+              {
+                "key": "Content-Length",
+                "value": "2048"
+              }
+            ],
+            "body": {
+              "mode": "file",
+              "file": {
+                "src": "/chemin/vers/support.pdf"
+              }
+            },
+            "url": "{{uploadUrl}}"
+          }
+        },
+        {
+          "name": "Enregistrer la ressource après PUT S3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Support PDF\",\n  \"file_key\": \"{{fileKey}}\",\n  \"mime_type\": \"application/pdf\",\n  \"size_bytes\": 2048\n}"
+            },
+            "url": "{{baseUrl}}/api/courses/{{courseId}}/lessons/{{lessonId}}/resources"
+          }
+        },
+        {
+          "name": "Télécharger une ressource",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/lesson-resources/{{resourceId}}/download"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Formateur / administrateur",
+      "item": [
+        {
+          "name": "Étudiants d'un cours",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/courses/{{courseId}}/students?page=1&per_page=20"
+          }
+        },
+        {
+          "name": "Réordonner les modules",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"module_ids\": []\n}"
+            },
+            "url": "{{baseUrl}}/api/courses/{{courseId}}/modules/order"
+          }
+        },
+        {
+          "name": "Modérer un avis (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_approved\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/reviews/{{reviewId}}/moderation"
+          }
+        },
+        {
+          "name": "File de modération des avis",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reviews/admin?status=pending&page=1&per_page=20"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Certificats",
+      "item": [
+        {
+          "name": "Mes certificats",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/certificates/me"
+          }
+        },
+        {
+          "name": "Télécharger mon certificat PDF",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/certificates/{{certificateId}}/download"
+          }
+        },
+        {
+          "name": "Vérifier un certificat publiquement",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/certificates/verify/{{certificateCode}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Certificats",
+      "item": [
+        {
+          "name": "Mes certificats",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/certificates/me"
+          }
+        },
+        {
+          "name": "Télécharger mon certificat PDF",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/certificates/{{certificateId}}/download"
+          }
+        },
+        {
+          "name": "Vérifier publiquement un certificat",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/certificates/verify/{{certificateCode}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profils publics et personnels",
+      "item": [
+        {
+          "name": "Consulter le profil public d'un formateur",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/teachers/{{teacherId}}"
+          }
+        },
+        {
+          "name": "Modifier mon profil (nom, bio, avatar)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Awa Diop\",\n  \"bio\": \"Formatrice en développement web\",\n  \"avatar_key\": \"uploads/{{userId}}/avatar.webp\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/profile"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profils formateurs",
+      "item": [
+        {
+          "name": "Profil public du formateur",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/teachers/{{teacherId}}"
+          }
+        },
+        {
+          "name": "Modifier mon profil formateur",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bio\": \"Formateur en développement web\",\n  \"avatar_key\": null\n}"
+            },
+            "url": "{{baseUrl}}/api/teachers/me/profile"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tableaux de bord",
+      "item": [
+        {
+          "name": "Dashboard formateur",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/dashboard/teacher"
+          }
+        },
+        {
+          "name": "Dashboard administrateur",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/dashboard/admin"
+          }
+        }
+      ]
+    }
+  ]
+}

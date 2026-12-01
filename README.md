@@ -1,65 +1,61 @@
 # FlexEdu
 
-Plateforme d'apprentissage avec un frontend React/Vite et une API Node.js/Express/TypeScript.
+FlexEdu est une plateforme e-learning. Le dépôt contient actuellement l'API backend Node.js, TypeScript et Express, avec MySQL, Sequelize, authentification JWT, gestion des formations, leçons, inscriptions et classes en direct via LiveKit.
 
-## Structure du dépôt
+## Structure
 
 ```text
 FlexEdu/
-├── frontend/                 # Application React + Vite
-│   ├── public/
-│   ├── src/
-│   ├── .env.example
-│   ├── package.json
-│   └── vite.config.js
 ├── backend/                  # API Express + TypeScript + MySQL
 │   ├── src/
 │   ├── migrations/
 │   ├── seeders/
+│   ├── Dockerfile
 │   └── package.json
-├── guide.md
+├── docs/                     # Documentation technique et API
+├── docker-compose.yml
 └── README.md
 ```
 
-## Démarrer le backend
+## Démarrer en local
 
 ```bash
 cd backend
 cp .env.example .env
-npm install
-npm run dev
-```
-
-La documentation Swagger est disponible sur `http://localhost:3000/api/docs`.
-
-Pour appliquer les migrations et les données de démonstration :
-
-```bash
+npm ci
+npm run db:create
 npm run db:migrate
-npm run db:seed
-```
-
-## Démarrer le frontend
-
-Dans un autre terminal :
-
-```bash
-cd frontend
-cp .env.example .env
-npm install
 npm run dev
 ```
 
-Le frontend démarre sur `http://localhost:5173`. L'URL de l'API se configure avec `VITE_API_URL` (par défaut `http://localhost:3000/api`).
+Swagger : http://localhost:3000/api/docs  
+Santé API : http://localhost:3000/api/health
 
-## Lives avec LiveKit
+Pour charger les données de démonstration, définissez d'abord `SEED_DEFAULT_PASSWORD` (12 caractères minimum) dans `.env`, puis exécutez `npm run db:seed`. Les seeders de démonstration sont refusés en production.
 
-Les paramètres LiveKit et le stockage S3 compatible restent exclusivement dans les variables d'environnement du backend. Les clés privées ne doivent jamais être exposées dans le frontend.
+## Documentation
+
+- Guide d'authentification : [docs/guide.md](docs/guide.md)
+- Contrat de paiement mock : [docs/payment-provider.md](docs/payment-provider.md)
+- Collection Postman : [docs/FlexEdu.postman_collection.json](docs/FlexEdu.postman_collection.json)
+- Documentation OpenAPI : `/api/docs` lorsque l'API est démarrée.
+
+## Validation
+
+Depuis `backend/` :
+
+```bash
+npm run typecheck
+npm test
+npm run build
+npm run validate
+npm audit --omit=dev
+```
+
+## Docker
+
+Copiez `.env.example` vers `.env` à la racine et `backend/.env.example` vers `backend/.env`. Définissez le même `DB_PASSWORD` dans les deux fichiers (Compose l'utilise pour initialiser MySQL, l'API le lit depuis `backend/.env`), puis lancez `docker compose up --build -d`. Le service `migrate` applique les migrations avec les dépendances de développement avant que l'API ne démarre. Consultez `backend/README.md` pour les déploiements hors Docker.
 
 ## Déploiement
 
-Configurer le répertoire racine de chaque service selon sa partie :
-- Frontend : `frontend`
-- Backend : `backend`
-
-Les commandes de build et de démarrage doivent être exécutées depuis le répertoire correspondant.
+Déployez le backend depuis le dossier `backend`. Configurez les secrets JWT, SMTP, MySQL, CORS et LiveKit dans l'environnement du service. N'exposez jamais les secrets LiveKit, SMTP ou S3 au navigateur.

@@ -27,11 +27,12 @@ const envSchema = z.object({
   APP_URL: z.url().default('http://localhost:3000'),
   APP_VERSION: z.string().default('x.y.z'),
   FRONTEND_URL: z.url().default('http://localhost:5173'),
+  CORS_ORIGINS: z.string().default(''),
   TRUST_PROXY: trustProxy,
   DB_HOST: z.string().default('127.0.0.1'),
   DB_PORT: z.coerce.number().int().positive().default(3306),
-  DB_NAME: z.string().min(1).default('cours_alygne_auth'),
-  DB_TEST_NAME: z.string().min(1).default('cours_alygne_auth_test'),
+  DB_NAME: z.string().min(1).default('flexedu'),
+  DB_TEST_NAME: z.string().min(1).default('flexedu_test'),
   DB_USER: z.string().min(1).default('root'),
   DB_PASSWORD: z.string().default(''),
   DB_LOGGING: booleanString,
@@ -45,7 +46,7 @@ const envSchema = z.object({
   LOGIN_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
   LOGIN_LOCK_MINUTES: z.coerce.number().int().positive().default(15),
   MAIL_DRIVER: z.enum(['log', 'smtp']).default('log'),
-  MAIL_FROM: z.string().default('Cours-Alygne <no-reply@cours-alygne.test>'),
+  MAIL_FROM: z.string().default('FlexEdu <no-reply@flexedu.test>'),
   MAIL_HOST: z.string().default('127.0.0.1'),
   MAIL_PORT: z.coerce.number().int().positive().default(1025),
   MAIL_SECURE: booleanString,
@@ -59,7 +60,15 @@ const envSchema = z.object({
   LIVEKIT_S3_ACCESS_KEY: optionalString,
   LIVEKIT_S3_SECRET_KEY: optionalString,
   LIVEKIT_S3_ENDPOINT: optionalString,
+  UPLOAD_S3_BUCKET: optionalString,
+  UPLOAD_S3_REGION: optionalString,
+  UPLOAD_S3_ACCESS_KEY: optionalString,
+  UPLOAD_S3_SECRET_KEY: optionalString,
+  UPLOAD_S3_ENDPOINT: optionalString,
+  UPLOAD_MAX_BYTES: z.coerce.number().int().positive().max(100 * 1024 * 1024).default(10 * 1024 * 1024),
   AUTH_EXPOSE_DEBUG_TOKENS: booleanString,
+  PAYMENTS_ENABLED: booleanString,
+  PAYMENT_PROVIDER: z.enum(['mock', 'wave', 'orange_money', 'paydunya', 'cinetpay', 'stripe']).default('mock'),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(600),
 })
@@ -88,6 +97,13 @@ export function assertSafeProductionConfiguration(): void {
   }
   if (env.AUTH_EXPOSE_DEBUG_TOKENS) {
     throw new Error('AUTH_EXPOSE_DEBUG_TOKENS doit être false en production.')
+  }
+  if (env.PAYMENTS_ENABLED && env.PAYMENT_PROVIDER === 'mock') {
+    throw new Error('Le fournisseur de paiement mock est interdit en production.')
+  }
+  const uploadConfig = [env.UPLOAD_S3_BUCKET, env.UPLOAD_S3_REGION, env.UPLOAD_S3_ACCESS_KEY, env.UPLOAD_S3_SECRET_KEY]
+  if (uploadConfig.some(Boolean) && !uploadConfig.every(Boolean)) {
+    throw new Error('La configuration S3 des uploads doit être entièrement renseignée.')
   }
   if (env.MAIL_DRIVER !== 'smtp') {
     throw new Error('MAIL_DRIVER=smtp est obligatoire en production.')

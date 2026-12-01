@@ -218,8 +218,13 @@ export class AuthService {
     return (await this.requireUser(userId)).toSafeJSON()
   }
 
-  async updateProfile(userId: string, name: string) {
-    const user = await this.users.updateName(userId, name)
+  async updateProfile(userId: string, input: { name?: string; bio?: string | null; avatar_key?: string | null }) {
+    if (input.avatar_key !== undefined && input.avatar_key !== null && (!input.avatar_key.startsWith('uploads/' + userId + '/') || !/\.(jpe?g|png|webp)$/i.test(input.avatar_key))) {
+      throw new ForbiddenError('La photo de profil doit provenir de votre propre espace de téléversement.')
+    }
+    const user = this.users.updateProfile
+      ? await this.users.updateProfile(userId, { ...(input.name !== undefined ? { name: input.name } : {}), ...(input.bio !== undefined ? { bio: input.bio } : {}), ...(input.avatar_key !== undefined ? { avatarKey: input.avatar_key } : {}) })
+      : input.name !== undefined ? await this.users.updateName(userId, input.name) : await this.users.findById(userId)
     if (!user) throw new NotFoundError('Utilisateur introuvable.')
     return user.toSafeJSON()
   }

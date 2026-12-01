@@ -13,6 +13,8 @@ export type UserRole = (typeof USER_ROLES)[number]
 export class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
   declare id: CreationOptional<string>
   declare name: string
+  declare bio: CreationOptional<string | null>
+  declare avatarKey: CreationOptional<string | null>
   declare email: string
   declare passwordHash: string
   declare role: CreationOptional<UserRole>
@@ -31,6 +33,8 @@ export class User extends Model<InferAttributes<User>, InferCreationAttributes<U
       {
         id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
         name: { type: DataTypes.STRING(120), allowNull: false },
+        bio: { type: DataTypes.TEXT, allowNull: true, defaultValue: null },
+        avatarKey: { type: DataTypes.STRING(512), allowNull: true, defaultValue: null, field: 'avatar_key' },
         email: { type: DataTypes.STRING(190), allowNull: false, unique: 'users_email_uq' },
         passwordHash: { type: DataTypes.STRING(255), allowNull: false, field: 'password_hash' },
         role: { type: DataTypes.ENUM(...USER_ROLES), allowNull: false, defaultValue: 'learner' },
@@ -63,6 +67,7 @@ export class User extends Model<InferAttributes<User>, InferCreationAttributes<U
     return {
       id: this.id,
       name: this.name,
+      bio: this.bio ?? null,
       email: this.email,
       role: this.role,
       is_active: this.isActive,

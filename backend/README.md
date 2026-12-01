@@ -1,4 +1,4 @@
-# Backend Cours-Alygne Auth
+# Backend FlexEdu
 
 ## Stack
 
@@ -38,6 +38,84 @@ route → validation/middlewares → controller → service → repository → m
 
 Le contrôleur ne porte pas les règles métier. Les repositories concentrent Sequelize. Les services contrôlent les scénarios d’authentification.
 
+## Tableaux de bord
+
+- `GET /api/teacher/stats` : statistiques par cours, étudiants actifs/terminés, taux de complétion, moyenne des avis, scores de quiz, leçons avec le plus de progressions inachevées et montants des commandes payées.
+- `GET /api/admin/stats` : utilisateurs par rôle, cours et inscriptions par statut, avis en attente, lives actifs, top 5 des cours et évolution mensuelle des inscriptions.
+- Les anciennes routes `/api/dashboard/teacher` et `/api/dashboard/admin` restent disponibles comme alias de compatibilité.
+
+## Profils publics des formateurs
+
+- `GET /api/teachers/:id` : profil public d'un formateur actif, biographie, avatar via URL signée courte et liste de cours publiés.
+- `PATCH /api/teachers/me/profile` : formateur connecté avec e-mail vérifié peut modifier son nom, sa biographie et sa clé d'avatar. L'avatar doit provenir de son propre espace d'upload et être une image JPEG, PNG ou WebP de 5 Mio maximum.
+
+## Certificats de réussite
+
+À la validation de la dernière leçon publiée, l'inscription passe à `completed` dans la même transaction que la progression. Un certificat idempotent est ensuite émis pour cette inscription. Son code aléatoire permet la vérification publique ; le PDF est généré côté serveur sans dépendance externe.
+
+- `GET /api/certificates/me` : certificats de l'apprenant connecté.
+- `GET /api/certificates/:id/download` : PDF pour le propriétaire ou un admin.
+- `GET /api/certificates/verify/:code` : vérification publique limitée au nom, cours, date et validité.
+
+## Avis et notes des formations
+
+Un apprenant inscrit peut déposer un avis unique par cours (note de 1 à 5 et commentaire). Les avis restent privés du catalogue jusqu'à approbation par un administrateur. Leur auteur peut modifier ou supprimer son avis ; une modification remet l'avis en attente de modération. Les cours exposent `rating_average` et `rating_count`, calculés par sous-requêtes SQL dans les lectures catalogue (pas de requêtes N+1).
+
+- `GET /api/courses/:courseId/reviews` : liste publique paginée des avis approuvés.
+- `POST /api/courses/:courseId/reviews` : dépôt d'avis pour un apprenant inscrit.
+- `PATCH /api/reviews/:reviewId`, `DELETE /api/reviews/:reviewId` : auteur ou admin.
+- `GET /api/reviews/admin?status=pending` : file de modération paginée (admin).
+- `PATCH /api/reviews/:reviewId/moderation` : admin uniquement.
+
+## Suivi des étudiants par cours
+
+`GET /api/courses/:courseId/students?page=1&per_page=20&search=...&status=active` retourne la liste paginée des apprenants, leur état d'inscription et leur progression agrégée. L'accès est limité au formateur propriétaire du cours et aux administrateurs.
+
+## Ressources de leçon et stockage S3
+
+La migration `20261202000500-create-lesson-resources.cjs` crée les métadonnées des ressources. Les fichiers restent privés dans un bucket S3 compatible ; l'API ne stocke jamais les octets.
+
+1. Le formateur/admin appelle `POST /api/uploads/presign` avec `file_name`, `mime_type` et `size_bytes`.
+2. Le client envoie le fichier avec PUT à `upload_url`, en conservant les en-têtes `Content-Type` et `Content-Length` retournés.
+3. Le client enregistre la ressource via `POST /api/courses/:courseId/lessons/:lessonId/resources`. Le backend vérifie l'objet avec `HeadObject` avant insertion.
+4. Un apprenant inscrit demande `GET /api/lesson-resources/:resourceId/download` et reçoit une URL valable cinq minutes.
+
+Les types autorisés sont PDF, JPEG, PNG, WebP, TXT, DOCX, PPTX et XLSX. La limite est configurable par `UPLOAD_MAX_BYTES` (10 Mio par défaut, 100 Mio maximum). Variables : `UPLOAD_S3_BUCKET`, `UPLOAD_S3_REGION`, `UPLOAD_S3_ACCESS_KEY`, `UPLOAD_S3_SECRET_KEY`, `UPLOAD_S3_ENDPOINT`.
+
+## Progression et reprise vidéo
+
+La migration `20261202000400-add-video-progress-position.cjs` ajoute `last_position_seconds` à `lesson_progress`.
+
+- `GET /api/enrollments/:courseId/progress` : progression détaillée, leçon courante/prochaine, avancement par module et durée restante.
+- `POST /api/courses/:courseId/lessons/:lessonId/progress` avec `last_position_seconds` : sauvegarde la reprise pour l'apprenant inscrit. Les leçons verrouillées ne peuvent pas recevoir de progression.
+
+## Métadonnées et gestion des leçons
+
+La migration `20261202000300-enrich-lessons.cjs` ajoute un slug unique par cours, un type (`video`, `text`, `document`, `quiz`, `external_link`) et le format Markdown. Le contenu est assaini côté serveur avant stockage pour retirer les éléments HTML actifs, les gestionnaires d'événements et les URL JavaScript.
+
+- `PUT /api/courses/:courseId/lessons/order` : réordonne la liste complète des leçons dans une transaction.
+- `POST /api/courses/:courseId/lessons/:lessonId/duplicate` : crée une copie en brouillon avec un slug distinct.
+
+## Catégories du catalogue
+
+Les catégories sont stockées dans la table `categories` (slug unique, ordre et état actif). La migration `20261202000200-normalize-course-categories.cjs` crée les trois catégories initiales et rattache les cours existants via `courses.category_id`. Les valeurs historiques `Dev` et `Data` restent acceptées à l'entrée et les filtres numériques `1|2|3` sont convertis vers les slugs `dev|data|other`.
+
+- `GET /api/categories` : catégories actives, public.
+- `GET /api/categories/admin` : toutes les catégories, admin.
+- `POST /api/categories`, `PATCH /api/categories/:id`, `DELETE /api/categories/:id` : gestion admin. Une catégorie référencée par un cours ne peut pas être supprimée.
+
+## Modules de cours et curriculum
+
+Les cours possèdent désormais une structure hiérarchique dans `course_modules`. La migration `20261202000100-create-course-modules.cjs` crée un module pour chaque valeur historique de `lessons.module_title`, rattache les leçons et conserve le champ historique dans les réponses pour compatibilité.
+
+- `GET /api/courses/:courseId/modules` : liste les modules publiés (ou tous pour le propriétaire/admin).
+- `POST /api/courses/:courseId/modules` : crée un module (propriétaire/admin).
+- `PATCH /api/courses/:courseId/modules/:moduleId` et `DELETE ...` : modifie ou supprime un module vide.
+- `PUT /api/courses/:courseId/modules/order` : réordonne tous les modules dans une transaction.
+- `GET /api/courses/:courseId/curriculum` : retourne modules, leçons, durées et état d'accès. Les visiteurs ne reçoivent pas le contenu des leçons non gratuites.
+
+Les anciennes créations de leçons qui envoient seulement `module_title` restent acceptées : le repository retrouve ou crée le module correspondant. Les nouveaux clients peuvent envoyer `module_id`.
+
 ## Lives LiveKit
 
 La migration `20261129100000-create-live-sessions.cjs` crée les séances planifiées. Appliquez-la avec `npm run db:migrate`. Configurez `LIVEKIT_URL`, `LIVEKIT_API_KEY` et `LIVEKIT_API_SECRET` à partir du projet LiveKit Cloud. Pour les enregistrements, configurez aussi `LIVEKIT_S3_BUCKET`, `LIVEKIT_S3_REGION`, `LIVEKIT_S3_ACCESS_KEY` et `LIVEKIT_S3_SECRET_KEY`; `LIVEKIT_S3_ENDPOINT` est facultatif pour un stockage S3 compatible tel que R2. Le bucket doit autoriser l’écriture depuis LiveKit Egress et la lecture depuis l’API.
@@ -59,7 +137,7 @@ Le catalogue affiche neuf formations par page. Avec les quatre cours publiés
 déjà présents dans la base de démonstration, ces données permettent de parcourir
 trois pages.
 
-La route `GET /test/courses` nécessite un jeton d’accès Bearer. Elle accepte une
+La route de diagnostic `GET /test/courses` est disponible uniquement hors production et nécessite un jeton d’accès Bearer. Elle accepte une
 recherche dans le titre ou la description, et la pagination est configurable :
 
 ~~~text
@@ -78,7 +156,7 @@ réponse contient les cours dans `courses`, les informations de pagination dans 
 
 ## Ajouter plusieurs étudiants à un cours
 
-La route `POST /test/courses/:courseId/enrolers` ajoute jusqu’à 100 étudiants actifs
+La route historique `POST /test/courses/:courseId/enrolers` (hors production uniquement) ajoute jusqu’à 100 étudiants actifs
 existants, dont les comptes ont le rôle `learner`. Le corps contient leurs UUID dans
 `student_ids`. L’ID du cours est fourni dans l’URL, pas dans le corps. Un enseignant
 peut ajouter des étudiants uniquement à son propre cours; un administrateur peut le
@@ -119,7 +197,7 @@ MAIL_PORT=587
 MAIL_SECURE=false
 MAIL_USER=...
 MAIL_PASSWORD=...
-MAIL_FROM=Cours-Alygne <no-reply@example.com>
+MAIL_FROM=FlexEdu <no-reply@example.com>
 ~~~
 
 AUTH_EXPOSE_DEBUG_TOKENS=true ajoute les tokens à la réponse en développement pour faciliter Postman. Le démarrage de production refuse cette option.
@@ -159,3 +237,6 @@ Le store des limiteurs est en mémoire, ce qui convient à l’atelier et à une
 Avant un déploiement horizontal, utilisez un store partagé comme Redis. Pour une plateforme
 critique, regroupez aussi les mutations multi-tables dans des transactions MySQL et livrez les
 e-mails via une outbox persistante.
+### Données de démonstration
+
+Après les migrations, définissez `SEED_DEFAULT_PASSWORD` (12 caractères minimum), puis lancez `npm run db:seed`. Le seeder `20261204000100-demo-curriculum` ajoute cinq formations francophones, quatre modules et un quiz par module, des leçons Markdown, des ressources PDF fictives explicitement marquées comme telles, des avis et des progressions de démonstration. Les seeders de démonstration refusent de s’exécuter avec `NODE_ENV=production`. N’utilisez pas ces comptes ni ces données en production.

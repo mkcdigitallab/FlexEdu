@@ -28,22 +28,20 @@ const students = [
     name: 'Étudiant Démo 5',
     email: 'course-student-5@cours-alygne.test',
   },
-  {
-    id: '00000000-0000-4000-8000-000000000104',
-    name: 'Étudiant Démo 5',
-    email: 'course-student-5@cours-alygne.test',
-  },
 ]
 
 module.exports = {
   async up(queryInterface) {
+    if (process.env.NODE_ENV === 'production') throw new Error('Les seeders de démonstration sont interdits en production.')
+    const defaultPassword = process.env.SEED_DEFAULT_PASSWORD
+    if (!defaultPassword || defaultPassword.length < 12) throw new Error('Définissez SEED_DEFAULT_PASSWORD (12 caractères minimum).')
     const [existingUsers] = await queryInterface.sequelize.query(
       'SELECT email FROM users WHERE email IN (:emails)',
       { replacements: { emails: students.map(({ email }) => email) } },
     )
     const existingEmails = new Set(existingUsers.map(({ email }) => email))
     const now = new Date()
-    const passwordHash = await bcrypt.hash('Password123!', 12)
+    const passwordHash = await bcrypt.hash(defaultPassword, 12)
     const missingStudents = students
       .filter(({ email }) => !existingEmails.has(email))
       .map((student) => ({

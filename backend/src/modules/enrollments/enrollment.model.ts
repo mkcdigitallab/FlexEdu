@@ -20,6 +20,10 @@ export interface SafeEnrollmentJSON {
   completed_at: Date | null
   created_at: Date
   updated_at: Date
+  progress_percent?: number
+  completed_lessons?: number
+  total_lessons?: number
+  last_lesson_id?: string | null
   user?: {
     id: string
     name: string

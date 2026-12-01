@@ -27,6 +27,7 @@ function fixtures(status: 'published' | 'draft' = 'published') {
   const lesson = Lesson.build({
     id: randomUUID(),
     courseId: course.id,
+    moduleId: randomUUID(),
     title: 'Introduction',
     description: null,
     content: 'Contenu',
@@ -34,6 +35,7 @@ function fixtures(status: 'published' | 'draft' = 'published') {
     durationMinutes: 15,
     position: 1,
     isPublished: true,
+    isPreview: true,
   })
   const courses: ICourseRepository = {
     list: vi.fn(), listByTeacher: vi.fn(), create: vi.fn(),
@@ -55,6 +57,7 @@ function fixtures(status: 'published' | 'draft' = 'published') {
     durationMinutes: 20,
     position: 2,
     isPublished: true,
+    isPreview: false,
   })
   const lessonRows = [lesson, secondLesson]
   const lessons: ILessonRepository = {
@@ -101,6 +104,15 @@ describe('LessonService access and listing', () => {
     expect(f.lessons.listByCourse).toHaveBeenCalledWith(f.course.id, true)
   })
 
+  it('requires passing published quizzes before completing a lesson', async () => {
+    const f = fixtures()
+    const quizCompletion = { hasPassedRequiredQuiz: vi.fn(async () => false) }
+    const service = new LessonService(f.lessons, f.courses, f.enrollments, f.progress, undefined, quizCompletion)
+    await expect(service.complete(f.course.id, f.lesson.id, { userId: randomUUID(), role: 'learner' })).rejects.toMatchObject({ status: 403 })
+    expect(quizCompletion.hasPassedRequiredQuiz).toHaveBeenCalled()
+    expect(f.progress.markCompleted).not.toHaveBeenCalled()
+  })
+
   it('blocks direct access to a later lesson until earlier lessons are complete', async () => {
     const f = fixtures()
     await expect(f.service.get(
@@ -125,6 +137,27 @@ describe('LessonService access and listing', () => {
     expect(result[1]).toMatchObject({ is_completed: false, is_locked: false })
   })
 
+  it('issues a certificate when final completion is confirmed', async () => {
+    const f = fixtures()
+    const requester = { userId: randomUUID(), role: 'learner' as const }
+    const enrollment = Enrollment.build({ id: randomUUID(), userId: requester.userId, courseId: f.course.id, status: 'active' })
+    vi.mocked(f.enrollments.findByUserAndCourse).mockResolvedValue(enrollment)
+    const complete = vi.fn(async () => true)
+    const issuer = { ensureIssued: vi.fn(async () => undefined) }
+    const progress = { ...f.progress, completeLessonAndUpdateEnrollment: complete }
+    const service = new LessonService(f.lessons, f.courses, f.enrollments, progress, issuer)
+    await service.complete(f.course.id, f.lesson.id, requester)
+    expect(issuer.ensureIssued).toHaveBeenCalledWith(enrollment!.id, requester.userId, f.course.id)
+  })
+
+  it('requires a published lesson quiz to be passed before completion (403)', async () => {
+    const f = fixtures()
+    const quizCompletion = { hasPassedRequiredQuiz: vi.fn(async () => false) }
+    const service = new LessonService(f.lessons, f.courses, f.enrollments, f.progress, undefined, quizCompletion)
+    await expect(service.complete(f.course.id, f.lesson.id, { userId: randomUUID(), role: 'learner' })).rejects.toMatchObject({ status: 403 })
+    expect(f.progress.markCompleted).not.toHaveBeenCalled()
+  })
+
   it('rejects completing a lesson out of sequence', async () => {
     const f = fixtures()
     await expect(f.service.complete(
@@ -135,11 +168,19 @@ describe('LessonService access and listing', () => {
     expect(f.progress.markCompleted).not.toHaveBeenCalled()
   })
 
-  it('does not expose lessons to a learner who is not enrolled', async () => {
+  it('exposes only preview content to a learner who is not enrolled', async () => {
     const f = fixtures()
     vi.mocked(f.enrollments.findByUserAndCourse).mockResolvedValue(null)
-    await expect(f.service.list(f.course.id, { userId: randomUUID(), role: 'learner' }))
-      .rejects.toMatchObject({ status: 403 })
+    const result = await f.service.list(f.course.id, { userId: randomUUID(), role: 'learner' })
+    expect(result[0]).toMatchObject({ is_locked: false, is_preview: true, content: 'Contenu' })
+    expect(result[1]).toMatchObject({ is_locked: true, is_preview: false, content: '' })
+  })
+
+  it('allows anonymous access to a published preview lesson only', async () => {
+    const f = fixtures()
+    const preview = await f.service.get(f.course.id, f.lesson.id)
+    expect(preview.content).toBe('Contenu')
+    await expect(f.service.get(f.course.id, f.secondLesson.id)).rejects.toMatchObject({ status: 403 })
   })
 
   it('allows the owning teacher to see unpublished lessons', async () => {
@@ -149,10 +190,27 @@ describe('LessonService access and listing', () => {
     expect(f.lessons.listByCourse).toHaveBeenCalledWith(f.course.id, false)
   })
 
+  it('sanitizes dangerous HTML and javascript URLs before persistence', async () => {
+    const f = fixtures()
+    await f.service.create(f.course.id, {
+      title: 'Leçon sûre',
+      lesson_type: 'text',
+      content_format: 'markdown',
+      module_title: 'Module 1',
+      content: '<script>alert(1)</script><img src="x" onerror="alert(1)"><a href="javascript:alert(1)">lien</a>',
+      is_published: false,
+      is_preview: false,
+    }, { userId: f.course.teacherId, role: 'teacher' })
+    const saved = vi.mocked(f.lessons.create).mock.calls[0]?.[0]
+    expect(saved?.content).not.toContain('<script>')
+    expect(saved?.content).not.toContain('onerror')
+    expect(saved?.content).not.toContain('javascript:')
+  })
+
   it('blocks another teacher from managing lessons', async () => {
     const f = fixtures()
     await expect(f.service.create(f.course.id, {
-      title: 'Nouvelle leçon', module_title: 'Module 1', content: 'Contenu', is_published: false,
+      title: 'Nouvelle leçon', lesson_type: 'text', content_format: 'markdown', module_title: 'Module 1', content: 'Contenu', is_published: false, is_preview: false,
     }, { userId: randomUUID(), role: 'teacher' })).rejects.toMatchObject({ status: 403 })
   })
 })

@@ -61,8 +61,8 @@ export const AuthController = {
   },
 
   async updateProfile(request: Request, response: Response) {
-    const { name } = request.validated?.body as { name: string }
-    return sendSuccess(response, await service.updateProfile(request.auth!.userId, name))
+    const input = request.validated?.body as { name?: string; bio?: string | null; avatar_key?: string | null }
+    return sendSuccess(response, await service.updateProfile(request.auth!.userId, input))
   },
 
   async changePassword(request: Request, response: Response) {

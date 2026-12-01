@@ -5,6 +5,7 @@ const { randomUUID } = require('crypto');
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
+    if (process.env.NODE_ENV === 'production') throw new Error('Les seeders de démonstration sont interdits en production.')
     const [users] = await queryInterface.sequelize.query(
       'SELECT id FROM users LIMIT 1;'
     );
@@ -16,6 +17,8 @@ module.exports = {
     }
 
     const teacherId = users[0].id;
+    const [categories] = await queryInterface.sequelize.query('SELECT id, slug FROM categories;');
+    const categoryIds = new Map(categories.map(({ id, slug }) => [slug, id]));
     const now = new Date();
 
     const demoCourses = [
@@ -23,6 +26,7 @@ module.exports = {
         id: randomUUID(),
         teacher_id: teacherId,
         title: 'Introduction à TypeScript et Node.js',
+        slug: 'introduction-typescript-nodejs-demo',
         description:
           'Apprenez les bases du typage statique et construisez votre première API REST.',
         category: 'Dev',
@@ -36,6 +40,7 @@ module.exports = {
         id: randomUUID(),
         teacher_id: teacherId,
         title: 'Architecture Express et Sequelize avancé',
+        slug: 'architecture-express-sequelize-demo',
         description:
           'Maîtrisez les migrations, les transactions, les index et l’injection de dépendances.',
         category: 'Dev',
@@ -49,6 +54,7 @@ module.exports = {
         id: randomUUID(),
         teacher_id: teacherId,
         title: 'Sécurité des API et authentification JWT',
+        slug: 'securite-api-authentification-jwt-demo',
         description:
           'Protégez vos routes avec des jetons d’accès, des refresh tokens et une gestion fine des rôles.',
         category: 'other',
@@ -62,6 +68,7 @@ module.exports = {
         id: randomUUID(),
         teacher_id: teacherId,
         title: 'Cours en préparation (Brouillon)',
+        slug: 'cours-en-preparation-brouillon-demo',
         description:
           'Ce cours ne doit pas apparaître dans la liste publique tant qu’il est en brouillon.',
         category: 'Data',
@@ -72,6 +79,10 @@ module.exports = {
         updated_at: now,
       },
     ]
+    for (const course of demoCourses) {
+      const slug = course.category === 'Dev' ? 'dev' : course.category === 'Data' ? 'data' : 'other';
+      course.category_id = categoryIds.get(slug);
+    }
     const titles = demoCourses.map(({ title }) => title)
     const [existingCourses] = await queryInterface.sequelize.query(
       'SELECT title FROM courses WHERE title IN (:titles)',
