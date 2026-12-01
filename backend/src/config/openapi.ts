@@ -196,7 +196,11 @@ export const openApiDocument = {
           },
         ],
       },
-            Course: {
+            CourseModule: {
+        type: 'object', required: ['id', 'course_id', 'title', 'position', 'is_published'],
+        properties: { id: { type: 'string', format: 'uuid' }, course_id: { type: 'string', format: 'uuid' }, title: { type: 'string', maxLength: 120 }, description: { type: ['string', 'null'] }, position: { type: 'integer', minimum: 1 }, is_published: { type: 'boolean' }, created_at: { type: 'string', format: 'date-time' }, updated_at: { type: 'string', format: 'date-time' } },
+      },
+      Course: {
         type: 'object',
         properties: {
           id: { type: 'string', format: 'uuid' },
@@ -952,6 +956,16 @@ export const openApiDocument = {
         },
       },
     },
+    '/courses/{courseId}/modules': {
+      get: { security: [{ bearerAuth: [] }, {}], tags: ['Courses'], operationId: 'listCourseModules', summary: 'Liste les modules du programme', parameters: [{ name: 'courseId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '200': { description: 'Modules', ...json({ type: 'object', properties: { success: { type: 'boolean' }, data: { type: 'array', items: { $ref: '#/components/schemas/CourseModule' } } } }) }, '403': error('Inscription requise'), '404': error('Cours introuvable') } },
+      post: { ...secured, tags: ['Courses'], operationId: 'createCourseModule', summary: 'Crée un module', parameters: [{ name: 'courseId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], requestBody: { required: true, ...json({ type: 'object', required: ['title'], properties: { title: { type: 'string', minLength: 2, maxLength: 120 }, description: { type: ['string', 'null'] }, position: { type: 'integer', minimum: 1 }, is_published: { type: 'boolean', default: false } } }) }, responses: { '201': { description: 'Module créé' }, '401': error('Non authentifié'), '403': error('Réservé au propriétaire ou admin') } },
+    },
+    '/courses/{courseId}/modules/order': { put: { ...secured, tags: ['Courses'], operationId: 'reorderCourseModules', summary: 'Réordonne atomiquement les modules', parameters: [{ name: 'courseId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], requestBody: { required: true, ...json({ type: 'object', required: ['module_ids'], properties: { module_ids: { type: 'array', minItems: 1, items: { type: 'string', format: 'uuid' } } } }) }, responses: { '200': { description: 'Ordre mis à jour' }, '400': error('La liste doit contenir exactement les modules du cours'), '403': error('Action interdite') } } },
+    '/courses/{courseId}/modules/{moduleId}': {
+      patch: { ...secured, tags: ['Courses'], operationId: 'updateCourseModule', summary: 'Modifie un module', parameters: [{ name: 'courseId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }, { name: 'moduleId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], requestBody: { required: true, ...json({ type: 'object', properties: { title: { type: 'string', minLength: 2, maxLength: 120 }, description: { type: ['string', 'null'] }, position: { type: 'integer' }, is_published: { type: 'boolean' } } }) }, responses: { '200': { description: 'Module modifié' }, '403': error('Action interdite'), '404': error('Module introuvable') } },
+      delete: { ...secured, tags: ['Courses'], operationId: 'deleteCourseModule', summary: 'Supprime un module vide', parameters: [{ name: 'courseId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }, { name: 'moduleId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '204': { description: 'Module supprimé' }, '403': error('Action interdite'), '404': error('Module introuvable'), '409': error('Le module contient des leçons') } },
+    },
+    '/courses/{courseId}/curriculum': { get: { security: [{ bearerAuth: [] }, {}], tags: ['Courses'], operationId: 'getCourseCurriculum', summary: 'Retourne le programme hiérarchique avec durées et leçons', parameters: [{ name: 'courseId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '200': { description: 'Programme complet', ...json({ type: 'object', properties: { success: { type: 'boolean' }, data: { type: 'object', properties: { modules: { type: 'array', items: { $ref: '#/components/schemas/CourseModule' } }, total_duration_minutes: { type: 'integer' }, total_lessons: { type: 'integer' } } } } }) }, '403': error('Inscription requise'), '404': error('Cours introuvable') } } },
     '/courses/{courseId}/lessons': {
       get: {
         security: [{ bearerAuth: [] }, {}],
