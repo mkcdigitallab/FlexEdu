@@ -1153,6 +1153,7 @@ export const openApiDocument = {
       },
     },
     '/test/courses': {
+      servers: [{ url: 'http://localhost:3000' }],
       get: {
         ...secured,
         deprecated: true,
@@ -1169,6 +1170,7 @@ export const openApiDocument = {
       },
     },
     '/test/courses/{courseId}/enrolers': {
+      servers: [{ url: 'http://localhost:3000' }],
       post: {
         ...secured,
         tags: ['Courses'],
