@@ -64,8 +64,8 @@ module.exports = {
     await queryInterface.addIndex('quiz_attempts', ['enrollment_id', 'quiz_id'], { name: 'quiz_attempts_enrollment_idx' })
   },
   async down(queryInterface) {
-    await queryInterface.removeIndex('quiz_attempts', 'quiz_attempts_enrollment_idx')
-    await queryInterface.removeIndex('quizzes', 'quizzes_course_published_idx')
+    // MySQL peut réutiliser les index composites comme index de clé étrangère.
+    // Le DROP TABLE supprime proprement les index et contraintes avec les tables.
     await queryInterface.dropTable('quiz_attempt_answers')
     await queryInterface.dropTable('quiz_attempts')
     await queryInterface.dropTable('quiz_options')
