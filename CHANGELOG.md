@@ -6,6 +6,8 @@
 - Stable bulk enrollment endpoint: `POST /api/courses/:courseId/enrollments/bulk`.
 - Soft cancellation of an active enrollment and reactivation when the learner enrolls again.
 - Admin access to the course listing at `GET /api/courses/mine`, with optional `teacher_id` filter.
+- Logical course archiving at `DELETE /api/courses/:id`, with active-enrollment protection for teachers.
+- Course publication is blocked until at least one lesson is published.
 - Automatic enrollment completion in the same transaction as the final published lesson completion.
 - Optional payment-provider contract and a local mock adapter. No real payment provider is connected; payments remain disabled by default.
 - Backend Docker image, Docker Compose stack and GitHub Actions validation workflow.
