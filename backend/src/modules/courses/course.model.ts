@@ -93,7 +93,7 @@ export class Course extends Model<
           onUpdate: 'RESTRICT',
         },
         title: {
-          type: DataTypes.STRING(64),
+          type: DataTypes.STRING(160),
           allowNull: false,
         },
         description: {
