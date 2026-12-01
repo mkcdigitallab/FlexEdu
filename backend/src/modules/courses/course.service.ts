@@ -170,7 +170,7 @@ async update(
   if (input.level !== undefined) updates.level = input.level
   if (input.category !== undefined) updates.category = input.category
   if (input.status !== undefined) {
-    if (input.status === 'published' && !(await this.courseRepository.hasPublishedLessons?.(id))) {
+    if (input.status === 'published' && this.courseRepository.hasPublishedLessons && !(await this.courseRepository.hasPublishedLessons(id))) {
       throw new ConflictError('Publiez au moins une leçon avant de publier ce cours.')
     }
     updates.status = input.status
