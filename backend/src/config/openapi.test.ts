@@ -10,6 +10,6 @@ describe('OpenAPI route coverage for completed backend modules', () => {
     for (const path of ['/courses/{courseId}/lessons', '/courses/{courseId}/lessons/order', '/courses/{courseId}/lessons/{lessonId}/duplicate', '/courses/{courseId}/lessons/{lessonId}/progress', '/enrollments/{courseId}/progress']) expect(paths).toContain(path)
   })
   it('documents student listing and private S3 resources', () => {
-    for (const path of ['/courses/{courseId}/students', '/uploads/presign', '/courses/{courseId}/lessons/{lessonId}/resources', '/lesson-resources/{resourceId}/download']) expect(paths).toContain(path)
+    for (const path of ['/courses/{courseId}/students', '/courses/{courseId}/reviews', '/reviews/{reviewId}', '/reviews/{reviewId}/moderation', '/uploads/presign', '/courses/{courseId}/lessons/{lessonId}/resources', '/lesson-resources/{resourceId}/download']) expect(paths).toContain(path)
   })
 })
