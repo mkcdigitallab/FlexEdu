@@ -1,4 +1,4 @@
-import { ForbiddenError, NotFoundError } from '../../shared/errors.js'
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../shared/errors.js'
 import type { RequesterContext } from '../courses/course.service.js'
 import type { ICourseRepository } from '../courses/course.repository.js'
 import type { IEnrollmentRepository } from '../enrollments/enrollment.repository.js'
@@ -227,6 +227,22 @@ export class LessonService {
     const lesson = await this.lessons.findById(courseId, lessonId)
     if (!lesson) throw new NotFoundError('Leçon introuvable.')
     await this.lessons.delete(lesson)
+  }
+
+  async reorder(courseId: string, lessonIds: string[], requester: RequesterContext) {
+    await this.assertCanManage(courseId, requester)
+    const existing = await this.lessons.listByCourse(courseId, false)
+    if (existing.length !== lessonIds.length || new Set(lessonIds).size !== lessonIds.length || lessonIds.some((id) => !existing.some((lesson) => lesson.id === id))) throw new ValidationError('La liste doit contenir exactement toutes les leçons du cours.')
+    if (!this.lessons.reorder) throw new ConflictError('Le réordonnancement des leçons n’est pas disponible.')
+    return (await this.lessons.reorder(courseId, lessonIds)).map((lesson) => lesson.toSafeJSON())
+  }
+
+  async duplicate(courseId: string, lessonId: string, requester: RequesterContext) {
+    await this.assertCanManage(courseId, requester)
+    const lesson = await this.lessons.findById(courseId, lessonId)
+    if (!lesson) throw new NotFoundError('Leçon introuvable.')
+    if (!this.lessons.duplicate) throw new ConflictError('La duplication des leçons n’est pas disponible.')
+    return (await this.lessons.duplicate(lesson)).toSafeJSON()
   }
 
   private async assertCanManage(courseId: string, requester: RequesterContext) {
