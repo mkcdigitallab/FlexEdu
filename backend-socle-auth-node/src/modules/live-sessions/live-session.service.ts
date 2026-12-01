@@ -29,6 +29,7 @@ import { LiveSession } from './live-session.model.js'
 
 type RoomServiceClientLike = {
   deleteRoom(roomName: string): Promise<unknown>
+  removeParticipant(roomName: string, identity: string): Promise<unknown>
 }
 
 export class LiveSessionService {
@@ -182,6 +183,8 @@ export class LiveSessionService {
     const { apiKey, apiSecret, serverUrl } = this.requireLiveKitConfig()
     const token = new AccessToken(apiKey, apiSecret, {
       identity: requester.userId,
+      name: requester.name?.trim() || 'Participant',
+      metadata: JSON.stringify({ role: requester.role }),
       ttl: '2h',
     })
     token.addGrant({
@@ -273,6 +276,27 @@ export class LiveSessionService {
     }
     joinRequest.status = status
     return joinRequest.toSafeJSON()
+  }
+
+  async removeParticipant(
+    id: string,
+    identity: string,
+    requester: RequesterContext,
+  ) {
+    const session = await this.getManagedSession(id, requester)
+    if (session.status !== 'live') {
+      throw new ConflictError('La session n’est plus en cours.')
+    }
+    if (identity === requester.userId || identity === session.teacherId) {
+      throw new ForbiddenError('Vous ne pouvez pas retirer le formateur de la session.')
+    }
+
+    const { apiKey, apiSecret, apiUrl } = this.requireLiveKitConfig()
+    await this.createRoomServiceClient(apiUrl, apiKey, apiSecret).removeParticipant(
+      session.roomName,
+      identity,
+    )
+    return { removed: true }
   }
 
   async createPublicLink(id: string, requester: RequesterContext) {
