@@ -3,6 +3,7 @@ import { User } from '../users/user.model.js'
 import { Enrollment } from '../enrollments/enrollment.model.js'
 import { Lesson } from '../lessons/lesson.model.js'
 import { Course, CourseCategory, CourseLevel, CourseStatus } from './course.model.js'
+import { Category } from '../categories/category.model.js'
 
 export interface ListCoursesParams {
   page: number
@@ -63,8 +64,16 @@ export class CourseRepository implements ICourseRepository {
   }
 
   async update(course: Course, data: UpdateCourseRecord): Promise<Course> {
-  return course.update(data)
-}
+    const updates = { ...data }
+    if (data.category !== undefined) {
+      const slug = data.category === 'Dev' ? 'dev' : data.category === 'Data' ? 'data' : data.category.toLowerCase()
+      const category = await Category.findOne({ where: { slug, isActive: true } })
+      if (!category) throw new Error('La catégorie demandée est introuvable ou inactive.')
+      updates.categoryId = category.id
+      updates.category = slug === 'dev' ? 'Dev' : slug === 'data' ? 'Data' : 'other'
+    }
+    return course.update(updates)
+  }
 
   async list(params: ListCoursesParams): Promise<ListCoursesResult> {
     const { page, perPage, search, level, category } = params
@@ -72,10 +81,12 @@ export class CourseRepository implements ICourseRepository {
     const limit = perPage
     const offset = (page - 1) * perPage
     const searchPattern = search?.trim() ? `%${search.trim()}%` : undefined
+    const categorySlug = category ? (category === 'Dev' ? 'dev' : category === 'Data' ? 'data' : category) : undefined
+    const categoryRecord = categorySlug ? await Category.findOne({ where: { slug: categorySlug } }) : null
     const where: WhereOptions<Course> = {
       status: 'published',
       ...(level ? { level } : {}),
-      ...(category ? { category } : {}),
+      ...(categoryRecord ? { categoryId: categoryRecord.id } : {}),
       ...(searchPattern
         ? {
             [Op.or]: [
@@ -96,6 +107,7 @@ export class CourseRepository implements ICourseRepository {
           as: 'teacher',
           attributes: ['id', 'name'],
         },
+        { model: Category, as: 'categoryRef', attributes: ['id', 'name', 'slug'] },
       ],
       order: [
         ['publishedAt', 'DESC'],
@@ -139,12 +151,16 @@ if (status) {
     return { rows, count }
   }
     async create(data: CreateCourseRecord): Promise<Course> {
+    const slug = data.category === 'Dev' ? 'dev' : data.category === 'Data' ? 'data' : data.category.toLowerCase()
+    const category = await Category.findOne({ where: { slug, isActive: true } })
+    if (!category) throw new Error('La catégorie demandée est introuvable ou inactive.')
     return Course.create({
+      categoryId: category.id,
       teacherId: data.teacherId,
       title: data.title,
       description: data.description ?? null,
       level: data.level,
-      category: data.category,
+      category: slug === 'dev' ? 'Dev' : slug === 'data' ? 'Data' : 'other',
       status: data.status,
     })
   }
