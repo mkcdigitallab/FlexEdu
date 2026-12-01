@@ -112,6 +112,20 @@ export class CourseController {
     next(error)
   }
 }
+archive = async (
+  request: Request,
+  response: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { id } = request.validated?.params as CourseIdParams
+    const requester = { userId: request.auth!.userId, role: request.auth!.role }
+    const course = await this.courseService.archive(id, requester)
+    sendSuccess(response, course, 200)
+  } catch (error) {
+    next(error)
+  }
+}
 update = async (
   request: Request,
   response: Response,
