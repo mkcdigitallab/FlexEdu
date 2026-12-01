@@ -32,6 +32,10 @@
     {
       "key": "fileKey",
       "value": ""
+    },
+    {
+      "key": "reviewId",
+      "value": ""
     }
   ],
   "item": [
@@ -111,6 +115,34 @@
               }
             ],
             "url": "{{baseUrl}}/api/courses/{{courseId}}/lessons"
+          }
+        },
+        {
+          "name": "Avis approuvés du cours",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/courses/{{courseId}}/reviews?page=1&per_page=20"
+          }
+        },
+        {
+          "name": "Déposer un avis (apprenant inscrit)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 5,\n  \"comment\": \"Formation claire et utile.\"\n}"
+            },
+            "url": "{{baseUrl}}/api/courses/{{courseId}}/reviews"
           }
         }
       ]
@@ -298,6 +330,27 @@
               "raw": "{\n  \"module_ids\": []\n}"
             },
             "url": "{{baseUrl}}/api/courses/{{courseId}}/modules/order"
+          }
+        },
+        {
+          "name": "Modérer un avis (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_approved\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/reviews/{{reviewId}}/moderation"
           }
         }
       ]
