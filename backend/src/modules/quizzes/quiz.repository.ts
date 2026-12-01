@@ -1,3 +1,4 @@
+import { Op } from 'sequelize'
 import { sequelize } from '../../database/sequelize.js'
 import { CourseModule } from '../course-modules/course-module.model.js'
 import { Lesson } from '../lessons/lesson.model.js'
@@ -46,7 +47,7 @@ export class QuizRepository implements IQuizRepository {
   async hasPassedQuizForLesson(lessonId: string, enrollmentId: string): Promise<boolean> {
     const quizzes = await Quiz.findAll({ where: { lessonId, isPublished: true }, attributes: ['id'] })
     if (quizzes.length === 0) return true
-    const passed = await QuizAttempt.findAll({ where: { enrollmentId, quizId: { [import('sequelize').Op.in]: quizzes.map((quiz) => quiz.id) }, passed: true }, attributes: ['quizId'], group: ['quizId'], raw: true }) as unknown as Array<{ quizId: string }>
+    const passed = await QuizAttempt.findAll({ where: { enrollmentId, quizId: { [Op.in]: quizzes.map((quiz) => quiz.id) }, passed: true }, attributes: ['quizId'], group: ['quizId'], raw: true }) as unknown as Array<{ quizId: string }>
     return new Set(passed.map((row) => row.quizId)).size === quizzes.length
   }
   countAttempts(quizId: string, enrollmentId: string) { return QuizAttempt.count({ where: { quizId, enrollmentId } }) }
