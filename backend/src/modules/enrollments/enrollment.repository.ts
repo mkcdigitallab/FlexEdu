@@ -12,6 +12,8 @@ export interface CreateEnrollmentRecord {
   status?: EnrollmentStatus
 }
 
+export interface ListCourseStudentsParams { courseId: string; page: number; perPage: number; search?: string; status?: EnrollmentStatus }
+
 export interface ListUserEnrollmentsParams {
   userId: string
   page: number
@@ -43,6 +45,7 @@ export interface IEnrollmentRepository {
   cancel?(enrollment: Enrollment): Promise<Enrollment>
   createManyForCourse(courseId: string, studentIds: string[]): Promise<BulkEnrollmentResult>
   listByUser(params: ListUserEnrollmentsParams): Promise<ListEnrollmentsResult>
+  listStudents?(params: ListCourseStudentsParams): Promise<ListEnrollmentsResult>
   getProgressForEnrollments?(enrollments: Enrollment[]): Promise<Map<string, EnrollmentProgressSummary>>
 }
 
@@ -122,6 +125,13 @@ export class EnrollmentRepository implements IEnrollmentRepository {
 
       return { status: 'created', count: studentIds.length }
     })
+  }
+
+  async listStudents(params: ListCourseStudentsParams): Promise<ListEnrollmentsResult> {
+    const { courseId, page, perPage, search, status } = params
+    const where: Record<string, unknown> = { courseId, ...(status ? { status } : {}) }
+    const userWhere = search ? { name: { [Op.like]: `%${search.trim()}%` }, role: 'learner' } : { role: 'learner' }
+    return Enrollment.findAndCountAll({ where, include: [{ model: User, as: 'user', attributes: ['id', 'name'], where: userWhere, required: true }], order: [['createdAt', 'DESC']], limit: perPage, offset: (page - 1) * perPage, distinct: true })
   }
 
   async getProgressForEnrollments(enrollments: Enrollment[]): Promise<Map<string, EnrollmentProgressSummary>> {
