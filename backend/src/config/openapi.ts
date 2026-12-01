@@ -18,10 +18,10 @@ const secured = { security: [{ bearerAuth: [] }] }
 export const openApiDocument = {
   openapi: '3.1.0',
   info: {
-    title: 'Cours-Alygne — Auth API',
+    title: 'FlexEdu API',
     version: '1.0.0',
     description:
-      'Socle pédagogique complet : comptes, JWT, sessions, vérification email, récupération du mot de passe et RBAC.',
+      'API de la plateforme e-learning FlexEdu : comptes, formations, leçons, inscriptions et classes en direct.',
   },
   servers: [{ url: 'http://localhost:3000/api', description: 'Développement local' }],
     tags: [
@@ -932,6 +932,25 @@ export const openApiDocument = {
         },
       },
     },
+    '/courses/{courseId}/enrollments/bulk': {
+      post: {
+        ...secured,
+        tags: ['Courses'],
+        operationId: 'bulkEnrollCourseStudents',
+        summary: 'Ajoute plusieurs apprenants au cours',
+        description: 'Réservé au formateur propriétaire du cours ou à un administrateur.',
+        parameters: [{ name: 'courseId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        requestBody: body('BulkEnrollStudentsInput'),
+        responses: {
+          '201': { description: 'Apprenants ajoutés' },
+          '400': error('Liste ou identifiants invalides'),
+          '401': error('Non authentifié'),
+          '403': error('Rôle insuffisant ou email non vérifié'),
+          '404': error('Cours introuvable'),
+          '409': error('Au moins un apprenant est déjà inscrit'),
+        },
+      },
+    },
     '/enrollments/me': {
       get: {
         ...secured,
@@ -1011,7 +1030,9 @@ export const openApiDocument = {
         ...secured,
         tags: ['Courses'],
         operationId: 'bulkEnrollCourseStudents',
-        summary: 'Ajoute plusieurs étudiants à un cours',
+        summary: 'Ajoute plusieurs étudiants à un cours (route de test historique)',
+        deprecated: true,
+        description: 'Route historique réservée aux environnements hors production. Utiliser POST /courses/{courseId}/enrollments/bulk.',
         description:
           'Accessible à un administrateur pour tout cours ou au professeur propriétaire du cours.',
         parameters: [
