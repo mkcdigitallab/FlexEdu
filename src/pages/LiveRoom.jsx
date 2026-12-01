@@ -386,6 +386,11 @@ export function LiveRoom() {
     }
   }
 
+  async function leaveSession() {
+    if (room) await room.disconnect()
+    navigate('/live')
+  }
+
   const participants = room
     ? [room.localParticipant, ...room.remoteParticipants.values()]
     : []
@@ -535,9 +540,9 @@ export function LiveRoom() {
                   )}
                 </div>
                 {canManage && (
-                  <button className="live-hangup-button" type="button" disabled={!room || busy} onClick={endSession} aria-label="Terminer le live">
+                  <button className="live-hangup-button" type="button" disabled={!room || (canManage && busy)} onClick={canManage ? endSession : leaveSession} aria-label={canManage ? 'Terminer le live' : 'Quitter le live'}>
                     <LiveIcon name="phone" size={19} />
-                    <span>Terminer</span>
+                    <span>{canManage ? 'Terminer' : 'Quitter'}</span>
                   </button>
                 )}
               </div>
