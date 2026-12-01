@@ -31,6 +31,7 @@ export interface IUserRepository {
   findByEmail(email: string): Promise<User | null>
   create(data: CreateUserRecord): Promise<User>
   updateName(id: string, name: string): Promise<User | null>
+  updateProfile?(id: string, data: { name?: string; bio?: string | null; avatarKey?: string | null }): Promise<User | null>
   changeEmail(id: string, email: string): Promise<User | null>
   markEmailVerified(id: string, at: Date): Promise<User | null>
   recordLoginFailure(id: string, attempts: number, lockedUntil: Date | null): Promise<void>
@@ -56,6 +57,11 @@ export class UserRepository implements IUserRepository {
 
   create(data: CreateUserRecord): Promise<User> {
     return User.create({ ...data, email: data.email.trim().toLowerCase() })
+  }
+
+  async updateProfile(id: string, data: { name?: string; bio?: string | null; avatarKey?: string | null }): Promise<User | null> {
+    const user = await this.findById(id)
+    return user ? user.update(data) : null
   }
 
   async updateName(id: string, name: string): Promise<User | null> {
