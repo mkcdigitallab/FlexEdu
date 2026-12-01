@@ -100,8 +100,8 @@ export class CourseRepository implements ICourseRepository {
 
     const { rows, count } = await Course.findAndCountAll({
       attributes: { include: [
-        [literal('(SELECT COALESCE(AVG(rating), 0) FROM course_reviews WHERE course_reviews.course_id = courses.id AND course_reviews.is_approved = 1)'), 'ratingAverage'],
-        [literal('(SELECT COUNT(*) FROM course_reviews WHERE course_reviews.course_id = courses.id AND course_reviews.is_approved = 1)'), 'ratingCount'],
+        [literal('(SELECT COALESCE(AVG(rating), 0) FROM course_reviews WHERE course_reviews.course_id = Course.id AND course_reviews.is_approved = 1)'), 'ratingAverage'],
+        [literal('(SELECT COUNT(*) FROM course_reviews WHERE course_reviews.course_id = Course.id AND course_reviews.is_approved = 1)'), 'ratingCount'],
       ] },
       where,
       limit,
@@ -137,8 +137,8 @@ if (status) {
 
     const { rows, count } = await Course.findAndCountAll({
       attributes: { include: [
-        [literal('(SELECT COALESCE(AVG(rating), 0) FROM course_reviews WHERE course_reviews.course_id = courses.id AND course_reviews.is_approved = 1)'), 'ratingAverage'],
-        [literal('(SELECT COUNT(*) FROM course_reviews WHERE course_reviews.course_id = courses.id AND course_reviews.is_approved = 1)'), 'ratingCount'],
+        [literal('(SELECT COALESCE(AVG(rating), 0) FROM course_reviews WHERE course_reviews.course_id = Course.id AND course_reviews.is_approved = 1)'), 'ratingAverage'],
+        [literal('(SELECT COUNT(*) FROM course_reviews WHERE course_reviews.course_id = Course.id AND course_reviews.is_approved = 1)'), 'ratingCount'],
       ] },
       where,
       limit,
@@ -176,8 +176,8 @@ if (status) {
   async findById(id: string): Promise<Course | null> {
   return Course.findByPk(id, {
     attributes: { include: [
-        [literal('(SELECT COALESCE(AVG(rating), 0) FROM course_reviews WHERE course_reviews.course_id = courses.id AND course_reviews.is_approved = 1)'), 'ratingAverage'],
-        [literal('(SELECT COUNT(*) FROM course_reviews WHERE course_reviews.course_id = courses.id AND course_reviews.is_approved = 1)'), 'ratingCount'],
+        [literal('(SELECT COALESCE(AVG(rating), 0) FROM course_reviews WHERE course_reviews.course_id = Course.id AND course_reviews.is_approved = 1)'), 'ratingAverage'],
+        [literal('(SELECT COUNT(*) FROM course_reviews WHERE course_reviews.course_id = Course.id AND course_reviews.is_approved = 1)'), 'ratingCount'],
       ] },
     include: [
       { model: User, as: 'teacher', attributes: ['id', 'name'] },
