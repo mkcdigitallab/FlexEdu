@@ -943,6 +943,7 @@ export const openApiDocument = {
         },
       },
     },
+    '/courses/{id}/cover': { get: { security: [{ bearerAuth: [] }, {}], tags: ['Courses'], operationId: 'getCourseCover', summary: 'URL signée de couverture du cours', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '200': { description: 'URL d’image valable cinq minutes' }, '404': error('Couverture introuvable') } } },
     '/courses/{id}': {
       get: {
         tags: ['Courses'],
