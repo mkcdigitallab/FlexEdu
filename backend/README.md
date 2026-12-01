@@ -53,6 +53,7 @@ Un apprenant inscrit peut déposer un avis unique par cours (note de 1 à 5 et c
 - `GET /api/courses/:courseId/reviews` : liste publique paginée des avis approuvés.
 - `POST /api/courses/:courseId/reviews` : dépôt d'avis pour un apprenant inscrit.
 - `PATCH /api/reviews/:reviewId`, `DELETE /api/reviews/:reviewId` : auteur ou admin.
+- `GET /api/reviews/admin?status=pending` : file de modération paginée (admin).
 - `PATCH /api/reviews/:reviewId/moderation` : admin uniquement.
 
 ## Suivi des étudiants par cours
