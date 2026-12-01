@@ -8,11 +8,17 @@ import { LiveSession } from '../live-sessions/live-session.model.js'
 
 type SqlRow = Record<string, unknown>
 
-async function selectRows<T extends SqlRow>(sql: string, replacements: Record<string, unknown> = {}): Promise<T[]> {
-  return sequelize.query<T>(sql, { replacements, type: QueryTypes.SELECT })
-}
+type DashboardQuery = (sql: string, replacements: Record<string, unknown>) => Promise<SqlRow[]>
 
 export class DashboardService {
+  constructor(
+    private readonly runQuery: DashboardQuery = (sql, replacements) =>
+      sequelize.query(sql, { replacements, type: QueryTypes.SELECT }) as Promise<SqlRow[]>,
+  ) {}
+
+  private selectRows<T extends SqlRow>(sql: string, replacements: Record<string, unknown> = {}): Promise<T[]> {
+    return this.runQuery(sql, replacements) as Promise<T[]>
+  }
   async teacher(userId: string) {
     const [
       totalCourses,
@@ -31,7 +37,7 @@ export class DashboardService {
       Enrollment.count({ where: { status: 'active' }, include: [{ model: Course, as: 'course', where: { teacherId: userId }, attributes: [] }], distinct: true }),
       Enrollment.count({ where: { status: 'completed' }, include: [{ model: Course, as: 'course', where: { teacherId: userId }, attributes: [] }], distinct: true }),
       CourseReview.findAll({ attributes: ['rating'], where: { isApproved: true }, include: [{ model: Course, as: 'course', where: { teacherId: userId }, attributes: [] }] }),
-      selectRows<SqlRow>(
+      this.selectRows<SqlRow>(
         `SELECT c.id AS course_id, c.title,
           (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS students,
           (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id AND e.status = 'completed') AS completed_enrollments,
