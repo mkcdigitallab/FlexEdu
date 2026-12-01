@@ -1,13 +1,15 @@
 import {  z } from 'zod'
 
-export const courseCategorySchema = z.enum(['Dev', 'Data', 'other'])
+export const courseCategorySchema = z.string().trim().min(1).max(80)
 
 const courseCategoryFilterSchema = z.preprocess((value) => {
-  if (value === '1' || value === 1) return 'Dev'
-  if (value === '2' || value === 2) return 'Data'
+  if (value === '1' || value === 1) return 'dev'
+  if (value === '2' || value === 2) return 'data'
   if (value === '3' || value === 3) return 'other'
+  if (value === 'Dev') return 'dev'
+  if (value === 'Data') return 'data'
   return value
-}, courseCategorySchema)
+}, z.string().trim().min(1).max(80))
 
 export const listCoursesSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -41,7 +43,7 @@ export const createCourseSchema = z.object({
     .nullable()
     .optional(),
   level: z.enum(['beginner', 'intermediate', 'advanced']).default('beginner'),
-  category: courseCategorySchema.default('other'),
+  category: z.preprocess((value) => value === 'Dev' ? 'dev' : value === 'Data' ? 'data' : value, z.string().trim().min(1).max(80)).default('other'),
 })
 
 export type CreateCourseBody = z.infer<typeof createCourseSchema>
