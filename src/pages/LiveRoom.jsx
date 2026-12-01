@@ -249,6 +249,8 @@ export function LiveRoom() {
         connectedRoom = new Room({ adaptiveStream: true, dynacast: true })
         connectedRoom.on(RoomEvent.TrackSubscribed, participantsChanged)
         connectedRoom.on(RoomEvent.TrackUnsubscribed, participantsChanged)
+        connectedRoom.on(RoomEvent.TrackMuted, participantsChanged)
+        connectedRoom.on(RoomEvent.TrackUnmuted, participantsChanged)
         connectedRoom.on(RoomEvent.LocalTrackPublished, participantsChanged)
         connectedRoom.on(RoomEvent.LocalTrackUnpublished, (publication) => {
           participantsChanged()
@@ -442,6 +444,39 @@ export function LiveRoom() {
     } catch {
       setError('Impossible de copier le lien sur cet appareil.')
     }
+  }
+
+  async function muteAllParticipants() {
+    const targets = participants
+      .filter((participant) => !participant.isLocal)
+      .map((participant) => ({
+        identity: participant.identity,
+        publication: participant.getTrackPublication(Track.Source.Microphone),
+      }))
+      .filter(({ publication }) => publication?.trackSid && !publication.isMuted)
+
+    if (!targets.length) {
+      setNotice('Aucun micro actif à couper.')
+      window.setTimeout(() => setNotice(''), 2400)
+      return
+    }
+
+    setModeratingIdentity('all')
+    setError('')
+    const results = await Promise.allSettled(
+      targets.map(({ identity, publication }) =>
+        liveSessionsApi.muteParticipant(id, identity, publication.trackSid),
+      ),
+    )
+    const mutedCount = results.filter((result) => result.status === 'fulfilled').length
+    if (mutedCount) {
+      setNotice(mutedCount === 1 ? 'Un micro a été coupé.' : `${mutedCount} micros ont été coupés.`)
+      window.setTimeout(() => setNotice(''), 2800)
+    }
+    if (mutedCount !== targets.length) {
+      setError('Certains micros n’ont pas pu être coupés. Réessayez depuis la liste des participants.')
+    }
+    setModeratingIdentity('')
   }
 
   async function muteParticipant(identity, trackSid) {
@@ -692,6 +727,11 @@ export function LiveRoom() {
               </div>
 
               <div className="live-social-controls">
+                {canManage && participants.some((participant) => !participant.isLocal && participant.getTrackPublication(Track.Source.Microphone)?.trackSid && !participant.getTrackPublication(Track.Source.Microphone)?.isMuted) && (
+                  <button className="live-social-button" type="button" disabled={!room || moderatingIdentity === 'all'} onClick={muteAllParticipants}>
+                    <LiveIcon name="micOff" size={16} /> {moderatingIdentity === 'all' ? 'En cours…' : 'Couper tous les micros'}
+                  </button>
+                )}
                 <button className={handRaised ? 'live-social-button is-raised' : 'live-social-button'} type="button" disabled={!room} onClick={toggleHandRaise}>
                   <span>✋</span>{handRaised ? 'Baisser la main' : 'Lever la main'}
                 </button>
@@ -782,7 +822,7 @@ export function LiveRoom() {
                     {participants.map((participant) => (
                       <article className="live-person-row" key={participant.identity}>
                         <span className="live-person-avatar">{participantDisplayName(participant, user?.name).slice(0, 1).toUpperCase()}</span>
-                        <span className="live-person-name"><strong>{participant.isLocal ? 'Vous' : participantDisplayName(participant, user?.name)}</strong><small>{participant.isLocal ? 'Votre compte' : participantRole(participant) === 'teacher' ? 'Formateur' : 'Apprenant'}{activeSpeakerIds.includes(participant.identity) ? ' · Parle' : ''}</small></span>
+                        <span className="live-person-name"><strong>{participant.isLocal ? 'Vous' : participantDisplayName(participant, user?.name)}</strong><small>{participant.isLocal ? 'Votre compte' : participantRole(participant) === 'teacher' ? 'Formateur' : 'Apprenant'}{activeSpeakerIds.includes(participant.identity) ? ' · Parle' : ''}{participant.getTrackPublication(Track.Source.Microphone)?.isMuted ? ' · Micro coupé' : ''}</small></span>
                         {raisedHands[participant.identity] && <span className="live-raised-hand" title="Main levée">✋</span>}
                         <span className="live-person-status" title="Connecté"><i /></span>
                         <div className="live-person-actions">
