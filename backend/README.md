@@ -38,6 +38,13 @@ route → validation/middlewares → controller → service → repository → m
 
 Le contrôleur ne porte pas les règles métier. Les repositories concentrent Sequelize. Les services contrôlent les scénarios d’authentification.
 
+## Métadonnées et gestion des leçons
+
+La migration `20261202000300-enrich-lessons.cjs` ajoute un slug unique par cours, un type (`video`, `text`, `document`, `quiz`, `external_link`) et le format Markdown. Le contenu est assaini côté serveur avant stockage pour retirer les éléments HTML actifs, les gestionnaires d'événements et les URL JavaScript.
+
+- `PUT /api/courses/:courseId/lessons/order` : réordonne la liste complète des leçons dans une transaction.
+- `POST /api/courses/:courseId/lessons/:lessonId/duplicate` : crée une copie en brouillon avec un slug distinct.
+
 ## Catégories du catalogue
 
 Les catégories sont stockées dans la table `categories` (slug unique, ordre et état actif). La migration `20261202000200-normalize-course-categories.cjs` crée les trois catégories initiales et rattache les cours existants via `courses.category_id`. Les valeurs historiques `Dev` et `Data` restent acceptées à l'entrée et les filtres numériques `1|2|3` sont convertis vers les slugs `dev|data|other`.
