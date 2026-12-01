@@ -1,6 +1,8 @@
 'use strict';
 
-function slugify(value) { return value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') }\n\nconst demoCourses = [
+function slugify(value) { return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') }
+
+const demoCourses = [
   {
     id: '00000000-0000-4000-8000-000000000201',
     title: 'Créer une API REST avec Express',
