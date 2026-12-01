@@ -47,7 +47,7 @@ export class DashboardService {
         FROM courses c WHERE c.teacher_id = :teacherId ORDER BY students DESC, c.created_at DESC`,
         { teacherId: userId },
       ),
-      selectRows<SqlRow>(
+      this.selectRows<SqlRow>(
         `SELECT l.id AS lesson_id, l.title, c.id AS course_id, c.title AS course_title,
           COUNT(lp.id) AS unfinished_progress_count
         FROM lesson_progress lp
@@ -59,7 +59,7 @@ export class DashboardService {
         LIMIT 5`,
         { teacherId: userId },
       ),
-      selectRows<SqlRow>(
+      this.selectRows<SqlRow>(
         `SELECT COALESCE(SUM(o.amount_cents), 0) AS total_amount_cents,
           COUNT(o.id) AS paid_orders
         FROM orders o INNER JOIN courses c ON c.id = o.course_id
@@ -115,7 +115,7 @@ export class DashboardService {
       Enrollment.findAll({ attributes: ['status', [fn('COUNT', col('id')), 'count']], group: ['status'], raw: true }) as unknown as Promise<Array<{ status: string; count: number | string }>>,
       CourseReview.count({ where: { isApproved: false } }),
       LiveSession.count({ where: { status: 'live' } }),
-      selectRows<SqlRow>(
+      this.selectRows<SqlRow>(
         `SELECT c.id AS course_id, c.title, COUNT(e.id) AS enrollment_count
         FROM courses c LEFT JOIN enrollments e ON e.course_id = c.id
         WHERE c.status <> 'archived'
@@ -123,7 +123,7 @@ export class DashboardService {
         ORDER BY enrollment_count DESC, c.created_at DESC
         LIMIT 5`,
       ),
-      selectRows<SqlRow>(
+      this.selectRows<SqlRow>(
         `SELECT DATE_FORMAT(created_at, '%Y-%m') AS period, COUNT(*) AS enrollment_count
         FROM enrollments
         GROUP BY DATE_FORMAT(created_at, '%Y-%m')
