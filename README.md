@@ -33,6 +33,13 @@ Santé API : http://localhost:3000/api/health
 
 Pour charger les données de démonstration, définissez d'abord `SEED_DEFAULT_PASSWORD` (12 caractères minimum) dans `.env`, puis exécutez `npm run db:seed`. Les seeders de démonstration sont refusés en production.
 
+## Documentation
+
+- Guide d'authentification : [docs/guide.md](docs/guide.md)
+- Contrat de paiement mock : [docs/payment-provider.md](docs/payment-provider.md)
+- Collection Postman : [docs/FlexEdu.postman_collection.json](docs/FlexEdu.postman_collection.json)
+- Documentation OpenAPI : `/api/docs` lorsque l'API est démarrée.
+
 ## Validation
 
 Depuis `backend/` :
