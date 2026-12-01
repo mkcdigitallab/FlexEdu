@@ -25,6 +25,9 @@ export class EnrollmentService {
     if (!course || course.status !== 'published') {
       throw new NotFoundError('Cours introuvable.')
     }
+    if (course.priceCents > 0) {
+      throw new ConflictError('Ce cours est payant. L’inscription en ligne sera disponible après l’intégration d’un fournisseur de paiement réel.')
+    }
 
     const existingEnrollment =
       await this.enrollmentRepository.findByUserAndCourse(userId, courseId)
