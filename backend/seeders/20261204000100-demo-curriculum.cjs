@@ -107,7 +107,7 @@ module.exports = {
     const passwordHash = await bcrypt.hash(password, 12)
 
     const [users] = await queryInterface.sequelize.query('SELECT id, email, role FROM users WHERE email IN (:emails)', {
-      replacements: { emails: ['teacher@cours-alygne.test', 'admin@cours-alygne.test', 'learner@cours-alygne.test', 'teacher2@flexedu.test', 'learner2@flexedu.test', 'learner3@flexedu.test', 'learner4@flexedu.test'] },
+      replacements: { emails: ['teacher@flexedu.test', 'admin@flexedu.test', 'learner@flexedu.test', 'teacher2@flexedu.test', 'learner2@flexedu.test', 'learner3@flexedu.test', 'learner4@flexedu.test'] },
     })
     const userByEmail = new Map(users.map((user) => [user.email, user]))
     const ensureUser = async (email, name, role) => {
@@ -117,7 +117,8 @@ module.exports = {
       userByEmail.set(email, { id, email, role })
       return id
     }
-    const teacher1 = await ensureUser('teacher@cours-alygne.test', 'Formateur Démo 1', 'teacher')
+    const admin = await ensureUser('admin@flexedu.test', 'Administrateur Démo', 'admin')
+    const teacher1 = await ensureUser('teacher@flexedu.test', 'Formateur Démo 1', 'teacher')
     const teacher2 = await ensureUser('teacher2@flexedu.test', 'Formateur Démo 2', 'teacher')
     const learners = []
     for (const [email, name] of [['learner@cours-alygne.test', 'Apprenant Démo 1'], ['learner2@flexedu.test', 'Apprenant Démo 2'], ['learner3@flexedu.test', 'Apprenant Démo 3'], ['learner4@flexedu.test', 'Apprenant Démo 4']]) {
@@ -208,17 +209,17 @@ module.exports = {
     const [allLessons] = await queryInterface.sequelize.query('SELECT id, course_id, module_id, position FROM lessons WHERE course_id IN (:ids) AND is_published = 1 ORDER BY course_id, position', { replacements: { ids: seedCourses.map((course) => course.id) } })
     const [allQuizzes] = await queryInterface.sequelize.query('SELECT id, course_id, module_id FROM quizzes WHERE course_id IN (:ids) AND is_published = 1', { replacements: { ids: seedCourses.map((course) => course.id) } })
     const learnerAssignments = [
-      { learner: learners[0], courseIndex: 0, completed: 12 },
-      { learner: learners[1], courseIndex: 1, completed: 4 },
+      { learner: learners[0], courseIndex: 0, completed: 16 },
+      { learner: learners[1], courseIndex: 1, completed: 5 },
       { learner: learners[2], courseIndex: 2, completed: 0 },
-      { learner: learners[3], courseIndex: 3, completed: 7 },
+      { learner: learners[3], courseIndex: 3, completed: 8 },
     ]
     const courseIdBySlug = new Map(seedCourses.map((course) => [course.slug, course.id]))
     for (const assignment of learnerAssignments) {
       const courseId = courseIdBySlug.get(curriculum[assignment.courseIndex].slug)
       const lessons = allLessons.filter((lesson) => lesson.course_id === courseId)
       const completedLessons = lessons.slice(0, assignment.completed)
-      const completed = assignment.completed === 12
+      const completed = assignment.completed === lessons.length
       const [existingEnrollment] = await queryInterface.sequelize.query('SELECT id FROM enrollments WHERE user_id = :userId AND course_id = :courseId', { replacements: { userId: assignment.learner, courseId } })
       let enrollmentId = existingEnrollment[0]?.id
       if (!enrollmentId) {
