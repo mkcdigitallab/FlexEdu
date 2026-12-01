@@ -38,6 +38,15 @@ route → validation/middlewares → controller → service → repository → m
 
 Le contrôleur ne porte pas les règles métier. Les repositories concentrent Sequelize. Les services contrôlent les scénarios d’authentification.
 
+## Avis et notes des formations
+
+Un apprenant inscrit peut déposer un avis unique par cours (note de 1 à 5 et commentaire). Les avis restent privés du catalogue jusqu'à approbation par un administrateur. Leur auteur peut modifier ou supprimer son avis ; une modification remet l'avis en attente de modération. Les cours exposent `rating_average` et `rating_count`, calculés par sous-requêtes SQL dans les lectures catalogue (pas de requêtes N+1).
+
+- `GET /api/courses/:courseId/reviews` : liste publique paginée des avis approuvés.
+- `POST /api/courses/:courseId/reviews` : dépôt d'avis pour un apprenant inscrit.
+- `PATCH /api/reviews/:reviewId`, `DELETE /api/reviews/:reviewId` : auteur ou admin.
+- `PATCH /api/reviews/:reviewId/moderation` : admin uniquement.
+
 ## Suivi des étudiants par cours
 
 `GET /api/courses/:courseId/students?page=1&per_page=20&search=...&status=active` retourne la liste paginée des apprenants, leur état d'inscription et leur progression agrégée. L'accès est limité au formateur propriétaire du cours et aux administrateurs.
