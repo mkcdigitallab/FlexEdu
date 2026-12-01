@@ -90,6 +90,7 @@ export class EnrollmentService {
     if (!course) {
       throw new NotFoundError('Cours introuvable.')
     }
+    if (course.priceCents > 0) throw new ConflictError('Les inscriptions groupées sont désactivées pour les cours payants tant qu’un fournisseur de paiement réel n’est pas connecté.')
 
     const isAdmin = requester.role === 'admin'
     const isCourseTeacher =
