@@ -38,6 +38,18 @@ route → validation/middlewares → controller → service → repository → m
 
 Le contrôleur ne porte pas les règles métier. Les repositories concentrent Sequelize. Les services contrôlent les scénarios d’authentification.
 
+## Modules de cours et curriculum
+
+Les cours possèdent désormais une structure hiérarchique dans `course_modules`. La migration `20261202000100-create-course-modules.cjs` crée un module pour chaque valeur historique de `lessons.module_title`, rattache les leçons et conserve le champ historique dans les réponses pour compatibilité.
+
+- `GET /api/courses/:courseId/modules` : liste les modules publiés (ou tous pour le propriétaire/admin).
+- `POST /api/courses/:courseId/modules` : crée un module (propriétaire/admin).
+- `PATCH /api/courses/:courseId/modules/:moduleId` et `DELETE ...` : modifie ou supprime un module vide.
+- `PUT /api/courses/:courseId/modules/order` : réordonne tous les modules dans une transaction.
+- `GET /api/courses/:courseId/curriculum` : retourne modules, leçons, durées et état d'accès. Les visiteurs ne reçoivent pas le contenu des leçons non gratuites.
+
+Les anciennes créations de leçons qui envoient seulement `module_title` restent acceptées : le repository retrouve ou crée le module correspondant. Les nouveaux clients peuvent envoyer `module_id`.
+
 ## Lives LiveKit
 
 La migration `20261129100000-create-live-sessions.cjs` crée les séances planifiées. Appliquez-la avec `npm run db:migrate`. Configurez `LIVEKIT_URL`, `LIVEKIT_API_KEY` et `LIVEKIT_API_SECRET` à partir du projet LiveKit Cloud. Pour les enregistrements, configurez aussi `LIVEKIT_S3_BUCKET`, `LIVEKIT_S3_REGION`, `LIVEKIT_S3_ACCESS_KEY` et `LIVEKIT_S3_SECRET_KEY`; `LIVEKIT_S3_ENDPOINT` est facultatif pour un stockage S3 compatible tel que R2. Le bucket doit autoriser l’écriture depuis LiveKit Egress et la lecture depuis l’API.
