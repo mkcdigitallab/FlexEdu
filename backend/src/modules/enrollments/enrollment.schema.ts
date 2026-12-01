@@ -25,3 +25,6 @@ export const listMyEnrollmentsSchema = z.object({
 })
 
 export type ListMyEnrollmentsQuery = z.infer<typeof listMyEnrollmentsSchema>
+
+export const listCourseStudentsSchema = z.object({ page: z.coerce.number().int().min(1).default(1), per_page: z.coerce.number().int().min(1).max(50).default(20), search: z.string().trim().min(1).max(64).optional(), status: z.enum(['active', 'completed', 'cancelled']).optional() })
+export type ListCourseStudentsQuery = z.infer<typeof listCourseStudentsSchema>
