@@ -145,6 +145,7 @@ export function LiveRoom() {
   const [revision, setRevision] = useState(0)
   const [loading, setLoading] = useState(true)
   const [connectionAttempt, setConnectionAttempt] = useState(0)
+  const [entryConfirmed, setEntryConfirmed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [disconnected, setDisconnected] = useState(false)
@@ -211,6 +212,10 @@ export function LiveRoom() {
     }
 
     async function connect() {
+      if (!entryConfirmed) {
+        setLoading(false)
+        return
+      }
       setLoading(true)
       setError('')
       setRoom(null)
@@ -301,7 +306,7 @@ export function LiveRoom() {
       active = false
       if (connectedRoom) void connectedRoom.disconnect()
     }
-  }, [id, connectionAttempt, inviteToken])
+  }, [id, connectionAttempt, inviteToken, entryConfirmed])
 
   useEffect(() => {
     if (waitingRoomStatus !== 'pending') return undefined
@@ -609,6 +614,47 @@ export function LiveRoom() {
    return (
     <>
       <style>{`
+        .live-prejoin-card {
+          width: min(100%, 650px);
+          margin: 36px auto 64px;
+          padding: clamp(24px, 5vw, 42px);
+          border: 1px solid var(--line);
+          border-radius: 22px;
+          background: linear-gradient(145deg, rgba(255,255,255,.98), rgba(239,243,255,.82));
+          box-shadow: 0 22px 65px rgba(33, 53, 100, .09);
+          text-align: left;
+        }
+        .live-prejoin-icon {
+          display: grid; place-items: center; width: 54px; height: 54px;
+          margin-bottom: 22px; border-radius: 17px; color: #536fda;
+          background: rgba(112,136,240,.13);
+        }
+        .live-prejoin-kicker { color: #657acb; font-size: 10px; font-weight: 800; letter-spacing: 1.7px; }
+        .live-prejoin-card h2 { margin: 9px 0 10px; color: var(--ink); font-size: clamp(25px, 4vw, 34px); letter-spacing: -1px; }
+        .live-prejoin-intro { max-width: 530px; color: var(--muted); font-size: 14px; line-height: 1.75; }
+        .live-prejoin-device-list { display: grid; gap: 10px; margin: 25px 0 18px; }
+        .live-prejoin-device {
+          display: flex; align-items: center; gap: 13px; padding: 14px;
+          border: 1px solid #e4e9f5; border-radius: 13px; background: rgba(255,255,255,.85);
+        }
+        .live-prejoin-device-icon { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 auto; border-radius: 12px; background: #f0f2f7; color: #657087; }
+        .live-prejoin-device span:nth-child(2) { display: grid; gap: 4px; min-width: 0; }
+        .live-prejoin-device strong { color: var(--ink); font-size: 13px; }
+        .live-prejoin-device small { color: var(--muted); font-size: 11px; line-height: 1.5; }
+        .live-prejoin-device>b { margin-left: auto; color: #68758a; font-size: 9px; letter-spacing: .7px; white-space: nowrap; }
+        .live-prejoin-privacy { padding: 14px 16px; border-left: 3px solid #7088f0; border-radius: 0 11px 11px 0; background: rgba(112,136,240,.09); }
+        .live-prejoin-privacy strong { color: var(--ink); font-size: 12px; }
+        .live-prejoin-privacy p { margin-top: 5px; color: var(--muted); font-size: 11px; line-height: 1.7; }
+        .live-prejoin-enter { width: 100%; margin-top: 22px; min-height: 52px; border-radius: 11px; }
+        .live-prejoin-enter span { margin-left: 5px; font-size: 17px; }
+        .live-prejoin-back { display: block; margin-top: 16px; text-align: center; color: var(--muted); font-size: 12px; }
+        .live-prejoin-back:hover { color: #536fda; }
+        @media (max-width: 600px) {
+          .live-prejoin-card { margin: 20px auto 38px; padding: 22px 17px; border-radius: 17px; }
+          .live-prejoin-device { gap: 9px; padding: 11px 9px; }
+          .live-prejoin-device-icon { width: 35px; height: 35px; }
+          .live-prejoin-device>b { font-size: 8px; }
+        }
         .live-meet-page .live-meet-stage .live-video-tile:not(.live-screen-tile) {
           aspect-ratio: 4 / 3;
           min-height: 0;
@@ -679,7 +725,37 @@ export function LiveRoom() {
           </div>
         )}
 
-        {loading ? (
+        {!entryConfirmed ? (
+          <section className="live-prejoin-card" aria-labelledby="live-prejoin-title">
+            <div className="live-prejoin-icon"><LiveIcon name="users" size={27} /></div>
+            <span className="live-prejoin-kicker">AVANT DE REJOINDRE</span>
+            <h2 id="live-prejoin-title">Préparez votre entrée</h2>
+            <p className="live-prejoin-intro">
+              Vous allez rejoindre une session en direct. Prenez un instant pour vérifier
+              les règles de confidentialité avant d’entrer.
+            </p>
+            <div className="live-prejoin-device-list">
+              <div className="live-prejoin-device">
+                <span className="live-prejoin-device-icon"><LiveIcon name="cameraOff" size={21} /></span>
+                <span><strong>Caméra désactivée</strong><small>Aucune image ne sera diffusée à votre arrivée.</small></span>
+                <b>DÉSACTIVÉE</b>
+              </div>
+              <div className="live-prejoin-device">
+                <span className="live-prejoin-device-icon"><LiveIcon name="micOff" size={21} /></span>
+                <span><strong>Micro désactivé</strong><small>Aucun son ne sera transmis à votre arrivée.</small></span>
+                <b>DÉSACTIVÉ</b>
+              </div>
+            </div>
+            <div className="live-prejoin-privacy">
+              <strong>Vous gardez le contrôle.</strong>
+              <p>Votre caméra et votre micro ne s’activent que si vous appuyez volontairement sur leurs boutons dans la salle. Le navigateur pourra alors vous demander une autorisation.</p>
+            </div>
+            <button className="btn btn-primary live-prejoin-enter" type="button" onClick={() => setEntryConfirmed(true)}>
+              Entrer dans le live <span aria-hidden="true">→</span>
+            </button>
+            <Link className="live-prejoin-back" to="/live">Pas maintenant · Retour aux sessions</Link>
+          </section>
+        ) : loading ? (
           <div className="live-meet-loading"><i className="spinner" />Connexion à la salle…</div>
         ) : waitingRoomStatus === 'pending' ? (
           <section className="live-admission-state live-meet-admission" role="status">
