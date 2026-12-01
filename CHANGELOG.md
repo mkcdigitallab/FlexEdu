@@ -25,9 +25,12 @@
 - Added idempotent course-completion certificates, private learner downloads as PDF, and public verification by non-guessable code.
 - Added public teacher profiles with short-lived avatar URLs and a verified-teacher self-service profile/biography/avatar update flow.
 - Added teacher and admin dashboards with grouped course, enrollment, user, review and live-session counts.
+- Added quiz authoring, ordered questions/options, server-side scoring, attempt limits, shuffled learner questions, answer-key privacy, and lesson/module quiz gates.
+- Added a French demo curriculum seeder with five courses, four modules and one five-question quiz per module, 60+ lessons, preview lessons, sample progress, reviews, a demo certificate and clearly marked fictitious S3 resources.
+- Added reversible orders, payments and coupons tables as the persistence foundation for future payment adapters.
 - Added owner/admin module CRUD, atomic module ordering and a curriculum endpoint with duration totals and preview/sequential-access masking.
 - Automatic enrollment completion in the same transaction as the final published lesson completion.
-- Optional payment-provider contract and a local mock adapter. No real payment provider is connected; payments remain disabled by default.
+- Optional payment-provider contract and a local mock adapter, plus orders/payments/coupons persistence. No real payment provider is connected; payments remain disabled by default.
 - Backend Docker image, Docker Compose stack and GitHub Actions validation workflow.
 - Reversible migration expanding course titles to 160 characters.
 
@@ -53,8 +56,4 @@
 - Course title validation and the database column now allow up to 160 characters. The down migration restores the 64-character limit and may fail if a title longer than 64 characters remains.
 
 ### Not yet delivered
-The full platform scope in `PROMPT_FINALISATION_BACKEND_FLEXEDU.md` remains larger than this pass. Quizzes and quiz-gated progression, discussions, notifications/outbox, dashboards, course-cover image workflow, real payment gateways, rich demo course/module/lesson/quiz seed data, Redis-backed rate limiting, exhaustive Express-to-OpenAPI route parity, full Supertest/MySQL workflow coverage and ≥80% coverage remain to implement. New migrations have an automated rollback/reapply check in CI; migration data-backfill tests with populated legacy fixtures remain to add.
-### Contenu de démonstration
-
-- Ajout d’un seeder idempotent de cinq parcours francophones, avec modules, leçons, quiz, ressources fictives clairement signalées, avis, progressions et certificat d’exemple.
-- Le mot de passe des comptes de démonstration est fourni par `SEED_DEFAULT_PASSWORD`; les seeders sont interdits en production.
+Le périmètre complet du prompt n’est pas encore entièrement livré. Restent notamment : discussions et modération des fils, notifications avec préférences et outbox e-mail persistante, store Redis optionnel pour les rate limits, adaptateurs de paiement réels et webhooks signés, tests d’intégration Supertest/MySQL du parcours complet, tests de migration sur données historiques réelles, parité exhaustive entre toutes les routes Express et OpenAPI, et mesure de couverture ≥ 80 %. La CI exécute le typecheck, les tests, le build, les migrations MySQL, leur rollback/réapplication, les seeders, l’audit de production et la construction Docker.
