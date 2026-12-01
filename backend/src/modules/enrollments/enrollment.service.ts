@@ -38,7 +38,7 @@ export class EnrollmentService {
       throw new ConflictError('Vous êtes déjà inscrit à ce cours.')
     }
 
-    let enrollment
+    let enrollment: Awaited<ReturnType<IEnrollmentRepository['create']>>
     try {
       enrollment = await this.enrollmentRepository.create({
         userId,
