@@ -14,7 +14,7 @@ function setup() {
   const course = Course.build({ id: courseId, teacherId: randomUUID(), title: 'Cours', description: null, level: 'beginner', category: 'dev', status: 'published' })
   const enrollment = Enrollment.build({ id: randomUUID(), userId, courseId, status: 'active', completedAt: null })
   const review = CourseReview.build({ id: randomUUID(), courseId, userId, rating: 5, comment: 'Très bien', isApproved: false })
-  const reviews: ICourseReviewRepository = { list: vi.fn(async () => ({ rows: [review], count: 1 })), findById: vi.fn(async () => review), findByUserAndCourse: vi.fn(async () => null), create: vi.fn(async () => review), update: vi.fn(async (_item, data) => review.update(data)), delete: vi.fn(async () => undefined) }
+  const reviews: ICourseReviewRepository = { list: vi.fn(async () => ({ rows: [review], count: 1 })), listForModeration: vi.fn(async () => ({ rows: [review], count: 1 })), findById: vi.fn(async () => review), findByUserAndCourse: vi.fn(async () => null), create: vi.fn(async () => review), update: vi.fn(async (_item, data) => review.update(data)), delete: vi.fn(async () => undefined) }
   const courses: ICourseRepository = { list: vi.fn(), listByTeacher: vi.fn(), create: vi.fn(), findById: vi.fn(async () => course), update: vi.fn() }
   const enrollments: IEnrollmentRepository = { findByUserAndCourse: vi.fn(async () => enrollment), create: vi.fn(), createManyForCourse: vi.fn(), listByUser: vi.fn() }
   return { userId, courseId, review, reviews, service: new CourseReviewService(reviews, courses, enrollments) }
