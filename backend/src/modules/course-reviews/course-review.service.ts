@@ -1,3 +1,4 @@
+import { UniqueConstraintError } from 'sequelize'
 import { ConflictError, ForbiddenError, NotFoundError } from '../../shared/errors.js'
 import type { RequesterContext } from '../courses/course.service.js'
 import type { ICourseRepository } from '../courses/course.repository.js'
@@ -19,8 +20,13 @@ export class CourseReviewService {
     const enrollment = await this.enrollments.findByUserAndCourse(requester.userId, courseId)
     if (!enrollment || !['active', 'completed'].includes(enrollment.status)) throw new ForbiddenError('Une inscription active est nécessaire pour donner un avis.')
     if (await this.reviews.findByUserAndCourse(requester.userId, courseId)) throw new ConflictError('Vous avez déjà donné un avis pour ce cours.')
-    const review = await this.reviews.create({ courseId, userId: requester.userId, rating: input.rating, comment: input.comment ?? null })
-    return review.toSafeJSON(true)
+    try {
+      const review = await this.reviews.create({ courseId, userId: requester.userId, rating: input.rating, comment: input.comment ?? null })
+      return review.toSafeJSON(true)
+    } catch (error) {
+      if (error instanceof UniqueConstraintError) throw new ConflictError('Vous avez déjà donné un avis pour ce cours.')
+      throw error
+    }
   }
   async update(reviewId: string, input: UpdateCourseReviewBody, requester: RequesterContext) {
     const review = await this.reviews.findById(reviewId)
