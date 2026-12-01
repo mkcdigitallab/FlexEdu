@@ -7,7 +7,7 @@ import { EnrollmentRepository } from '../enrollments/enrollment.repository.js'
 import { LessonController } from './lesson.controller.js'
 import { LessonRepository } from './lesson.repository.js'
 import { LessonProgressRepository } from './lesson-progress.repository.js'
-import { courseIdParamsSchema, createLessonSchema, lessonParamsSchema, updateLessonSchema } from './lesson.schema.js'
+import { courseIdParamsSchema, createLessonSchema, lessonParamsSchema, reorderLessonsSchema, updateLessonSchema } from './lesson.schema.js'
 import { LessonService } from './lesson.service.js'
 
 const controller = new LessonController(
@@ -29,6 +29,14 @@ lessonRouter.get(
   asyncHandler(controller.list),
 )
 
+lessonRouter.put(
+  '/order',
+  authorize('teacher', 'admin'),
+  validateParams(courseIdParamsSchema),
+  validateBody(reorderLessonsSchema),
+  asyncHandler(controller.reorder),
+)
+
 lessonRouter.get(
   '/:lessonId',
   validateParams(lessonParamsSchema),
@@ -48,6 +56,13 @@ lessonRouter.post(
   validateParams(courseIdParamsSchema),
   validateBody(createLessonSchema),
   asyncHandler(controller.create),
+)
+
+lessonRouter.post(
+  '/:lessonId/duplicate',
+  authorize('teacher', 'admin'),
+  validateParams(lessonParamsSchema),
+  asyncHandler(controller.duplicate),
 )
 
 lessonRouter.patch(
