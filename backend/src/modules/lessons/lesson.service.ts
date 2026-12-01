@@ -5,6 +5,7 @@ import type { IEnrollmentRepository } from '../enrollments/enrollment.repository
 import type { SafeLessonJSON } from './lesson.model.js'
 import type { ILessonProgressRepository } from './lesson-progress.repository.js'
 import type { ICertificateIssuer } from '../certificates/certificate.service.js'
+import type { IQuizGate } from '../quizzes/quiz.repository.js'
 import type {
   CreateLessonBody,
   UpdateLessonBody,
@@ -166,6 +167,9 @@ export class LessonService {
     const nextLesson = orderedLessons.find(({ id }) => !completedIds.has(id))
     if (!nextLesson || nextLesson.id !== lessonId) {
       throw new ForbiddenError('Terminez les leçons précédentes pour continuer.')
+    }
+    if (this.quizGate && !(await this.quizGate.hasPassedQuizForLesson(lessonId, enrollment.id))) {
+      throw new ConflictError('Réussissez le quiz associé à cette leçon avant de la valider.')
     }
 
     let courseCompleted = false
