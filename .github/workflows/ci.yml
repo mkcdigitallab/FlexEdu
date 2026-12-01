@@ -61,6 +61,7 @@ jobs:
           npm run db:migrate:undo -- --name 20261202000300-enrich-lessons.cjs
           npm run db:migrate:undo -- --name 20261202000200-normalize-course-categories.cjs
           npm run db:migrate:undo -- --name 20261202000100-create-course-modules.cjs
+          npm run db:migrate:undo -- --name 20261201090000-add-live-access-modes-and-join-requests.cjs
           npm run db:migrate:undo -- --name 20261201000300-add-lesson-preview.cjs
           npm run db:migrate
           npm run db:seed
