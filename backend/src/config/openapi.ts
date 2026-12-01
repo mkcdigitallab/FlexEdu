@@ -372,6 +372,14 @@ export const openApiDocument = {
             description: 'Slug d’une catégorie active. Dev/Data restent acceptés comme alias historiques.',
             default: 'other',
           },
+          slug: { type: 'string', maxLength: 180 },
+          language: { type: 'string', maxLength: 8, default: 'fr' },
+          cover_image_key: { type: ['string', 'null'], maxLength: 512 },
+          estimated_duration_minutes: { type: ['integer', 'null'], minimum: 1 },
+          learning_objectives: { type: 'array', maxItems: 20, items: { type: 'string', maxLength: 300 } },
+          prerequisites: { type: ['string', 'null'], maxLength: 3000 },
+          price_cents: { type: 'integer', minimum: 0, default: 0 },
+          currency: { type: 'string', minLength: 3, maxLength: 3, default: 'XOF' },
         },
       },
       UpdateCourseInput: {
@@ -835,6 +843,12 @@ export const openApiDocument = {
             description: '1 = Dev, 2 = Data, 3 = other. Les libellés sont aussi acceptés.',
             schema: { oneOf: [{ type: 'integer', enum: [1, 2, 3] }, { type: 'string', enum: ['Dev', 'Data', 'other'] }] },
           },
+          { in: 'query', name: 'language', schema: { type: 'string', maxLength: 8 } },
+          { in: 'query', name: 'price', schema: { type: 'string', enum: ['free', 'paid'] } },
+          { in: 'query', name: 'rating_min', schema: { type: 'number', minimum: 0, maximum: 5 } },
+          { in: 'query', name: 'duration_max', schema: { type: 'integer', minimum: 1 } },
+          { in: 'query', name: 'teacher_id', schema: { type: 'string', format: 'uuid' } },
+          { in: 'query', name: 'sort', schema: { type: 'string', enum: ['popular', 'newest', 'rating', 'title'], default: 'newest' } },
         ],
         responses: {
           '200': {
