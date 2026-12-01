@@ -3,6 +3,7 @@ import {
   authenticate,
   optionalAuthenticate,
   authorize,
+  requireVerifiedEmail,
 } from '../../middlewares/authenticate.js'
 import { validateBody, validateParams, validateQuery } from '../../middlewares/validate.js'
 import { asyncHandler } from '../../shared/async-handler.js'
@@ -54,8 +55,10 @@ courseRouter.get(
 courseRouter.post(
   '/',
   authenticate,
+  requireVerifiedEmail,
   createCourseLimiter,
   authorize('teacher', 'admin'),
+  requireVerifiedEmail,
   validateBody(createCourseSchema),
   asyncHandler(courseController.create)
 )
