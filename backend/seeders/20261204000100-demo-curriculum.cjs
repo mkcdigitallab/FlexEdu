@@ -191,6 +191,17 @@ module.exports = {
       }
     }
 
+    // Ressources fictives clairement identifiées : elles servent uniquement à peupler l’interface de démonstration.
+    const [resourceLessons] = await queryInterface.sequelize.query(
+      'SELECT l.id, c.slug AS course_slug, m.position AS module_position FROM lessons l JOIN courses c ON c.id = l.course_id JOIN course_modules m ON m.id = l.module_id WHERE c.slug IN (:slugs) AND l.position = (SELECT MIN(l2.position) FROM lessons l2 WHERE l2.module_id = l.module_id)',
+      { replacements: { slugs: curriculum.map((course) => course.slug) } },
+    )
+    for (const lesson of resourceLessons) {
+      const fileKey = 'demo/' + lesson.course_slug + '/module-' + lesson.module_position + '/support-demo.pdf'
+      const [existingResource] = await queryInterface.sequelize.query('SELECT id FROM lesson_resources WHERE file_key = :fileKey', { replacements: { fileKey } })
+      if (!existingResource.length) await queryInterface.bulkInsert('lesson_resources', [{ id: randomUUID(), lesson_id: lesson.id, title: 'Support fictif — démonstration uniquement', file_key: fileKey, mime_type: 'application/pdf', size_bytes: 12345, created_at: now, updated_at: now }])
+    }
+
     // Progressions variées et données de certificat cohérentes avec les quiz réussis.
     const [seedCourses] = await queryInterface.sequelize.query('SELECT id, slug FROM courses WHERE slug IN (:slugs)', { replacements: { slugs: curriculum.map((course) => course.slug) } })
     const [allModules] = await queryInterface.sequelize.query('SELECT id, course_id, position FROM course_modules WHERE course_id IN (:ids) ORDER BY course_id, position', { replacements: { ids: seedCourses.map((course) => course.id) } })
@@ -229,6 +240,8 @@ module.exports = {
           }
         }
       }
+      const [existingReview] = await queryInterface.sequelize.query('SELECT id FROM course_reviews WHERE course_id = :courseId AND user_id = :userId', { replacements: { courseId, userId: assignment.learner } })
+      if (!existingReview.length) await queryInterface.bulkInsert('course_reviews', [{ id: randomUUID(), course_id: courseId, user_id: assignment.learner, rating: completed ? 5 : 4, comment: completed ? 'Formation claire et très pratique.' : 'Les explications sont progressives et faciles à suivre.', is_approved: true, created_at: now, updated_at: now }])
       if (completed) {
         const [existingCertificate] = await queryInterface.sequelize.query('SELECT id FROM certificates WHERE enrollment_id = :enrollmentId', { replacements: { enrollmentId } })
         if (!existingCertificate.length) await queryInterface.bulkInsert('certificates', [{ id: randomUUID(), enrollment_id: enrollmentId, user_id: assignment.learner, course_id: courseId, code: 'DEMO-' + randomUUID().replace(/-/g, '').slice(0, 24).toUpperCase(), issued_at: now, created_at: now, updated_at: now }])
@@ -240,9 +253,29 @@ module.exports = {
     const slugs = curriculum.map((course) => course.slug)
     const [courses] = await queryInterface.sequelize.query('SELECT id FROM courses WHERE slug IN (:slugs)', { replacements: { slugs } })
     if (!courses.length) return
-    const ids = courses.map((course) => course.id)
-    await queryInterface.bulkDelete('certificates', { course_id: ids })
-    await queryInterface.bulkDelete('quiz_attempts', { quiz_id: { [require('sequelize').Op.in]: queryInterface.sequelize.literal('(SELECT id FROM quizzes)') } }).catch(() => undefined)
-    await queryInterface.bulkDelete('courses', { id: ids })
+    const courseIds = courses.map((course) => course.id)
+    const [lessons] = await queryInterface.sequelize.query('SELECT id FROM lessons WHERE course_id IN (:courseIds)', { replacements: { courseIds } })
+    const lessonIds = lessons.map((lesson) => lesson.id)
+    const [quizzes] = await queryInterface.sequelize.query('SELECT id FROM quizzes WHERE course_id IN (:courseIds)', { replacements: { courseIds } })
+    const quizIds = quizzes.map((quiz) => quiz.id)
+    const [attempts] = quizIds.length ? await queryInterface.sequelize.query('SELECT id FROM quiz_attempts WHERE quiz_id IN (:quizIds)', { replacements: { quizIds } }) : [[]]
+    const attemptIds = attempts.map((attempt) => attempt.id)
+    const [questions] = quizIds.length ? await queryInterface.sequelize.query('SELECT id FROM quiz_questions WHERE quiz_id IN (:quizIds)', { replacements: { quizIds } }) : [[]]
+    const questionIds = questions.map((question) => question.id)
+    if (attemptIds.length) await queryInterface.bulkDelete('quiz_attempt_answers', { attempt_id: attemptIds })
+    if (quizIds.length) await queryInterface.bulkDelete('quiz_attempts', { quiz_id: quizIds })
+    if (questionIds.length) await queryInterface.bulkDelete('quiz_options', { question_id: questionIds })
+    if (quizIds.length) await queryInterface.bulkDelete('quiz_questions', { quiz_id: quizIds })
+    if (quizIds.length) await queryInterface.bulkDelete('quizzes', { id: quizIds })
+    if (lessonIds.length) {
+      await queryInterface.bulkDelete('lesson_resources', { lesson_id: lessonIds })
+      await queryInterface.bulkDelete('lesson_progress', { lesson_id: lessonIds })
+    }
+    await queryInterface.bulkDelete('course_reviews', { course_id: courseIds })
+    await queryInterface.bulkDelete('certificates', { course_id: courseIds })
+    await queryInterface.bulkDelete('enrollments', { course_id: courseIds })
+    if (lessonIds.length) await queryInterface.bulkDelete('lessons', { id: lessonIds })
+    await queryInterface.bulkDelete('course_modules', { course_id: courseIds })
+    await queryInterface.bulkDelete('courses', { id: courseIds })
   },
 }
