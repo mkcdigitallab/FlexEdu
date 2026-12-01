@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
+import { initializeModels } from '../../database/models.js'
 import { Course } from '../courses/course.model.js'
 import type { ICourseRepository } from '../courses/course.repository.js'
 import type { IEnrollmentRepository } from '../enrollments/enrollment.repository.js'
@@ -7,6 +8,8 @@ import type { ILessonRepository } from '../lessons/lesson.repository.js'
 import { CourseModule } from './course-module.model.js'
 import type { ICourseModuleRepository } from './course-module.repository.js'
 import { CourseModuleService } from './course-module.service.js'
+
+initializeModels()
 
 describe('CourseModuleService', () => {
   it('returns a published curriculum with aggregated durations', async () => {
