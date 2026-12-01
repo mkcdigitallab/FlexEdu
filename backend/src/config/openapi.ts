@@ -832,6 +832,20 @@ export const openApiDocument = {
           '404': error('Cours introuvable'),
         },
       },
+      delete: {
+        ...secured,
+        tags: ['Courses'],
+        operationId: 'archiveCourse',
+        summary: 'Archive un cours sans le supprimer physiquement',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        responses: {
+          '200': { description: 'Cours archivé' },
+          '401': error('Non authentifié'),
+          '403': error('Action interdite'),
+          '404': error('Cours introuvable'),
+          '409': error('Inscriptions actives : seul un administrateur peut forcer l’archivage'),
+        },
+      },
     },
     '/courses/{courseId}/lessons': {
       get: {
