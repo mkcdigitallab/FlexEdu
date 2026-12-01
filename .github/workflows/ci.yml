@@ -34,6 +34,7 @@ jobs:
       DB_PORT: 3306
       DB_NAME: flexedu
       DB_TEST_NAME: flexedu_test
+      SEED_DEFAULT_PASSWORD: CI-Seed-Password-Only-2026!
       DB_USER: root
       DB_PASSWORD: root
       JWT_ACCESS_SECRET: ci-access-secret-change-me-123456789
@@ -62,6 +63,7 @@ jobs:
           npm run db:migrate:undo -- --name 20261202000100-create-course-modules.cjs
           npm run db:migrate:undo -- --name 20261201000300-add-lesson-preview.cjs
           npm run db:migrate
+          npm run db:seed
       - run: npm audit --omit=dev
       - name: Validate Docker Compose and build images
         run: |
