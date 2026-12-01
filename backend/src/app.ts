@@ -21,6 +21,7 @@ import { courseRouter, testCourseRouter } from './modules/courses/course.routes.
 import {
   enrollmentRouter,
   testCourseEnrollmentRouter,
+  courseBulkEnrollmentRouter,
 } from './modules/enrollments/enrollment.routes.js'
 import { liveSessionRouter } from './modules/live-sessions/live-session.routes.js'
 import { lessonRouter } from './modules/lessons/lesson.routes.js'
@@ -79,6 +80,7 @@ if (env.NODE_ENV !== 'production') {
   app.use('/test/courses', testCourseEnrollmentRouter)
 }
 app.use('/api/courses', courseRouter)
+app.use('/api/courses/:courseId/enrollments', courseBulkEnrollmentRouter)
 app.use('/api/courses/:courseId/lessons', lessonRouter)
 app.use('/api/enrollments', enrollmentRouter)
 app.use('/api/live-sessions', liveSessionRouter)
