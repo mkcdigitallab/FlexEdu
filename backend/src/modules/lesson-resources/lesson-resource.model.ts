@@ -1,5 +1,6 @@
 import { CreationOptional, DataTypes, ForeignKey, InferAttributes, InferCreationAttributes, Model, Sequelize } from 'sequelize'
 import { Lesson } from '../lessons/lesson.model.js'
+import { NonAttribute } from 'sequelize'
 export interface SafeLessonResourceJSON { id: string; lesson_id: string; title: string; mime_type: string; size_bytes: number; created_at: Date }
 export class LessonResource extends Model<InferAttributes<LessonResource>, InferCreationAttributes<LessonResource>> {
   declare id: CreationOptional<string>
@@ -10,6 +11,7 @@ export class LessonResource extends Model<InferAttributes<LessonResource>, Infer
   declare sizeBytes: number
   declare createdAt: CreationOptional<Date>
   declare updatedAt: CreationOptional<Date>
+  declare lesson?: NonAttribute<Lesson>
   toSafeJSON(): SafeLessonResourceJSON { return { id: this.id, lesson_id: this.lessonId, title: this.title, mime_type: this.mimeType, size_bytes: this.sizeBytes, created_at: this.createdAt } }
   static initModel(sequelize: Sequelize): typeof LessonResource {
     LessonResource.init({
