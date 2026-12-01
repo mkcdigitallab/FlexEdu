@@ -53,3 +53,5 @@ export const updateLessonSchema = z.object({
   message: 'Au moins un champ doit être fourni pour la mise à jour.',
 })
 export type UpdateLessonBody = z.infer<typeof updateLessonSchema>
+
+export const reorderLessonsSchema = z.object({ lesson_ids: z.array(z.string().uuid()).min(1).max(200) })
