@@ -1,4 +1,4 @@
-import { HeadObjectCommand, PutObjectCommand, GetObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { DeleteObjectCommand, HeadObjectCommand, PutObjectCommand, GetObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { env } from '../../config/env.js'
 import { ConflictError, NotFoundError } from '../../shared/errors.js'
@@ -25,6 +25,7 @@ export class S3Storage {
       throw new NotFoundError('Fichier introuvable dans le stockage.')
     }
   }
+  async deleteObject(key: string) { const { client, bucket } = this.configuration(); await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key })) }
   async presignGet(key: string) {
     const { client, bucket } = this.configuration()
     return getSignedUrl(client, new GetObjectCommand({ Bucket: bucket, Key: key }), { expiresIn: 300 })
