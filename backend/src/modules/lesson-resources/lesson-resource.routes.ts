@@ -21,3 +21,4 @@ lessonResourceRouter.post('/', authorize('teacher', 'admin'), validateParams(les
 export const resourceDownloadRouter = Router()
 resourceDownloadRouter.use(authenticate)
 resourceDownloadRouter.get('/:resourceId/download', validateParams(resourceIdParamsSchema), asyncHandler(controller.download))
+resourceDownloadRouter.delete('/:resourceId', authorize('teacher', 'admin'), validateParams(resourceIdParamsSchema), asyncHandler(controller.delete))
