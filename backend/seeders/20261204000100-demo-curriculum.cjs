@@ -117,11 +117,11 @@ module.exports = {
       userByEmail.set(email, { id, email, role })
       return id
     }
-    const admin = await ensureUser('admin@flexedu.test', 'Administrateur Démo', 'admin')
+    await ensureUser('admin@flexedu.test', 'Administrateur Démo', 'admin')
     const teacher1 = await ensureUser('teacher@flexedu.test', 'Formateur Démo 1', 'teacher')
     const teacher2 = await ensureUser('teacher2@flexedu.test', 'Formateur Démo 2', 'teacher')
     const learners = []
-    for (const [email, name] of [['learner@cours-alygne.test', 'Apprenant Démo 1'], ['learner2@flexedu.test', 'Apprenant Démo 2'], ['learner3@flexedu.test', 'Apprenant Démo 3'], ['learner4@flexedu.test', 'Apprenant Démo 4']]) {
+    for (const [email, name] of [['learner@flexedu.test', 'Apprenant Démo 1'], ['learner2@flexedu.test', 'Apprenant Démo 2'], ['learner3@flexedu.test', 'Apprenant Démo 3'], ['learner4@flexedu.test', 'Apprenant Démo 4']]) {
       learners.push(await ensureUser(email, name, 'learner'))
     }
 
