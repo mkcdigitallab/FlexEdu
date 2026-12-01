@@ -14,6 +14,10 @@ export const liveParticipantParamsSchema = z.object({
   identity: z.string().uuid(),
 })
 
+export const muteLiveParticipantSchema = z.object({
+  track_sid: z.string().trim().min(1).max(128),
+})
+
 export const createLiveSessionSchema = z.object({
   course_id: z.string().uuid(),
   title: z.string().trim().min(3).max(120),
