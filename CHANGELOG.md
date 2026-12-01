@@ -21,6 +21,7 @@
 - Added private S3-compatible presigned uploads, MIME/size allow-list, server-side object verification, lesson resource records, owner-controlled deletion and five-minute enrolled-only download URLs.
 - Added owner/admin paginated course student listing with search, enrollment status and aggregated progress.
 - Added moderated course reviews (one per enrolled learner), author editing/deletion, admin moderation and SQL-subquery rating aggregates in course JSON.
+- Added idempotent course-completion certificates, private learner downloads as PDF, and public verification by non-guessable code.
 - Added owner/admin module CRUD, atomic module ordering and a curriculum endpoint with duration totals and preview/sequential-access masking.
 - Automatic enrollment completion in the same transaction as the final published lesson completion.
 - Optional payment-provider contract and a local mock adapter. No real payment provider is connected; payments remain disabled by default.
@@ -40,6 +41,8 @@
 - `SEED_DEFAULT_PASSWORD`: required to seed demo users outside production.
 - `PAYMENTS_ENABLED`: defaults to `false`.
 - `PAYMENT_PROVIDER`: defaults to `mock`; mock is forbidden when payments are enabled in production.
+- `UPLOAD_S3_BUCKET`, `UPLOAD_S3_REGION`, `UPLOAD_S3_ACCESS_KEY`, `UPLOAD_S3_SECRET_KEY`, `UPLOAD_S3_ENDPOINT`: private S3-compatible lesson resources.
+- `UPLOAD_MAX_BYTES`: upload limit (10 MiB default, 100 MiB maximum).
 
 ### Breaking changes
 - The default database names are now `flexedu` and `flexedu_test`. Existing deployments are **not renamed automatically**. Keep the existing `DB_NAME` / `DB_TEST_NAME` values in their environment to continue using existing databases; plan any database rename separately with a backup and explicit operational migration.
@@ -47,4 +50,4 @@
 - Course title validation and the database column now allow up to 160 characters. The down migration restores the 64-character limit and may fail if a title longer than 64 characters remains.
 
 ### Not yet delivered
-The full platform scope in `PROMPT_FINALISATION_BACKEND_FLEXEDU.md` remains larger than this hardening pass. Categories as a table, course modules, lesson resources/uploads, quizzes, detailed progress endpoints, certificates, reviews, discussions, notifications/outbox, advanced catalog filters, dashboards, public teacher profiles, real payment gateways, rich demo content, complete OpenAPI route coverage, migration/integration/coverage suites, and Redis-backed rate limiting still require implementation and validation.
+The full platform scope in `PROMPT_FINALISATION_BACKEND_FLEXEDU.md` remains larger than this pass. Quizzes and quiz-gated progression, discussions, notifications/outbox, advanced catalog metadata/filters (language, price, objectives, full-text search), dashboards, public teacher profiles and avatar/course-cover image workflow, real payment gateways, rich demo course/module/lesson/quiz seed data, Redis-backed rate limiting, exhaustive Express-to-OpenAPI route parity, full Supertest/MySQL workflow coverage and ≥80% coverage remain to implement. New migrations have an automated rollback/reapply check in CI; migration data-backfill tests with populated legacy fixtures remain to add.
