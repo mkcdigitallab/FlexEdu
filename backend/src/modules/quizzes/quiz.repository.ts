@@ -1,5 +1,4 @@
 import { Op } from 'sequelize'
-import { Op } from 'sequelize'
 import { sequelize } from '../../database/sequelize.js'
 import { CourseModule } from '../course-modules/course-module.model.js'
 import { Lesson } from '../lessons/lesson.model.js'
