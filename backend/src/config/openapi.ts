@@ -30,6 +30,7 @@ export const openApiDocument = {
     { name: 'Profile' },
     { name: 'Teachers' },
     { name: 'Certificates' },
+    { name: 'Quizzes' },
     { name: 'Sessions' },
     { name: 'Users administration' },
     { name: 'Authorization demos' },
@@ -401,6 +402,37 @@ export const openApiDocument = {
           rating_count: { type: 'integer', minimum: 0 },
           status: { type: 'string', enum: ['draft', 'published', 'archived'] },
         },
+      },
+      CreateQuizInput: {
+        type: 'object',
+        required: ['title', 'questions'],
+        properties: {
+          title: { type: 'string', minLength: 3, maxLength: 160 },
+          module_id: { type: ['string', 'null'], format: 'uuid' },
+          lesson_id: { type: ['string', 'null'], format: 'uuid' },
+          passing_score: { type: 'integer', minimum: 1, maximum: 100, default: 70 },
+          max_attempts: { type: ['integer', 'null'], minimum: 1, maximum: 20 },
+          time_limit_minutes: { type: ['integer', 'null'], minimum: 1, maximum: 240 },
+          shuffle_questions: { type: 'boolean', default: false },
+          is_published: { type: 'boolean', default: false },
+          questions: { type: 'array', minItems: 1, maxItems: 50, items: { $ref: '#/components/schemas/QuizQuestionInput' } },
+        },
+      },
+      QuizQuestionInput: {
+        type: 'object',
+        required: ['type', 'prompt', 'options'],
+        properties: {
+          type: { type: 'string', enum: ['single', 'multiple', 'true_false'] },
+          prompt: { type: 'string', minLength: 5, maxLength: 3000 },
+          explanation: { type: ['string', 'null'] },
+          points: { type: 'integer', minimum: 1, maximum: 100, default: 1 },
+          options: { type: 'array', minItems: 2, maxItems: 6, items: { type: 'object', required: ['label', 'is_correct'], properties: { label: { type: 'string', maxLength: 500 }, is_correct: { type: 'boolean' } } } },
+        },
+      },
+      SubmitQuizAttemptInput: {
+        type: 'object',
+        required: ['answers'],
+        properties: { answers: { type: 'array', maxItems: 50, items: { type: 'object', required: ['question_id', 'option_ids'], properties: { question_id: { type: 'string', format: 'uuid' }, option_ids: { type: 'array', maxItems: 6, items: { type: 'string', format: 'uuid' } } } } } },
       },
       BulkEnrollStudentsInput: {
         type: 'object',
@@ -1306,6 +1338,37 @@ export const openApiDocument = {
         parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } }],
         responses: { '200': { description: 'Profil public, URL d’avatar temporaire et cours publiés' }, '404': error('Formateur introuvable') },
       },
+    },
+    '/courses/{courseId}/quizzes': {
+      get: {
+        tags: ['Quizzes'], operationId: 'listCourseQuizzes', summary: 'Liste les quiz publiés ou tous les quiz du formateur propriétaire',
+        security: [{ bearerAuth: [] }, {}],
+        parameters: [{ in: 'path', name: 'courseId', required: true, schema: { type: 'string', format: 'uuid' } }],
+        responses: { '200': { description: 'Quiz; les bonnes réponses sont masquées aux apprenants' }, '403': error('Inscription requise') },
+      },
+      post: {
+        ...secured, tags: ['Quizzes'], operationId: 'createCourseQuiz', summary: 'Crée un quiz avec ses questions et choix',
+        parameters: [{ in: 'path', name: 'courseId', required: true, schema: { type: 'string', format: 'uuid' } }],
+        requestBody: body('CreateQuizInput'),
+        responses: { '201': { description: 'Quiz créé' }, '403': error('Formateur propriétaire ou administrateur requis'), '422': error('Question ou rattachement invalide') },
+      },
+    },
+    '/quizzes/{quizId}': {
+      get: { tags: ['Quizzes'], operationId: 'showQuiz', summary: 'Consulte un quiz sans révéler les bonnes réponses', security: [{ bearerAuth: [] }, {}], parameters: [{ in: 'path', name: 'quizId', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '200': { description: 'Détail du quiz' }, '403': error('Inscription requise') } },
+      patch: { ...secured, tags: ['Quizzes'], operationId: 'updateQuiz', summary: 'Modifie les paramètres d’un quiz', parameters: [{ in: 'path', name: 'quizId', required: true, schema: { type: 'string', format: 'uuid' } }], requestBody: { required: true, ...json({ type: 'object', properties: { title: { type: 'string' }, passing_score: { type: 'integer' }, max_attempts: { type: ['integer', 'null'] }, time_limit_minutes: { type: ['integer', 'null'] }, shuffle_questions: { type: 'boolean' }, is_published: { type: 'boolean' } } }) }, responses: { '200': { description: 'Quiz modifié' }, '403': error('Droits insuffisants') } },
+      delete: { ...secured, tags: ['Quizzes'], operationId: 'deleteQuiz', summary: 'Supprime un quiz sans tentative', parameters: [{ in: 'path', name: 'quizId', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '204': { description: 'Quiz supprimé' }, '409': error('Le quiz possède déjà des tentatives') } },
+    },
+    '/quizzes/{quizId}/questions': {
+      put: { ...secured, tags: ['Quizzes'], operationId: 'replaceQuizQuestions', summary: 'Remplace les questions avant la première tentative', parameters: [{ in: 'path', name: 'quizId', required: true, schema: { type: 'string', format: 'uuid' } }], requestBody: { required: true, ...json({ type: 'object', required: ['questions'], properties: { questions: { type: 'array', items: { $ref: '#/components/schemas/QuizQuestionInput' } } } }) }, responses: { '200': { description: 'Questions remplacées' }, '409': error('Le quiz possède déjà des tentatives') } },
+    },
+    '/quizzes/{quizId}/attempts': {
+      post: { ...secured, tags: ['Quizzes'], operationId: 'startQuizAttempt', summary: 'Démarre une tentative pour un apprenant inscrit', parameters: [{ in: 'path', name: 'quizId', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '201': { description: 'Tentative démarrée' }, '409': error('Nombre maximal de tentatives atteint') } },
+    },
+    '/quizzes/{quizId}/attempts/me': {
+      get: { ...secured, tags: ['Quizzes'], operationId: 'listMyQuizAttempts', summary: 'Liste les tentatives de l’apprenant connecté', parameters: [{ in: 'path', name: 'quizId', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '200': { description: 'Historique des tentatives' } } },
+    },
+    '/quiz-attempts/{attemptId}/submit': {
+      post: { ...secured, tags: ['Quizzes'], operationId: 'submitQuizAttempt', summary: 'Soumet les réponses et calcule le score côté serveur', parameters: [{ in: 'path', name: 'attemptId', required: true, schema: { type: 'string', format: 'uuid' } }], requestBody: body('SubmitQuizAttemptInput'), responses: { '200': { description: 'Score, résultat et explications' }, '409': error('Tentative expirée ou déjà soumise') } },
     },
     '/certificates/me': {
       get: {
