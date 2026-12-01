@@ -101,7 +101,6 @@ describe('LiveSessionService', () => {
     expect(result.muted).toBe(true)
     expect(getParticipant).toHaveBeenCalledWith(session.roomName, 'b6f90e5c-b25a-44b9-9bc5-9a686c49eb64')
     expect(mutePublishedTrack).toHaveBeenCalledWith(session.roomName, 'b6f90e5c-b25a-44b9-9bc5-9a686c49eb64', 'TR_AUDIO_1', true)
-    )
   })
 
   it('does not allow a teacher to remove themselves', async () => {
