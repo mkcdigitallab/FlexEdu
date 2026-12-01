@@ -45,6 +45,19 @@ export class LessonController {
     response.status(204).send()
   }
 
+  reorder = async (request: Request, response: Response): Promise<void> => {
+    const { courseId } = request.validated?.params as CourseIdParams
+    const { lesson_ids } = request.validated?.body as { lesson_ids: string[] }
+    sendSuccess(response, await this.service.reorder(courseId, lesson_ids, this.requester(request)!))
+  }
+
+  duplicate = async (request: Request, response: Response): Promise<void> => {
+    const { courseId, lessonId } = request.validated?.params as LessonParams
+    const lesson = await this.service.duplicate(courseId, lessonId, this.requester(request)!)
+    response.location(`/api/courses/${courseId}/lessons/${lesson.id}`)
+    sendSuccess(response, lesson, 201)
+  }
+
   complete = async (request: Request, response: Response): Promise<void> => {
     const { courseId, lessonId } = request.validated?.params as LessonParams
     const result = await this.service.complete(
