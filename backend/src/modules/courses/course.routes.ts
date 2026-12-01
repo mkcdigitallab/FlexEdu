@@ -47,7 +47,7 @@ courseRouter.get(
 courseRouter.get(
   '/mine',
   authenticate,
-  authorize('teacher'),
+  authorize('teacher', 'admin'),
   validateQuery(listTeacherCoursesSchema),
   asyncHandler(courseController.mine),
 )
