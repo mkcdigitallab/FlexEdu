@@ -12,6 +12,7 @@ import { courseModuleParamsSchema, createCourseModuleSchema, reorderCourseModule
 
 const controller = new CourseModuleController(new CourseModuleService(new CourseModuleRepository(), new CourseRepository(), new EnrollmentRepository(), new LessonRepository()))
 export const courseModuleRouter = Router({ mergeParams: true })
+export const courseCurriculumRouter = Router({ mergeParams: true })
 courseModuleRouter.use(optionalAuthenticate)
 courseModuleRouter.get('/', validateParams(courseModuleParamsSchema), asyncHandler(controller.list))
 courseModuleRouter.post('/', authorize('teacher', 'admin'), validateParams(courseModuleParamsSchema), validateBody(createCourseModuleSchema), asyncHandler(controller.create))
@@ -19,3 +20,6 @@ courseModuleRouter.put('/order', authorize('teacher', 'admin'), validateParams(c
 courseModuleRouter.get('/curriculum', validateParams(courseModuleParamsSchema), asyncHandler(controller.curriculum))
 courseModuleRouter.patch('/:moduleId', authorize('teacher', 'admin'), validateParams(courseModuleParamsSchema), validateBody(updateCourseModuleSchema), asyncHandler(controller.update))
 courseModuleRouter.delete('/:moduleId', authorize('teacher', 'admin'), validateParams(courseModuleParamsSchema), asyncHandler(controller.delete))
+
+courseCurriculumRouter.use(optionalAuthenticate)
+courseCurriculumRouter.get('/', validateParams(courseModuleParamsSchema), asyncHandler(controller.curriculum))
