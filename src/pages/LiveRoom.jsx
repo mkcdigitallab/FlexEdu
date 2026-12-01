@@ -182,7 +182,12 @@ export function LiveRoom() {
         connectedRoom.on(RoomEvent.TrackSubscribed, participantsChanged)
         connectedRoom.on(RoomEvent.TrackUnsubscribed, participantsChanged)
         connectedRoom.on(RoomEvent.LocalTrackPublished, participantsChanged)
-        connectedRoom.on(RoomEvent.LocalTrackUnpublished, participantsChanged)
+        connectedRoom.on(RoomEvent.LocalTrackUnpublished, (publication) => {
+          participantsChanged()
+          if (publication.source === Track.Source.ScreenShare) {
+            setScreenShareEnabled(false)
+          }
+        })
         connectedRoom.on(RoomEvent.ParticipantConnected, participantsChanged)
         connectedRoom.on(RoomEvent.ParticipantDisconnected, participantsChanged)
         connectedRoom.on(RoomEvent.DataReceived, receiveData)
