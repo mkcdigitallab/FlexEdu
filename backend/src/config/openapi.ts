@@ -349,7 +349,8 @@ export const openApiDocument = {
           },
           category: {
             type: 'string',
-            enum: ['Dev', 'Data', 'other'],
+            example: 'dev',
+            description: 'Slug d’une catégorie active. Dev/Data restent acceptés comme alias historiques.',
             default: 'other',
           },
         },
