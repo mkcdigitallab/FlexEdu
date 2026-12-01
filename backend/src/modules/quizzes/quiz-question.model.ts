@@ -1,0 +1,7 @@
+import { CreationOptional, DataTypes, ForeignKey, InferAttributes, InferCreationAttributes, Model, Sequelize } from 'sequelize'
+import { Quiz } from './quiz.model.js'
+export type QuizQuestionType = 'single' | 'multiple' | 'true_false'
+export class QuizQuestion extends Model<InferAttributes<QuizQuestion>, InferCreationAttributes<QuizQuestion>> {
+ declare id: CreationOptional<string>; declare quizId: ForeignKey<Quiz['id']>; declare type: QuizQuestionType; declare prompt: string; declare explanation: CreationOptional<string | null>; declare points: CreationOptional<number>; declare position: number; declare createdAt: CreationOptional<Date>; declare updatedAt: CreationOptional<Date>
+ static initModel(sequelize: Sequelize) { QuizQuestion.init({id:{type:DataTypes.UUID,defaultValue:DataTypes.UUIDV4,primaryKey:true},quizId:{type:DataTypes.UUID,allowNull:false,field:'quiz_id'},type:{type:DataTypes.ENUM('single','multiple','true_false'),allowNull:false},prompt:{type:DataTypes.TEXT,allowNull:false},explanation:{type:DataTypes.TEXT,allowNull:true},points:{type:DataTypes.INTEGER,allowNull:false,defaultValue:1},position:{type:DataTypes.INTEGER,allowNull:false},createdAt:{type:DataTypes.DATE,allowNull:false,field:'created_at'},updatedAt:{type:DataTypes.DATE,allowNull:false,field:'updated_at'}},{sequelize,tableName:'quiz_questions',modelName:'QuizQuestion',underscored:true,timestamps:true,indexes:[{unique:true,fields:['quiz_id','position'],name:'quiz_questions_position_uq'}]});return QuizQuestion }
+}
