@@ -37,7 +37,7 @@ export class CourseController {
     try {
       const query = request.validated?.query as ListTeacherCoursesQuery
       const { items, pagination } = await this.courseService.listByTeacher(
-        request.auth!.userId,
+        request.auth!.role === 'admin' ? undefined : request.auth!.userId,
         query,
       )
 
