@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { authenticate, optionalAuthenticate, authorize } from '../../middlewares/authenticate.js'
+import { optionalAuthenticate, authorize } from '../../middlewares/authenticate.js'
 import { validateBody, validateParams } from '../../middlewares/validate.js'
 import { asyncHandler } from '../../shared/async-handler.js'
 import { CourseRepository } from '../courses/course.repository.js'
