@@ -12,6 +12,7 @@ import {
   liveJoinRequestParamsSchema,
   liveParticipantParamsSchema,
   liveSessionIdSchema,
+  muteLiveParticipantSchema,
   requestLiveSessionAccessSchema,
   updateLiveSessionSchema,
 } from './live-session.schema.js'
@@ -153,6 +154,18 @@ liveSessionRouter.patch(
       response,
       await service.decideJoinRequest(id, requestId, status, requester(request)),
     )
+  }),
+)
+
+liveSessionRouter.patch(
+  '/:id/participants/:identity/mute',
+  authorize('teacher', 'admin'),
+  validateParams(liveParticipantParamsSchema),
+  validateBody(muteLiveParticipantSchema),
+  asyncHandler(async (request, response) => {
+    const { id, identity } = request.validated?.params as typeof liveParticipantParamsSchema._output
+    const { track_sid: trackSid } = request.validated?.body as typeof muteLiveParticipantSchema._output
+    sendSuccess(response, await service.muteParticipant(id, identity, trackSid, requester(request)))
   }),
 )
 
