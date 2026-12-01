@@ -38,11 +38,16 @@ export class CourseModuleService {
     if (!item) throw new NotFoundError('Module introuvable.')
     const lessons = await this.lessons.listByCourse(courseId, false)
     if (lessons.some((lesson) => lesson.moduleId === moduleId)) throw new ConflictError('Ce module contient encore des leçons. Déplacez-les ou supprimez-les avant de supprimer le module.')
-    await this.modules.delete(item)
+    try { await this.modules.delete(item) } catch (error) {
+      if (error instanceof Error && error.message === 'MODULE_NOT_EMPTY') throw new ConflictError('Ce module contient encore des leçons. Déplacez-les ou supprimez-les avant de supprimer le module.')
+      throw error
+    }
   }
   async reorder(courseId: string, moduleIds: string[], requester: RequesterContext) {
     await this.assertManager(courseId, requester)
-    try { return (await this.modules.reorder(courseId, moduleIds)).map((item) => item.toSafeJSON()) } catch { throw new ValidationError('La liste doit contenir exactement tous les modules du cours.') }
+    const existing = await this.modules.list(courseId, false)
+    if (existing.length !== moduleIds.length || new Set(moduleIds).size !== moduleIds.length || moduleIds.some((id) => !existing.some((item) => item.id === id))) throw new ValidationError('La liste doit contenir exactement tous les modules du cours.')
+    return (await this.modules.reorder(courseId, moduleIds)).map((item) => item.toSafeJSON())
   }
   async curriculum(courseId: string, requester?: RequesterContext) {
     const { canManage } = await this.access(courseId, requester)
