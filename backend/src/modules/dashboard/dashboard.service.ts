@@ -39,11 +39,11 @@ export class DashboardService {
       CourseReview.findAll({ attributes: ['rating'], where: { isApproved: true }, include: [{ model: Course, as: 'course', where: { teacherId: userId }, attributes: [] }] }),
       this.selectRows<SqlRow>(
         `SELECT c.id AS course_id, c.title,
-          (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS students,
+          (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id AND e.status IN ('active', 'completed')) AS students,
           (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id AND e.status = 'completed') AS completed_enrollments,
           (SELECT ROUND(AVG(r.rating), 2) FROM course_reviews r WHERE r.course_id = c.id AND r.is_approved = 1) AS rating_average,
           (SELECT COUNT(*) FROM course_reviews r WHERE r.course_id = c.id AND r.is_approved = 1) AS rating_count,
-          (SELECT ROUND(AVG(qa.score), 2) FROM quizzes q INNER JOIN quiz_attempts qa ON qa.quiz_id = q.id WHERE q.course_id = c.id AND qa.submitted_at IS NOT NULL) AS quiz_average
+          (SELECT ROUND(AVG(qa.score), 2) FROM quizzes q INNER JOIN quiz_attempts qa ON qa.quiz_id = q.id INNER JOIN enrollments qe ON qe.id = qa.enrollment_id AND qe.status IN ('active', 'completed') WHERE q.course_id = c.id AND qa.submitted_at IS NOT NULL) AS quiz_average
         FROM courses c WHERE c.teacher_id = :teacherId ORDER BY students DESC, c.created_at DESC`,
         { teacherId: userId },
       ),
@@ -51,6 +51,7 @@ export class DashboardService {
         `SELECT l.id AS lesson_id, l.title, c.id AS course_id, c.title AS course_title,
           COUNT(lp.id) AS unfinished_progress_count
         FROM lesson_progress lp
+        INNER JOIN enrollments e ON e.id = lp.enrollment_id AND e.status = 'active'
         INNER JOIN lessons l ON l.id = lp.lesson_id
         INNER JOIN courses c ON c.id = l.course_id
         WHERE c.teacher_id = :teacherId AND lp.completed = 0
@@ -117,7 +118,7 @@ export class DashboardService {
       LiveSession.count({ where: { status: 'live' } }),
       this.selectRows<SqlRow>(
         `SELECT c.id AS course_id, c.title, COUNT(e.id) AS enrollment_count
-        FROM courses c LEFT JOIN enrollments e ON e.course_id = c.id
+        FROM courses c LEFT JOIN enrollments e ON e.course_id = c.id AND e.status IN ('active', 'completed')
         WHERE c.status <> 'archived'
         GROUP BY c.id, c.title
         ORDER BY enrollment_count DESC, c.created_at DESC
