@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createLessonSchema, updateLessonSchema } from './lesson.schema.js'
+import { createLessonSchema, reorderLessonsSchema, updateLessonSchema } from './lesson.schema.js'
 
 describe('lesson schemas', () => {
   it('valide une leçon et applique le statut non publié par défaut', () => {
@@ -26,6 +26,11 @@ describe('lesson schemas', () => {
   it('valide les types de leçons et les slugs', () => {
     expect(createLessonSchema.safeParse({ title: 'Une leçon', content: 'Texte', lesson_type: 'audio' }).success).toBe(false)
     expect(updateLessonSchema.safeParse({ slug: 'Slug invalide' }).success).toBe(false)
+  })
+
+  it('valide une liste non vide d’identifiants UUID pour le réordonnancement', () => {
+    expect(reorderLessonsSchema.safeParse({ lesson_ids: [] }).success).toBe(false)
+    expect(reorderLessonsSchema.safeParse({ lesson_ids: ['bad-id'] }).success).toBe(false)
   })
 
   it('refuse une mise à jour vide', () => {
