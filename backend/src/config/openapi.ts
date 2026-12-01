@@ -110,7 +110,7 @@ export const openApiDocument = {
         type: 'object',
         required: ['email', 'password'],
         properties: {
-          email: { type: 'string', format: 'email',example:'teacher@cours-alygne.test' },
+          email: { type: 'string', format: 'email',example:'teacher@flexedu.test' },
           password: { type: 'string', format: 'password',example: 'Password123!'},
         },
       },
@@ -201,7 +201,7 @@ export const openApiDocument = {
         properties: {
           id: { type: 'string', format: 'uuid' },
           teacher_id: { type: 'string', format: 'uuid' },
-          title: { type: 'string', example: 'Introduction à TypeScript' },
+          title: { type: 'string', maxLength: 160, example: 'Introduction à TypeScript' },
           description: { type: ['string', 'null'] },
           level: { type: 'string', enum: ['beginner', 'intermediate', 'advanced'] },
           category: { type: 'string', enum: ['Dev', 'Data', 'other'] },
@@ -282,7 +282,7 @@ export const openApiDocument = {
           title: {
             type: 'string',
             minLength: 3,
-            maxLength: 64,
+            maxLength: 160,
             example: 'Maîtriser Docker et Node.js',
           },
           description: {
@@ -305,7 +305,7 @@ export const openApiDocument = {
       UpdateCourseInput: {
         type: 'object',
         properties: {
-          title: { type: 'string', minLength: 3, maxLength: 64 },
+          title: { type: 'string', minLength: 3, maxLength: 160 },
           description: { type: ['string', 'null'], maxLength: 5000 },
           level: { type: 'string', enum: ['beginner', 'intermediate', 'advanced'] },
           category: { type: 'string', enum: ['Dev', 'Data', 'other'] },
@@ -664,7 +664,7 @@ export const openApiDocument = {
           {
             in: 'query',
             name: 'search',
-            schema: { type: 'string', maxLength: 64 },
+            schema: { type: 'string', maxLength: 160 },
           },
           {
             in: 'query',
