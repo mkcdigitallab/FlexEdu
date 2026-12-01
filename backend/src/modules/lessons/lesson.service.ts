@@ -131,7 +131,11 @@ export class LessonService {
       throw new ForbiddenError('Terminez les leçons précédentes pour continuer.')
     }
 
-    await this.progress.markCompleted(enrollment.id, lessonId)
+    if (this.progress.completeLessonAndUpdateEnrollment) {
+      await this.progress.completeLessonAndUpdateEnrollment(enrollment.id, courseId, lessonId)
+    } else {
+      await this.progress.markCompleted(enrollment.id, lessonId)
+    }
     return { lesson_id: lessonId, completed: true }
   }
 
