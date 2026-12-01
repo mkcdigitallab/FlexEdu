@@ -27,7 +27,7 @@ const controller = new LessonController(
   ),
 )
 
-const progressController = new LearningProgressController(new LearningProgressService(new CourseRepository(), new EnrollmentRepository(), new LessonRepository(), new LessonProgressRepository()))
+const progressController = new LearningProgressController(new LearningProgressService(new CourseRepository(), new EnrollmentRepository(), new LessonRepository(), new LessonProgressRepository(), new QuizRepository()))
 
 export const lessonRouter = Router({ mergeParams: true })
 
