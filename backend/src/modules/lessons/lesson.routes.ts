@@ -14,6 +14,7 @@ import { LearningProgressService } from './learning-progress.service.js'
 import { saveLessonPositionSchema } from './learning-progress.schema.js'
 import { CertificateRepository } from '../certificates/certificate.repository.js'
 import { CertificateService } from '../certificates/certificate.service.js'
+import { QuizRepository } from '../quizzes/quiz.repository.js'
 
 const controller = new LessonController(
   new LessonService(
@@ -22,6 +23,7 @@ const controller = new LessonController(
     new EnrollmentRepository(),
     new LessonProgressRepository(),
     new CertificateService(new CertificateRepository()),
+  new QuizRepository(),
   ),
 )
 
