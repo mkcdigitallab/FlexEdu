@@ -9,6 +9,7 @@ import { LiveJoinRequest } from '../modules/live-sessions/live-join-request.mode
 import { LiveSession } from '../modules/live-sessions/live-session.model.js'
 import { Lesson } from '../modules/lessons/lesson.model.js'
 import { LessonProgress } from '../modules/lessons/lesson-progress.model.js'
+import { LessonResource } from '../modules/lesson-resources/lesson-resource.model.js'
 import { User } from '../modules/users/user.model.js'
 import { sequelize } from './sequelize.js'
 
@@ -29,6 +30,7 @@ export function initializeModels(): void {
   LiveJoinRequest.initModel(sequelize)
   Lesson.initModel(sequelize)
   LessonProgress.initModel(sequelize)
+  LessonResource.initModel(sequelize)
 
   // 2. Associations Auth
   User.hasMany(RefreshToken, {
@@ -120,6 +122,8 @@ export function initializeModels(): void {
   LessonProgress.belongsTo(Enrollment, { foreignKey: 'enrollmentId', as: 'enrollment' })
   Lesson.hasMany(LessonProgress, { foreignKey: 'lessonId', as: 'progress', onDelete: 'CASCADE' })
   LessonProgress.belongsTo(Lesson, { foreignKey: 'lessonId', as: 'lesson' })
+  Lesson.hasMany(LessonResource, { foreignKey: 'lessonId', as: 'resources', onDelete: 'CASCADE' })
+  LessonResource.belongsTo(Lesson, { foreignKey: 'lessonId', as: 'lesson' })
 
   User.hasMany(LiveSession, {
     foreignKey: 'teacherId',
@@ -144,4 +148,5 @@ export const Models = {
   LiveJoinRequest,
   Lesson,
   LessonProgress,
+  LessonResource,
 }
