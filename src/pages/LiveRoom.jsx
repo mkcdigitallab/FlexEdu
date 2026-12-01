@@ -5,9 +5,38 @@ import { useAuth } from '../context/useAuth.js'
 import { liveSessionsApi } from '../services/api.js'
 import { Header } from '../components/Header.jsx'
 
-function VideoTile({ participant, revision }) {
+
+function LiveIcon({ name, size = 19 }) {
+  const common = {
+    width: size,
+    height: size,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.8,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    'aria-hidden': true,
+  }
+  const paths = {
+    mic: <><rect x="9" y="2.5" width="6" height="12" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8" /></>,
+    micOff: <><path d="M9 9v2.5a3 3 0 0 0 5.1 2.1M15 9V5.5a3 3 0 0 0-5.8-1M5.5 11.5a6.5 6.5 0 0 0 11 4.6M12 18v3m-4 0h8M3 3l18 18" /></>,
+    camera: <><rect x="3" y="6" width="13" height="12" rx="2.5" /><path d="m16 10 5-3v10l-5-3z" /></>,
+    cameraOff: <><path d="m3 3 18 18M10 6h4a2 2 0 0 1 2 2v2l5-3v10l-3.2-1.9M7 6.5 3 6v12h13" /></>,
+    screen: <><rect x="3" y="3" width="18" height="14" rx="2" /><path d="M8 21h8m-4-4v4m-3-10 3-3 3 3" /></>,
+    users: <><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20" /><circle cx="10" cy="8" r="3.5" /><path d="M17 4.7a3.5 3.5 0 0 1 0 6.6M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.3" /></>,
+    chat: <><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z" /><path d="M8 11h8m-8 3h5" /></>,
+    expand: <><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" /></>,
+    phone: <><path d="M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2a14 14 0 0 1-8-8l2-2-2-5Z" /></>,
+    close: <><path d="m6 6 12 12M18 6 6 18" /></>,
+    record: <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" /></>,
+  }
+  return <svg {...common}>{paths[name] || paths.chat}</svg>
+}
+
+function VideoTile({ participant, revision, source = Track.Source.Camera }) {
   const videoRef = useRef(null)
-  const publication = participant.getTrackPublication(Track.Source.Camera)
+  const publication = participant.getTrackPublication(source)
   const track = publication?.track
 
   useEffect(() => {
@@ -20,7 +49,7 @@ function VideoTile({ participant, revision }) {
   }, [track, revision])
 
   return (
-    <article className="live-video-tile">
+    <article className={source === Track.Source.ScreenShare ? 'live-video-tile live-screen-tile' : 'live-video-tile'}>
       {track ? (
         <video ref={videoRef} autoPlay playsInline muted={participant.isLocal} />
       ) : (
@@ -28,7 +57,7 @@ function VideoTile({ participant, revision }) {
           {(participant.name || participant.identity || 'A').slice(0, 1).toUpperCase()}
         </div>
       )}
-      <span>{participant.isLocal ? 'Vous' : participant.name || participant.identity}</span>
+      <span>{source === Track.Source.ScreenShare ? 'Partage d’écran · ' : ''}{participant.isLocal ? 'Vous' : participant.name || participant.identity}</span>
     </article>
   )
 }
@@ -70,6 +99,8 @@ export function LiveRoom() {
   const [message, setMessage] = useState('')
   const [microphoneEnabled, setMicrophoneEnabled] = useState(false)
   const [cameraEnabled, setCameraEnabled] = useState(false)
+  const [screenShareEnabled, setScreenShareEnabled] = useState(false)
+  const [activePanel, setActivePanel] = useState('chat')
   const [canPublish, setCanPublish] = useState(false)
   const [revision, setRevision] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -81,6 +112,7 @@ export function LiveRoom() {
   const [joinRequests, setJoinRequests] = useState([])
   const [busyRequestId, setBusyRequestId] = useState('')
   const chatEndRef = useRef(null)
+  const stageRef = useRef(null)
   const canManage = Boolean(
     session &&
       (user?.role === 'admin' ||
@@ -126,6 +158,7 @@ export function LiveRoom() {
       setWaitingRoomStatus('')
       setMicrophoneEnabled(false)
       setCameraEnabled(false)
+      setScreenShareEnabled(false)
       setMessages([])
       try {
         if (inviteToken) {
@@ -257,6 +290,31 @@ export function LiveRoom() {
     }
   }
 
+  async function toggleScreenShare() {
+    if (!room || !canPublish) return
+    const enabled = !screenShareEnabled
+    try {
+      await room.localParticipant.setScreenShareEnabled(enabled)
+      setScreenShareEnabled(enabled)
+      setRevision((value) => value + 1)
+      setError('')
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
+  async function toggleFullscreen() {
+    try {
+      if (!document.fullscreenElement) {
+        await stageRef.current?.requestFullscreen?.()
+      } else {
+        await document.exitFullscreen()
+      }
+    } catch {
+      setError('Le mode plein écran n’est pas disponible sur cet appareil.')
+    }
+  }
+
   async function sendMessage(event) {
     event.preventDefault()
     const text = message.trim()
@@ -326,76 +384,90 @@ export function LiveRoom() {
   const participants = room
     ? [room.localParticipant, ...room.remoteParticipants.values()]
     : []
-
-  return (
+   return (
     <>
       <Header />
-      <main className="live-room-page">
-        <div className="live-room-heading">
-          <div>
-            <Link className="back" to="/live">← Retour aux lives</Link>
-            <span className="kicker">SALLE DE COURS EN DIRECT</span>
+      <main className="live-room-page live-meet-page">
+        <div className="live-room-heading live-meet-heading">
+          <div className="live-meet-title">
+            <Link className="back live-back-link" to="/live">
+              <span aria-hidden="true">←</span> Mes sessions
+            </Link>
+            <div className="live-meet-eyebrow">
+              <span className={room ? 'live-pulse is-active' : 'live-pulse'} />
+              {loading ? 'Connexion à la salle' : disconnected ? 'Connexion interrompue' : room ? 'Session en direct' : 'Salle de cours'}
+            </div>
             <h1>{session?.title || 'Connexion au live…'}</h1>
-            <p>{session?.course?.title || 'Vidéo, audio et chat en direct'}</p>
+            <p>{session?.course?.title || 'Votre espace de cours en direct'}</p>
           </div>
-          <span className="live-room-indicator">
-            <i />
-            {loading
-              ? 'CONNEXION…'
-              : disconnected
-                ? 'DÉCONNECTÉ'
-                : room
-                  ? 'EN DIRECT'
-                  : 'NON CONNECTÉ'}
-          </span>
+          <div className="live-meet-heading-meta">
+            <span className="live-secure-badge"><i /> Connexion sécurisée</span>
+            <span className="live-room-indicator">
+              <i />
+              {loading ? 'CONNEXION…' : disconnected ? 'DÉCONNECTÉ' : room ? 'EN DIRECT' : 'NON CONNECTÉ'}
+            </span>
+          </div>
         </div>
 
         {error && (
-          <div className="alert" role="alert">
-            {error}
+          <div className="alert live-meet-alert" role="alert">
+            <span>{error}</span>
             {!room && !loading && (
-              <button
-                type="button"
-                onClick={() => setConnectionAttempt((attempt) => attempt + 1)}
-              >
+              <button type="button" onClick={() => setConnectionAttempt((attempt) => attempt + 1)}>
                 Réessayer
               </button>
             )}
           </div>
         )}
         {disconnected && (
-          <div className="alert" role="status">
-            Le live est terminé ou la connexion a été interrompue.{' '}
-            <Link to="/live">Retour aux lives</Link>
+          <div className="alert live-meet-alert" role="status">
+            <span>Le live est terminé ou la connexion a été interrompue.</span>
+            <Link to="/live">Retour aux sessions</Link>
           </div>
         )}
         {session?.recording_status === 'recording' && (
-          <div className="live-recording-notice" role="status">
-            Cet échange est en cours d’enregistrement.
+          <div className="live-recording-notice live-meet-recording" role="status">
+            <i /> Enregistrement en cours
           </div>
         )}
 
         {loading ? (
-          <div className="state"><i className="spinner" />Connexion à la salle…</div>
+          <div className="live-meet-loading"><i className="spinner" />Connexion à la salle…</div>
         ) : waitingRoomStatus === 'pending' ? (
-          <section className="live-admission-state" role="status">
-            <h2>Demande envoyée</h2>
-            <p>Le formateur doit accepter votre demande avant votre entrée dans le live.</p>
-            <span>Cette page se mettra à jour automatiquement.</span>
+          <section className="live-admission-state live-meet-admission" role="status">
+            <span className="live-admission-symbol"><LiveIcon name="users" size={28} /></span>
+            <h2>Votre demande a bien été envoyée</h2>
+            <p>Le formateur doit autoriser votre entrée. Gardez cette page ouverte, nous vous préviendrons dès qu’une décision sera prise.</p>
+            <span className="live-waiting-indicator"><i /> En attente de validation</span>
           </section>
         ) : waitingRoomStatus === 'rejected' ? (
-          <section className="live-admission-state" role="status">
-            <h2>Demande refusée</h2>
-            <p>Le formateur n’a pas autorisé votre accès à ce live.</p>
+          <section className="live-admission-state live-meet-admission" role="status">
+            <span className="live-admission-symbol"><LiveIcon name="close" size={28} /></span>
+            <h2>Accès non autorisé</h2>
+            <p>Le formateur n’a pas autorisé votre accès à cette session.</p>
+            <Link className="btn btn-outline" to="/live">Revenir aux sessions</Link>
           </section>
         ) : (
-          <div className="live-room-layout">
-            <section className="live-stage" aria-label="Participants au live">
-              <div className="live-video-grid">
-                {participants.map((participant) => (
+          <div className="live-room-layout live-meet-layout">
+            <section className="live-stage live-meet-stage" ref={stageRef} aria-label="Salle vidéo">
+              <div className="live-stage-topbar">
+                <div>
+                  <span className="live-stage-live"><i /> EN DIRECT</span>
+                  <span className="live-stage-course">{session?.course?.title || 'Salle de cours'}</span>
+                </div>
+                <div className="live-stage-count">
+                  <LiveIcon name="users" size={16} />
+                  <strong>{participants.length}</strong>
+                  <span>{participants.length > 1 ? 'participants' : 'participant'}</span>
+                </div>
+              </div>
+
+              <div className={videoTiles.some((tile) => tile.source === Track.Source.ScreenShare) ? 'live-video-grid live-video-grid-screen' : 'live-video-grid live-video-grid-meet'}>
+                {videoTiles.map(({ participant, source }) => (
                   <VideoTile
-                    key={participant.identity}
+                    key={`${participant.identity}-${source}`}
                     participant={participant}
+                    source={source}
                     revision={revision}
                   />
                 ))}
@@ -403,73 +475,76 @@ export function LiveRoom() {
                   <AudioOutput key={`audio-${participant.identity}`} participant={participant} />
                 ))}
                 {!participants.length && (
-                  <div className="state">Aucun participant connecté.</div>
+                  <div className="live-stage-empty">
+                    <span><LiveIcon name="users" size={30} /></span>
+                    <h2>Votre salle est prête</h2>
+                    <p>Les participants apparaîtront ici dès leur arrivée.</p>
+                  </div>
                 )}
               </div>
-              <div className="live-controls">
-                {!canPublish && (
-                  <p role="status">Vous suivez le cours en lecture seule.</p>
-                )}
-                {canPublish && <button type="button" disabled={!room} onClick={toggleMicrophone}>
-                  {microphoneEnabled ? 'Couper le micro' : 'Activer le micro'}
-                </button>}
-                {canPublish && <button type="button" disabled={!room} onClick={toggleCamera}>
-                  {cameraEnabled ? 'Couper la caméra' : 'Activer la caméra'}
-                </button>}
-                {canManage && session?.recording_status !== 'recording' && (
-                  <button
-                    type="button"
-                    disabled={!room || busy}
-                    onClick={() => updateRecording('start')}
-                  >
-                    {busy ? 'Patientez…' : 'Démarrer l’enregistrement'}
-                  </button>
-                )}
-                {canManage && session?.recording_status === 'recording' && (
-                  <button
-                    type="button"
-                    disabled={!room || busy}
-                    onClick={() => updateRecording('stop')}
-                  >
-                    {busy ? 'Patientez…' : 'Arrêter l’enregistrement'}
-                  </button>
-                )}
+
+              <div className="live-stage-footer">
+                {!canPublish && <span className="live-viewer-note">Vous participez en mode écoute.</span>}
+                {canPublish && <span className="live-viewer-note">Vos commandes de participation</span>}
+                <button className="live-fullscreen-button" type="button" onClick={toggleFullscreen} title="Plein écran" aria-label="Afficher la vidéo en plein écran">
+                  <LiveIcon name="expand" size={17} />
+                </button>
+              </div>
+
+              <div className="live-controls live-meet-controls">
+                <div className="live-control-group">
+                  {canPublish && (
+                    <>
+                      <button className={microphoneEnabled ? 'live-control-button is-on' : 'live-control-button'} type="button" disabled={!room} onClick={toggleMicrophone} aria-label={microphoneEnabled ? 'Couper le micro' : 'Activer le micro'}>
+                        <span className="live-control-icon"><LiveIcon name={microphoneEnabled ? 'mic' : 'micOff'} /></span>
+                        <small>{microphoneEnabled ? 'Micro actif' : 'Micro coupé'}</small>
+                      </button>
+                      <button className={cameraEnabled ? 'live-control-button is-on' : 'live-control-button'} type="button" disabled={!room} onClick={toggleCamera} aria-label={cameraEnabled ? 'Couper la caméra' : 'Activer la caméra'}>
+                        <span className="live-control-icon"><LiveIcon name={cameraEnabled ? 'camera' : 'cameraOff'} /></span>
+                        <small>{cameraEnabled ? 'Caméra active' : 'Caméra coupée'}</small>
+                      </button>
+                      <button className={screenShareEnabled ? 'live-control-button is-on' : 'live-control-button'} type="button" disabled={!room} onClick={toggleScreenShare} aria-label={screenShareEnabled ? 'Arrêter le partage d’écran' : 'Partager l’écran'}>
+                        <span className="live-control-icon"><LiveIcon name="screen" /></span>
+                        <small>{screenShareEnabled ? 'Partage actif' : 'Partager'}</small>
+                      </button>
+                    </>
+                  )}
+                  {canManage && session?.recording_status !== 'recording' && (
+                    <button className="live-control-button" type="button" disabled={!room || busy} onClick={() => updateRecording('start')} aria-label="Démarrer l’enregistrement">
+                      <span className="live-control-icon"><LiveIcon name="record" /></span>
+                      <small>{busy ? 'Patientez…' : 'Enregistrer'}</small>
+                    </button>
+                  )}
+                  {canManage && session?.recording_status === 'recording' && (
+                    <button className="live-control-button is-recording" type="button" disabled={!room || busy} onClick={() => updateRecording('stop')} aria-label="Arrêter l’enregistrement">
+                      <span className="live-control-icon"><LiveIcon name="record" /></span>
+                      <small>{busy ? 'Patientez…' : 'Arrêter rec.'}</small>
+                    </button>
+                  )}
+                </div>
                 {canManage && (
-                  <button
-                    className="live-end-button"
-                    type="button"
-                    disabled={!room || busy}
-                    onClick={endSession}
-                  >
-                    Terminer le live
+                  <button className="live-hangup-button" type="button" disabled={!room || busy} onClick={endSession} aria-label="Terminer le live">
+                    <LiveIcon name="phone" size={19} />
+                    <span>Terminer</span>
                   </button>
                 )}
               </div>
             </section>
 
-            <aside className="live-chat">
+            <aside className="live-chat live-meet-sidebar">
               {canManage && session?.access_mode === 'public_waiting' && (
-                <section className="live-admission-queue" aria-live="polite">
-                  <h2>Demandes d’accès ({joinRequests.length})</h2>
+                <section className="live-admission-queue live-meet-queue" aria-live="polite">
+                  <div className="live-sidebar-section-heading">
+                    <h2>Demandes d’accès</h2>
+                    <span>{joinRequests.length}</span>
+                  </div>
                   {joinRequests.length ? (
                     joinRequests.map((request) => (
                       <article className="live-admission-request" key={request.id}>
                         <strong>{request.user?.name || 'Apprenant'}</strong>
                         <div>
-                          <button
-                            type="button"
-                            disabled={busyRequestId === request.id}
-                            onClick={() => decideJoinRequest(request.id, 'accepted')}
-                          >
-                            Accepter
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyRequestId === request.id}
-                            onClick={() => decideJoinRequest(request.id, 'rejected')}
-                          >
-                            Refuser
-                          </button>
+                          <button type="button" disabled={busyRequestId === request.id} onClick={() => decideJoinRequest(request.id, 'accepted')}>Accepter</button>
+                          <button type="button" disabled={busyRequestId === request.id} onClick={() => decideJoinRequest(request.id, 'rejected')}>Refuser</button>
                         </div>
                       </article>
                     ))
@@ -478,40 +553,59 @@ export function LiveRoom() {
                   )}
                 </section>
               )}
-              <h2>Chat du live</h2>
-              <div className="live-chat-messages" aria-live="polite">
-                {messages.map((item) => (
-                  <article className="live-chat-message" key={item.id}>
-                    <b>{item.sender}</b>
-                    <p>{item.text}</p>
-                    <time>
-                      {new Intl.DateTimeFormat('fr-FR', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      }).format(new Date(item.sentAt))}
-                    </time>
-                  </article>
-                ))}
-                {!messages.length && (
-                  <p className="live-chat-empty">Les messages apparaîtront ici pendant la séance.</p>
-                )}
-                <div ref={chatEndRef} />
-              </div>
-              <form className="live-chat-form" onSubmit={sendMessage}>
-                <label className="sr-only" htmlFor="live-chat-message">Votre message</label>
-                <input
-                  id="live-chat-message"
-                  value={message}
-                  onChange={(event) => setMessage(event.target.value.slice(0, 500))}
-                  maxLength={500}
-                  placeholder="Écrire un message…"
-                  disabled={!room}
-                />
-                <button type="submit" disabled={!room || !message.trim()}>
-                  Envoyer
+              <div className="live-sidebar-tabs" role="tablist" aria-label="Panneau latéral">
+                <button className={activePanel === 'chat' ? 'is-active' : ''} type="button" role="tab" aria-selected={activePanel === 'chat'} onClick={() => setActivePanel('chat')}>
+                  <LiveIcon name="chat" size={16} /> Discussion
                 </button>
-              </form>
-              <small>Le chat n’est pas conservé après le live.</small>
+                <button className={activePanel === 'people' ? 'is-active' : ''} type="button" role="tab" aria-selected={activePanel === 'people'} onClick={() => setActivePanel('people')}>
+                  <LiveIcon name="users" size={16} /> Participants <span>{participants.length}</span>
+                </button>
+              </div>
+
+              {activePanel === 'people' ? (
+                <section className="live-people-panel" role="tabpanel">
+                  <div className="live-sidebar-panel-title">
+                    <h2>Dans cette session</h2>
+                    <p>{participants.length} personne{participants.length > 1 ? 's' : ''} connectée{participants.length > 1 ? 's' : ''}</p>
+                  </div>
+                  <div className="live-people-list">
+                    {participants.map((participant) => (
+                      <article className="live-person-row" key={participant.identity}>
+                        <span className="live-person-avatar">{(participant.name || participant.identity || 'A').slice(0, 1).toUpperCase()}</span>
+                        <span className="live-person-name"><strong>{participant.isLocal ? 'Vous' : participant.name || participant.identity}</strong><small>{participant.isLocal ? 'Votre compte' : 'Participant'}</small></span>
+                        <span className="live-person-status" title="Connecté"><i /></span>
+                      </article>
+                    ))}
+                    {!participants.length && <p className="live-chat-empty">Aucun participant pour le moment.</p>}
+                  </div>
+                </section>
+              ) : (
+                <>
+                  <div className="live-chat-messages live-meet-messages" role="tabpanel" aria-label="Messages de la discussion">
+                    {messages.map((item) => (
+                      <article className="live-chat-message live-meet-message" key={item.id}>
+                        <b>{item.sender}</b>
+                        <p>{item.text}</p>
+                        <time>{new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' }).format(new Date(item.sentAt))}</time>
+                      </article>
+                    ))}
+                    {!messages.length && (
+                      <div className="live-chat-empty live-chat-empty-meet">
+                        <span><LiveIcon name="chat" size={25} /></span>
+                        <strong>La discussion commence ici</strong>
+                        <p>Échangez avec les participants pendant la séance.</p>
+                      </div>
+                    )}
+                    <div ref={chatEndRef} />
+                  </div>
+                  <form className="live-chat-form live-meet-chat-form" onSubmit={sendMessage}>
+                    <label className="sr-only" htmlFor="live-chat-message">Votre message</label>
+                    <input id="live-chat-message" value={message} onChange={(event) => setMessage(event.target.value.slice(0, 500))} maxLength={500} placeholder="Écrire un message…" disabled={!room} />
+                    <button type="submit" disabled={!room || !message.trim()} aria-label="Envoyer le message"><span>Envoyer</span><b>↗</b></button>
+                  </form>
+                  <small className="live-chat-retention">Les messages ne sont pas conservés après le live.</small>
+                </>
+              )}
             </aside>
           </div>
         )}
