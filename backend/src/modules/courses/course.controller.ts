@@ -54,7 +54,7 @@ export class CourseController {
   ): Promise<void> => {
     try {
       const query = { ...(request.validated?.query as TestCoursesQuery), sort: 'newest' as const }
-      const { items, pagination } = await this.courseService.list(query)
+      const { items, pagination } = await this.courseService.list({ ...query, sort: 'newest' })
       const auth = request.auth!
 
       response.status(200).json({
