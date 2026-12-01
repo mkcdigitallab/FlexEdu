@@ -3,6 +3,7 @@ import { OneTimeToken } from '../modules/auth/one-time-token.model.js'
 import { RefreshToken } from '../modules/auth/refresh-token.model.js'
 import { Category } from '../modules/categories/category.model.js'
 import { Course } from '../modules/courses/course.model.js'
+import { CourseReview } from '../modules/course-reviews/course-review.model.js'
 import { CourseModule } from '../modules/course-modules/course-module.model.js'
 import { Enrollment } from '../modules/enrollments/enrollment.model.js'
 import { LiveJoinRequest } from '../modules/live-sessions/live-join-request.model.js'
@@ -24,6 +25,7 @@ export function initializeModels(): void {
   AuthAuditEvent.initModel(sequelize)
   Category.initModel(sequelize)
   Course.initModel(sequelize)
+  CourseReview.initModel(sequelize)
   CourseModule.initModel(sequelize)
   Enrollment.initModel(sequelize)
   LiveSession.initModel(sequelize)
@@ -86,6 +88,10 @@ export function initializeModels(): void {
 
   Category.hasMany(Course, { foreignKey: 'categoryId', as: 'courses', onDelete: 'RESTRICT' })
   Course.belongsTo(Category, { foreignKey: 'categoryId', as: 'categoryRef' })
+  Course.hasMany(CourseReview, { foreignKey: 'courseId', as: 'reviews', onDelete: 'CASCADE' })
+  CourseReview.belongsTo(Course, { foreignKey: 'courseId', as: 'course' })
+  User.hasMany(CourseReview, { foreignKey: 'userId', as: 'courseReviews', onDelete: 'CASCADE' })
+  CourseReview.belongsTo(User, { foreignKey: 'userId', as: 'user' })
 
   Course.hasMany(Enrollment, {
     foreignKey: 'courseId',
@@ -143,6 +149,7 @@ export const Models = {
   Category,
   Course,
   CourseModule,
+  CourseReview,
   Enrollment,
   LiveSession,
   LiveJoinRequest,
