@@ -13,6 +13,14 @@ import type {
   UpdateLessonRecord,
 } from './lesson.repository.js'
 
+function sanitizeLessonMarkdown(value: string): string {
+  return value
+    .replace(/<\\s*(script|iframe|object|embed|style)\\b[^>]*>[\\s\\S]*?<\\s*\\/\\s*\\1\\s*>/gi, '')
+    .replace(/\\s+on[a-z]+\\s*=\\s*("[^"]*"|'[^']*'|[^\\s>]+)/gi, '')
+    .replace(/(href|src)\\s*=\\s*(["'])\\s*javascript:[\\s\\S]*?\\2/gi, '$1="#"')
+    .replace(/javascript\\s*:/gi, '')
+}
+
 export class LessonService {
   constructor(
     private readonly lessons: ILessonRepository,
@@ -165,10 +173,13 @@ export class LessonService {
     const lesson = await this.lessons.create({
       courseId,
       title: input.title,
+      slug: input.slug,
+      lessonType: input.lesson_type,
+      contentFormat: input.content_format,
       moduleTitle: input.module_title,
       moduleId: input.module_id,
       description: input.description ?? null,
-      content: input.content,
+      content: sanitizeLessonMarkdown(input.content),
       videoUrl: input.video_url ?? null,
       durationMinutes: input.duration_minutes ?? null,
       position: input.position,
@@ -190,10 +201,13 @@ export class LessonService {
 
     const updates: UpdateLessonRecord = {}
     if (input.title !== undefined) updates.title = input.title
+    if (input.slug !== undefined) updates.slug = input.slug
+    if (input.lesson_type !== undefined) updates.lessonType = input.lesson_type
+    if (input.content_format !== undefined) updates.contentFormat = input.content_format
     if (input.module_title !== undefined) updates.moduleTitle = input.module_title
     if (input.module_id !== undefined) updates.moduleId = input.module_id
     if (input.description !== undefined) updates.description = input.description
-    if (input.content !== undefined) updates.content = input.content
+    if (input.content !== undefined) updates.content = sanitizeLessonMarkdown(input.content)
     if (input.video_url !== undefined) updates.videoUrl = input.video_url
     if (input.duration_minutes !== undefined) updates.durationMinutes = input.duration_minutes
     if (input.position !== undefined) updates.position = input.position
