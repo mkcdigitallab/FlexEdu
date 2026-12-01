@@ -1044,7 +1044,7 @@ export const openApiDocument = {
       post: {
         ...secured,
         tags: ['Courses'],
-        operationId: 'bulkEnrollCourseStudents',
+        operationId: 'bulkEnrollCourseStudentsLegacy',
         summary: 'Ajoute plusieurs étudiants à un cours (route de test historique)',
         deprecated: true,
         description: 'Route historique réservée aux environnements hors production. Utiliser POST /courses/{courseId}/enrollments/bulk. Accessible à un administrateur ou au professeur propriétaire du cours.',
