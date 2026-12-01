@@ -10,6 +10,10 @@ import {
   listMyEnrollmentsSchema,
 } from './enrollment.schema.js'
 import { EnrollmentService } from './enrollment.service.js'
+import { LessonRepository } from '../lessons/lesson.repository.js'
+import { LessonProgressRepository } from '../lessons/lesson-progress.repository.js'
+import { LearningProgressController } from '../lessons/learning-progress.controller.js'
+import { LearningProgressService } from '../lessons/learning-progress.service.js'
 import { asyncHandler } from '../../shared/async-handler.js'
 
 const enrollmentRepository = new EnrollmentRepository()
@@ -19,6 +23,7 @@ const enrollmentService = new EnrollmentService(
   courseRepository
 )
 export const enrollmentController = new EnrollmentController(enrollmentService)
+const learningProgressController = new LearningProgressController(new LearningProgressService(courseRepository, enrollmentRepository, new LessonRepository(), new LessonProgressRepository()))
 
 const enrollmentRouter = Router()
 export const testCourseEnrollmentRouter = Router()
@@ -58,6 +63,13 @@ enrollmentRouter.delete(
   authorize('learner'),
   validateParams(courseIdParamsSchema),
   asyncHandler(enrollmentController.cancel),
+)
+
+enrollmentRouter.get(
+  '/:courseId/progress',
+  authorize('learner'),
+  validateParams(courseIdParamsSchema),
+  asyncHandler(learningProgressController.getCourseProgress),
 )
 
 enrollmentRouter.get(
