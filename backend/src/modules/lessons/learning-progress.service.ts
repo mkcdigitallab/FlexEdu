@@ -58,6 +58,7 @@ export class LearningProgressService {
     const nextIndex = lessons.findIndex((lesson) => !completedIds.has(lesson.id))
     if (nextIndex >= 0 && lessonIndex > nextIndex) throw new ForbiddenError('Terminez les leçons précédentes pour enregistrer votre progression.')
     const lesson = lessons[lessonIndex]
+    if (!lesson) throw new NotFoundError('Leçon introuvable.')
     if (lesson.durationMinutes && seconds > lesson.durationMinutes * 60 + 30) throw new ForbiddenError('La position dépasse la durée de cette leçon.')
     if (!this.progress.savePosition) throw new ForbiddenError('La sauvegarde de reprise n’est pas disponible.')
     await this.progress.savePosition(enrollment.id, lessonId, seconds)
