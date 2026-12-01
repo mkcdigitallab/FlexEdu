@@ -162,7 +162,7 @@ describe('LessonService access and listing', () => {
   it('blocks another teacher from managing lessons', async () => {
     const f = fixtures()
     await expect(f.service.create(f.course.id, {
-      title: 'Nouvelle leçon', module_title: 'Module 1', content: 'Contenu', is_published: false,
+      title: 'Nouvelle leçon', module_title: 'Module 1', content: 'Contenu', is_published: false, is_preview: false,
     }, { userId: randomUUID(), role: 'teacher' })).rejects.toMatchObject({ status: 403 })
   })
 })
