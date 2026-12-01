@@ -139,21 +139,22 @@ describe('LessonService access and listing', () => {
 
   it('issues a certificate when final completion is confirmed', async () => {
     const f = fixtures()
-    const enrollment = await f.enrollments.findByUserAndCourse(randomUUID(), f.course.id)
+    const requester = { userId: randomUUID(), role: 'learner' as const }
+    const enrollment = Enrollment.build({ id: randomUUID(), userId: requester.userId, courseId: f.course.id, status: 'active' })
+    vi.mocked(f.enrollments.findByUserAndCourse).mockResolvedValue(enrollment)
     const complete = vi.fn(async () => true)
     const issuer = { ensureIssued: vi.fn(async () => undefined) }
     const progress = { ...f.progress, completeLessonAndUpdateEnrollment: complete }
     const service = new LessonService(f.lessons, f.courses, f.enrollments, progress, issuer)
-    const requester = { userId: randomUUID(), role: 'learner' as const }
     await service.complete(f.course.id, f.lesson.id, requester)
     expect(issuer.ensureIssued).toHaveBeenCalledWith(enrollment!.id, requester.userId, f.course.id)
   })
 
-  it('requires a published lesson quiz to be passed before completion', async () => {
+  it('requires a published lesson quiz to be passed before completion (403)', async () => {
     const f = fixtures()
     const quizCompletion = { hasPassedRequiredQuiz: vi.fn(async () => false) }
     const service = new LessonService(f.lessons, f.courses, f.enrollments, f.progress, undefined, quizCompletion)
-    await expect(service.complete(f.course.id, f.lesson.id, { userId: randomUUID(), role: 'learner' })).rejects.toMatchObject({ status: 409 })
+    await expect(service.complete(f.course.id, f.lesson.id, { userId: randomUUID(), role: 'learner' })).rejects.toMatchObject({ status: 403 })
     expect(f.progress.markCompleted).not.toHaveBeenCalled()
   })
 
