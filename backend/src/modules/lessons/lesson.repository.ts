@@ -76,7 +76,7 @@ export class LessonRepository implements ILessonRepository {
         }
         moduleId = module.id
       }
-      const baseSlug = (data.slug ?? data.title.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 150)) || 'lecon'
+      const baseSlug = (data.slug ?? data.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 150)) || 'lecon'
       let slug = baseSlug
       let suffix = 2
       while (await Lesson.findOne({ where: { courseId: data.courseId, slug }, transaction })) { slug = baseSlug + '-' + suffix++; }
