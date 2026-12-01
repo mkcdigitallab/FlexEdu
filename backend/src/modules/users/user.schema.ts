@@ -45,5 +45,5 @@ export const updateActiveSchema = z.object({ is_active: z.boolean() })
 export const updateTeacherProfileSchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
   bio: z.string().trim().max(1200).nullable().optional(),
-  avatar_key: z.string().trim().regex(/^uploads\\/[a-f0-9-]+\\/[a-f0-9-]+\\.(jpg|jpeg|png|webp)$/).max(512).nullable().optional(),
+  avatar_key: z.string().trim().max(512).refine((value) => /^uploads\/[a-f0-9-]+\/[a-f0-9-]+\.(jpg|jpeg|png|webp)$/.test(value)).nullable().optional(),
 }).refine((value) => Object.keys(value).length > 0)
