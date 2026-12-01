@@ -266,6 +266,50 @@ export const openApiDocument = {
           is_published: { type: 'boolean' },
         },
       },
+      LiveSessionCreateInput: {
+        type: 'object',
+        required: ['course_id', 'title', 'starts_at', 'duration_minutes'],
+        properties: {
+          course_id: { type: 'string', format: 'uuid' },
+          title: { type: 'string', minLength: 3, maxLength: 120 },
+          starts_at: { type: 'string', format: 'date-time' },
+          duration_minutes: { type: 'integer', minimum: 15, maximum: 240 },
+          access_mode: { type: 'string', enum: ['course', 'public', 'public_waiting'], default: 'course' },
+        },
+      },
+      LiveSessionUpdateInput: {
+        type: 'object',
+        minProperties: 1,
+        properties: {
+          title: { type: 'string', minLength: 3, maxLength: 120 },
+          starts_at: { type: 'string', format: 'date-time' },
+          duration_minutes: { type: 'integer', minimum: 15, maximum: 240 },
+        },
+      },
+      LiveSessionJoinInput: {
+        type: 'object',
+        properties: { invite_token: { type: 'string', minLength: 32, maxLength: 128 } },
+      },
+      LiveSessionAccessRequestInput: {
+        type: 'object',
+        required: ['invite_token'],
+        properties: { invite_token: { type: 'string', minLength: 32, maxLength: 128 } },
+      },
+      LiveJoinDecisionInput: {
+        type: 'object',
+        required: ['status'],
+        properties: { status: { type: 'string', enum: ['accepted', 'rejected'] } },
+      },
+      ScreenSharePermissionInput: {
+        type: 'object',
+        required: ['allowed'],
+        properties: { allowed: { type: 'boolean' } },
+      },
+      MuteParticipantInput: {
+        type: 'object',
+        required: ['track_sid'],
+        properties: { track_sid: { type: 'string', minLength: 1, maxLength: 128 } },
+      },
       PaginationMeta: {
         type: 'object',
         properties: {
@@ -608,6 +652,56 @@ export const openApiDocument = {
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
         responses: { '200': { description: 'Événements' } },
       },
+    },
+    '/live-sessions/mine': {
+      get: { ...secured, tags: ['Sessions'], operationId: 'listMyLiveSessions', summary: 'Liste les lives accessibles à l’utilisateur connecté', responses: { '200': { description: 'Liste des séances' }, '401': error('Non authentifié') } },
+    },
+    '/live-sessions': {
+      post: { ...secured, tags: ['Sessions'], operationId: 'createLiveSession', summary: 'Planifie un live pour un cours', requestBody: body('LiveSessionCreateInput'), responses: { '201': { description: 'Séance créée' }, '400': error('Données invalides'), '401': error('Non authentifié'), '403': error('Formateur propriétaire ou administrateur requis') } },
+    },
+    '/live-sessions/{id}': {
+      patch: { ...secured, tags: ['Sessions'], operationId: 'updateLiveSession', summary: 'Modifie une séance planifiée', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], requestBody: body('LiveSessionUpdateInput'), responses: { '200': { description: 'Séance modifiée' }, '401': error('Non authentifié'), '403': error('Action interdite'), '404': error('Séance introuvable') } },
+      delete: { ...secured, tags: ['Sessions'], operationId: 'cancelLiveSession', summary: 'Annule une séance', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '200': { description: 'Séance annulée' }, '401': error('Non authentifié'), '403': error('Action interdite'), '404': error('Séance introuvable') } },
+    },
+    '/live-sessions/{id}/share-link': {
+      post: { ...secured, tags: ['Sessions'], operationId: 'createLiveShareLink', summary: 'Génère un lien d’invitation', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '200': { description: 'Lien temporaire généré' }, '401': error('Non authentifié'), '403': error('Action interdite'), '404': error('Séance introuvable') } },
+    },
+    '/live-sessions/{id}/start': {
+      post: { ...secured, tags: ['Sessions'], operationId: 'startLiveSession', summary: 'Démarre un live', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '200': { description: 'Live démarré' }, '401': error('Non authentifié'), '403': error('Action interdite'), '404': error('Séance introuvable') } },
+    },
+    '/live-sessions/{id}/end': {
+      post: { ...secured, tags: ['Sessions'], operationId: 'endLiveSession', summary: 'Termine un live', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '200': { description: 'Live terminé' }, '401': error('Non authentifié'), '403': error('Action interdite'), '404': error('Séance introuvable') } },
+    },
+    '/live-sessions/{id}/token': {
+      post: { ...secured, tags: ['Sessions'], operationId: 'createLiveJoinToken', summary: 'Obtient un jeton de participation à un live démarré', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], requestBody: body('LiveSessionJoinInput'), responses: { '200': { description: 'Jeton LiveKit et permissions de publication' }, '401': error('Non authentifié'), '403': error('Inscription ou invitation requise'), '404': error('Séance introuvable') } },
+    },
+    '/live-sessions/{id}/requests': {
+      post: { ...secured, tags: ['Sessions'], operationId: 'requestLiveSessionAccess', summary: 'Demande l’accès à une séance avec invitation', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], requestBody: body('LiveSessionAccessRequestInput'), responses: { '201': { description: 'Demande enregistrée' }, '401': error('Non authentifié'), '403': error('Invitation invalide'), '404': error('Séance introuvable') } },
+      get: { ...secured, tags: ['Sessions'], operationId: 'listLiveJoinRequests', summary: 'Liste les demandes d’accès (formateur ou admin)', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '200': { description: 'Demandes d’accès' }, '401': error('Non authentifié'), '403': error('Action interdite') } },
+    },
+    '/live-sessions/{id}/requests/mine': {
+      get: { ...secured, tags: ['Sessions'], operationId: 'getMyLiveJoinRequest', summary: 'Consulte sa demande d’accès', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '200': { description: 'État de la demande' }, '401': error('Non authentifié'), '404': error('Demande introuvable') } },
+    },
+    '/live-sessions/{id}/requests/{requestId}': {
+      patch: { ...secured, tags: ['Sessions'], operationId: 'decideLiveJoinRequest', summary: 'Accepte ou refuse une demande d’accès', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }, { name: 'requestId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], requestBody: body('LiveJoinDecisionInput'), responses: { '200': { description: 'Décision enregistrée' }, '401': error('Non authentifié'), '403': error('Action interdite'), '404': error('Demande introuvable') } },
+    },
+    '/live-sessions/{id}/participants/{identity}/screen-share': {
+      patch: { ...secured, tags: ['Sessions'], operationId: 'setLiveScreenSharePermission', summary: 'Autorise ou refuse le partage d’écran d’un apprenant', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }, { name: 'identity', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], requestBody: body('ScreenSharePermissionInput'), responses: { '200': { description: 'Permission mise à jour' }, '401': error('Non authentifié'), '403': error('Action interdite'), '404': error('Participant introuvable') } },
+    },
+    '/live-sessions/{id}/participants/{identity}/mute': {
+      patch: { ...secured, tags: ['Sessions'], operationId: 'muteLiveParticipant', summary: 'Coupe une piste audio d’un participant', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }, { name: 'identity', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], requestBody: body('MuteParticipantInput'), responses: { '200': { description: 'Piste coupée' }, '401': error('Non authentifié'), '403': error('Action interdite'), '404': error('Participant introuvable') } },
+    },
+    '/live-sessions/{id}/participants/{identity}': {
+      delete: { ...secured, tags: ['Sessions'], operationId: 'removeLiveParticipant', summary: 'Retire un participant de la salle', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }, { name: 'identity', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '200': { description: 'Participant retiré' }, '401': error('Non authentifié'), '403': error('Action interdite'), '404': error('Participant introuvable') } },
+    },
+    '/live-sessions/{id}/recording/start': {
+      post: { ...secured, tags: ['Sessions'], operationId: 'startLiveRecording', summary: 'Démarre l’enregistrement LiveKit', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '200': { description: 'Enregistrement démarré' }, '401': error('Non authentifié'), '403': error('Action interdite') } },
+    },
+    '/live-sessions/{id}/recording/stop': {
+      post: { ...secured, tags: ['Sessions'], operationId: 'stopLiveRecording', summary: 'Arrête l’enregistrement LiveKit', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '200': { description: 'Enregistrement arrêté' }, '401': error('Non authentifié'), '403': error('Action interdite') } },
+    },
+    '/live-sessions/{id}/recording': {
+      get: { ...secured, tags: ['Sessions'], operationId: 'getLiveRecordingUrl', summary: 'Obtient une URL temporaire de replay', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '200': { description: 'URL présignée de replay' }, '401': error('Non authentifié'), '403': error('Accès réservé aux participants autorisés'), '404': error('Enregistrement introuvable') } },
     },
     '/demo/authenticated': {
       get: {
