@@ -6,7 +6,7 @@ describe('lesson schemas', () => {
     expect(createLessonSchema.parse({
       title: 'Premiers pas avec React',
       content: 'Contenu pédagogique',
-    })).toMatchObject({ is_published: false, module_title: 'Module 1' })
+    })).toMatchObject({ is_published: false, is_preview: false, module_title: 'Module 1' })
   })
 
   it('refuse un titre trop court, un contenu vide et une URL invalide', () => {
