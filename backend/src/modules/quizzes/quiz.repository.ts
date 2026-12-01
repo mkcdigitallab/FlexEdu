@@ -2,6 +2,7 @@ import { Op } from 'sequelize'
 import { sequelize } from '../../database/sequelize.js'
 import { CourseModule } from '../course-modules/course-module.model.js'
 import { Lesson } from '../lessons/lesson.model.js'
+import { LessonProgress } from '../lessons/lesson-progress.model.js'
 import { Enrollment } from '../enrollments/enrollment.model.js'
 import { Quiz } from './quiz.model.js'
 import { QuizQuestion } from './quiz-question.model.js'
@@ -25,6 +26,7 @@ export interface IQuizRepository extends IQuizGate {
   listAttempts(quizId: string, enrollmentId: string): Promise<QuizAttempt[]>
   hasPassedQuizForLesson(lessonId: string, enrollmentId: string): Promise<boolean>
   hasAttempts(quizId: string): Promise<boolean>
+  canStartAttempt(quizId: string, enrollmentId: string): Promise<boolean>
   hasPassedRequiredQuiz(enrollmentId: string, courseId: string, lessonId: string, moduleId: string): Promise<boolean>
   listResults(enrollmentId: string, courseId: string): Promise<Array<{ quiz_id: string; quiz_title: string; lesson_id: string | null; module_id: string | null; score: number | null; passed: boolean | null; submitted_at: Date | null }>>
   submitAttempt(attempt: QuizAttempt, answers: Array<{ question_id: string; option_ids: string[] }>): Promise<{ score: number; passed: boolean; results: Array<{ question_id: string; selected_option_ids: string[]; correct_option_ids: string[]; is_correct: boolean; points_awarded: number; explanation: string | null }> }>
@@ -64,13 +66,36 @@ export class QuizRepository implements IQuizRepository {
       return { quiz_id: quiz.id, quiz_title: quiz.title, lesson_id: quiz.lessonId, module_id: quiz.moduleId, score: attempt.score, passed: attempt.passed, submitted_at: attempt.submittedAt }
     })
   }
+  async canStartAttempt(quizId: string, enrollmentId: string): Promise<boolean> {
+    const [quiz, enrollment] = await Promise.all([Quiz.findByPk(quizId), Enrollment.findByPk(enrollmentId)])
+    if (!quiz || !enrollment) return false
+    const completedRows = await LessonProgress.findAll({ where: { enrollmentId, completed: true }, attributes: ['lessonId'] })
+    const completed = new Set(completedRows.map((row) => row.lessonId))
+    if (quiz.lessonId) {
+      const lessons = await Lesson.findAll({ where: { courseId: enrollment.courseId, isPublished: true }, order: [['position', 'ASC']], attributes: ['id'] })
+      const nextIndex = lessons.findIndex((lesson) => !completed.has(lesson.id))
+      const quizIndex = lessons.findIndex((lesson) => lesson.id === quiz.lessonId)
+      return quizIndex >= 0 && (nextIndex === -1 || quizIndex <= nextIndex)
+    }
+    const targetLessons = await Lesson.findAll({ where: { courseId: enrollment.courseId, isPublished: true, ...(quiz.moduleId ? { moduleId: quiz.moduleId } : {}) }, attributes: ['id'] })
+    return targetLessons.length > 0 && targetLessons.every((lesson) => completed.has(lesson.id))
+  }
+
   async hasPassedRequiredQuiz(enrollmentId: string, courseId: string, lessonId: string, moduleId: string): Promise<boolean> {
-    const required = await Quiz.findAll({ where: { courseId, isPublished: true, [Op.or]: [{ lessonId }, { moduleId }] }, attributes: ['id'] })
+    const lesson = await Lesson.findByPk(lessonId, { attributes: ['id', 'position', 'moduleId'] })
+    if (!lesson) return false
+    const required = await Quiz.findAll({ where: { courseId, isPublished: true, [Op.or]: [{ lessonId }] }, attributes: ['id'] })
+    const laterLessons = await Lesson.count({ where: { moduleId, isPublished: true, position: { [Op.gt]: lesson.position } } })
+    if (laterLessons === 0) {
+      const moduleQuizzes = await Quiz.findAll({ where: { courseId, moduleId, isPublished: true }, attributes: ['id'] })
+      required.push(...moduleQuizzes.filter((quiz) => !required.some((item) => item.id === quiz.id)))
+    }
     if (required.length === 0) return true
     const passed = await QuizAttempt.findAll({ where: { enrollmentId, quizId: { [Op.in]: required.map((quiz) => quiz.id) }, passed: true }, attributes: ['quizId'] })
     const passedIds = new Set(passed.map((attempt) => attempt.quizId))
     return required.every((quiz) => passedIds.has(quiz.id))
   }
+
   async submitAttempt(attempt: QuizAttempt, answers: Array<{ question_id: string; option_ids: string[] }>) {
     return sequelize.transaction(async (transaction) => {
       const locked = await QuizAttempt.findByPk(attempt.id, { transaction, lock: transaction.LOCK.UPDATE, include: [{ model: Quiz, as: 'quiz', include: includeQuestions }] })
