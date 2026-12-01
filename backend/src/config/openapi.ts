@@ -28,6 +28,8 @@ export const openApiDocument = {
     { name: 'System' },
     { name: 'Authentication' },
     { name: 'Profile' },
+    { name: 'Teachers' },
+    { name: 'Certificates' },
     { name: 'Sessions' },
     { name: 'Users administration' },
     { name: 'Authorization demos' },
@@ -1267,6 +1269,15 @@ export const openApiDocument = {
       },
     },
 
+    '/teachers/{id}': {
+      get: {
+        tags: ['Teachers'],
+        operationId: 'getPublicTeacherProfile',
+        summary: 'Consulte le profil public d’un formateur et ses cours publiés',
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } }],
+        responses: { '200': { description: 'Profil public, URL d’avatar temporaire et cours publiés' }, '404': error('Formateur introuvable') },
+      },
+    },
     '/certificates/me': {
       get: {
         ...secured,
