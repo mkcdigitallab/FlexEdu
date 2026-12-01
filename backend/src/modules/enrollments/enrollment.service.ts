@@ -30,14 +30,26 @@ export class EnrollmentService {
       await this.enrollmentRepository.findByUserAndCourse(userId, courseId)
 
     if (existingEnrollment) {
+      if (existingEnrollment.status === 'cancelled') {
+        const reactivated = await this.enrollmentRepository.reactivate(existingEnrollment)
+        return reactivated.toSafeJSON()
+      }
       throw new ConflictError('Vous êtes déjà inscrit à ce cours.')
     }
 
-    const enrollment = await this.enrollmentRepository.create({
-      userId,
-      courseId,
-      status: 'active',
-    })
+    let enrollment
+    try {
+      enrollment = await this.enrollmentRepository.create({
+        userId,
+        courseId,
+        status: 'active',
+      })
+    } catch (error) {
+      if (error instanceof UniqueConstraintError) {
+        throw new ConflictError('Une inscription à ce cours existe déjà.')
+      }
+      throw error
+    }
 
     logger.info(
       {
