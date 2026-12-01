@@ -64,7 +64,7 @@ export class CourseRepository implements ICourseRepository {
   }
 
   async update(course: Course, data: UpdateCourseRecord): Promise<Course> {
-    const updates = { ...data }
+    const updates: UpdateCourseRecord & { categoryId?: string } = { ...data }
     if (data.category !== undefined) {
       const slug = data.category === 'Dev' ? 'dev' : data.category === 'Data' ? 'data' : data.category.toLowerCase()
       const category = await Category.findOne({ where: { slug, isActive: true } })
@@ -82,7 +82,8 @@ export class CourseRepository implements ICourseRepository {
     const offset = (page - 1) * perPage
     const searchPattern = search?.trim() ? `%${search.trim()}%` : undefined
     const categorySlug = category ? (category === 'Dev' ? 'dev' : category === 'Data' ? 'data' : category) : undefined
-    const categoryRecord = categorySlug ? await Category.findOne({ where: { slug: categorySlug } }) : null
+    const categoryRecord = categorySlug ? await Category.findOne({ where: { slug: categorySlug, isActive: true } }) : null
+    if (categorySlug && !categoryRecord) return { rows: [], count: 0 }
     const where: WhereOptions<Course> = {
       status: 'published',
       ...(level ? { level } : {}),
