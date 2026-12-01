@@ -127,6 +127,18 @@ describe('LessonService access and listing', () => {
     expect(result[1]).toMatchObject({ is_completed: false, is_locked: false })
   })
 
+  it('issues a certificate when final completion is confirmed', async () => {
+    const f = fixtures()
+    const enrollment = await f.enrollments.findByUserAndCourse(randomUUID(), f.course.id)
+    const complete = vi.fn(async () => true)
+    const issuer = { ensureIssued: vi.fn(async () => undefined) }
+    const progress = { ...f.progress, completeLessonAndUpdateEnrollment: complete }
+    const service = new LessonService(f.lessons, f.courses, f.enrollments, progress, issuer)
+    const requester = { userId: randomUUID(), role: 'learner' as const }
+    await service.complete(f.course.id, f.lesson.id, requester)
+    expect(issuer.ensureIssued).toHaveBeenCalledWith(enrollment!.id, requester.userId, f.course.id)
+  })
+
   it('rejects completing a lesson out of sequence', async () => {
     const f = fixtures()
     await expect(f.service.complete(
