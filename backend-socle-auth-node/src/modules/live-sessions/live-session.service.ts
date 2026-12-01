@@ -30,7 +30,7 @@ import { LiveSession } from './live-session.model.js'
 
 type RoomServiceClientLike = {
   deleteRoom(roomName: string): Promise<unknown>
-  getParticipant?(roomName: string, identity: string): Promise<{ tracks?: Array<{ sid: string }> }>
+  getParticipant?(roomName: string, identity: string): Promise<{ tracks?: Array<{ sid: string }>; metadata?: string }>
   mutePublishedTrack?(roomName: string, identity: string, trackSid: string, muted: boolean): Promise<unknown>
   updateParticipant?(roomName: string, identity: string, metadata?: string, permission?: { canPublish?: boolean; canPublishSources?: TrackSource[] }): Promise<unknown>
   removeParticipant?(
@@ -310,6 +310,15 @@ export class LiveSessionService {
     }
     const participant = await roomService.getParticipant(session.roomName, identity)
     if (!participant) throw new NotFoundError('Participant introuvable dans cette salle.')
+    let participantRole = ''
+    try {
+      participantRole = JSON.parse(participant.metadata || '{}').role || ''
+    } catch {
+      participantRole = ''
+    }
+    if (participantRole !== 'learner') {
+      throw new ForbiddenError('Seuls les apprenants peuvent demander un partage d’écran.')
+    }
     const sources = [TrackSource.SOURCE_CAMERA, TrackSource.SOURCE_MICROPHONE]
     if (allowed) sources.push(TrackSource.SOURCE_SCREENSHARE, TrackSource.SOURCE_SCREENSHARE_AUDIO)
     await roomService.updateParticipant(session.roomName, identity, undefined, {
