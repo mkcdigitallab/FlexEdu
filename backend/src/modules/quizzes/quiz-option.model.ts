@@ -1,0 +1,6 @@
+import { CreationOptional, DataTypes, ForeignKey, InferAttributes, InferCreationAttributes, Model, Sequelize } from 'sequelize'
+import { QuizQuestion } from './quiz-question.model.js'
+export class QuizOption extends Model<InferAttributes<QuizOption>, InferCreationAttributes<QuizOption>> {
+ declare id: CreationOptional<string>; declare questionId: ForeignKey<QuizQuestion['id']>; declare label: string; declare isCorrect: CreationOptional<boolean>; declare position: number; declare createdAt: CreationOptional<Date>; declare updatedAt: CreationOptional<Date>
+ static initModel(sequelize: Sequelize) { QuizOption.init({id:{type:DataTypes.UUID,defaultValue:DataTypes.UUIDV4,primaryKey:true},questionId:{type:DataTypes.UUID,allowNull:false,field:'question_id'},label:{type:DataTypes.STRING(500),allowNull:false},isCorrect:{type:DataTypes.BOOLEAN,allowNull:false,defaultValue:false,field:'is_correct'},position:{type:DataTypes.INTEGER,allowNull:false},createdAt:{type:DataTypes.DATE,allowNull:false,field:'created_at'},updatedAt:{type:DataTypes.DATE,allowNull:false,field:'updated_at'}},{sequelize,tableName:'quiz_options',modelName:'QuizOption',underscored:true,timestamps:true,indexes:[{unique:true,fields:['question_id','position'],name:'quiz_options_position_uq'}]});return QuizOption }
+}
