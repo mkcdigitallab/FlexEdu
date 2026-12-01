@@ -6,6 +6,8 @@ import { LessonProgress } from './lesson-progress.model.js'
 export interface ILessonProgressRepository {
   listCompletedLessonIds(enrollmentId: string): Promise<string[]>
   markCompleted(enrollmentId: string, lessonId: string): Promise<void>
+  savePosition?(enrollmentId: string, lessonId: string, seconds: number): Promise<void>
+  getPositions?(enrollmentId: string): Promise<Map<string, number>>
   completeLessonAndUpdateEnrollment?(enrollmentId: string, courseId: string, lessonId: string): Promise<boolean>
 }
 
@@ -16,6 +18,18 @@ export class LessonProgressRepository implements ILessonProgressRepository {
       attributes: ['lessonId'],
     })
     return rows.map(({ lessonId }) => lessonId)
+  }
+
+  async savePosition(enrollmentId: string, lessonId: string, seconds: number): Promise<void> {
+    await sequelize.transaction(async (transaction) => {
+      const [progress] = await LessonProgress.findOrCreate({ where: { enrollmentId, lessonId }, defaults: { enrollmentId, lessonId }, transaction })
+      await progress.update({ lastPositionSeconds: seconds }, { transaction })
+    })
+  }
+
+  async getPositions(enrollmentId: string): Promise<Map<string, number>> {
+    const rows = await LessonProgress.findAll({ where: { enrollmentId }, attributes: ['lessonId', 'lastPositionSeconds'] })
+    return new Map(rows.map((row) => [row.lessonId, row.lastPositionSeconds]))
   }
 
   async completeLessonAndUpdateEnrollment(
