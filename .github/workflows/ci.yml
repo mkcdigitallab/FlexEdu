@@ -53,6 +53,7 @@ jobs:
       - run: npm run validate
       - name: Verify new migrations can roll back and reapply
         run: |
+          npm run db:migrate:undo -- --name 20261204000200-create-payment-foundation.cjs
           npm run db:migrate:undo -- --name 20261203000400-create-quizzes.cjs
           npm run db:migrate:undo -- --name 20261203000300-enrich-course-catalog.cjs
           npm run db:migrate:undo -- --name 20261203000200-add-teacher-profile-fields.cjs
