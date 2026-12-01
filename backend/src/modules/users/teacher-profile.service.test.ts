@@ -3,6 +3,7 @@ import { TeacherProfileService } from './teacher-profile.service.js'
 import { NotFoundError } from '../../shared/errors.js'
 import type { IUserRepository } from './user.repository.js'
 import type { ICourseRepository } from '../courses/course.repository.js'
+import type { S3Storage } from '../uploads/s3-storage.js'
 
 describe('TeacherProfileService', () => {
   const course = { toSafeJSON: () => ({ id: 'course-1', title: 'JavaScript' }) }
@@ -10,7 +11,7 @@ describe('TeacherProfileService', () => {
     const user = { id: 'teacher-1', name: 'Awa Diop', role, isActive: true, bio: 'Développeuse web', avatarKey: null }
     const users = { findById: vi.fn(async () => user), updateProfile: vi.fn(async (_id: string, data: Record<string, unknown>) => Object.assign(user, data)) } as unknown as IUserRepository
     const courses = { listByTeacher: vi.fn(async () => ({ rows: [course], count: 1 })) } as unknown as ICourseRepository
-    const storage = { presignGet: vi.fn(async () => 'https://storage.example/avatar'), verifyImageObject: vi.fn(async () => undefined) } as never
+    const storage = { presignGet: vi.fn(async () => 'https://storage.example/avatar'), verifyImageObject: vi.fn(async () => undefined) } as unknown as S3Storage
     return { users, courses, storage, service: new TeacherProfileService(users, courses, storage) }
   }
   it('returns only published teacher courses and public profile fields', async () => {
