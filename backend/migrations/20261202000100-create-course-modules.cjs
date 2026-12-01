@@ -18,7 +18,7 @@ module.exports = {
     await queryInterface.addColumn('lessons', 'module_id', { type: Sequelize.UUID, allowNull: true })
 
     const [lessons] = await queryInterface.sequelize.query(
-      'SELECT id, course_id, module_title, MIN(position) AS first_position FROM lessons GROUP BY course_id, module_title ORDER BY course_id, first_position',
+      'SELECT course_id, module_title, MIN(position) AS first_position FROM lessons GROUP BY course_id, module_title ORDER BY course_id, first_position',
     )
     const now = new Date()
     const moduleIds = new Map()
