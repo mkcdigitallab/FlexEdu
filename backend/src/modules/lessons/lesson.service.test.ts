@@ -149,6 +149,14 @@ describe('LessonService access and listing', () => {
     expect(issuer.ensureIssued).toHaveBeenCalledWith(enrollment!.id, requester.userId, f.course.id)
   })
 
+  it('requires a published lesson quiz to be passed before completion', async () => {
+    const f = fixtures()
+    const quizGate = { hasPassedQuizForLesson: vi.fn(async () => false) }
+    const service = new LessonService(f.lessons, f.courses, f.enrollments, f.progress, undefined, quizGate)
+    await expect(service.complete(f.course.id, f.lesson.id, { userId: randomUUID(), role: 'learner' })).rejects.toMatchObject({ status: 409 })
+    expect(f.progress.markCompleted).not.toHaveBeenCalled()
+  })
+
   it('rejects completing a lesson out of sequence', async () => {
     const f = fixtures()
     await expect(f.service.complete(
