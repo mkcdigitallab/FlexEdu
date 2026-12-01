@@ -48,10 +48,6 @@ module.exports = {
     await queryInterface.addIndex('payments', ['provider', 'provider_reference'], { name: 'payments_provider_reference_idx' })
   },
   async down(queryInterface) {
-    await queryInterface.removeIndex('payments', 'payments_provider_reference_idx')
-    await queryInterface.removeIndex('payments', 'payments_order_status_idx')
-    await queryInterface.removeIndex('orders', 'orders_course_status_idx')
-    await queryInterface.removeIndex('orders', 'orders_user_status_created_idx')
     await queryInterface.dropTable('payments')
     await queryInterface.dropTable('orders')
     await queryInterface.dropTable('coupons')
