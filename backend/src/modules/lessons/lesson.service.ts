@@ -4,6 +4,7 @@ import type { ICourseRepository } from '../courses/course.repository.js'
 import type { IEnrollmentRepository } from '../enrollments/enrollment.repository.js'
 import type { SafeLessonJSON } from './lesson.model.js'
 import type { ILessonProgressRepository } from './lesson-progress.repository.js'
+import type { ICertificateIssuer } from '../certificates/certificate.service.js'
 import type {
   CreateLessonBody,
   UpdateLessonBody,
@@ -27,6 +28,7 @@ export class LessonService {
     private readonly courses: ICourseRepository,
     private readonly enrollments: IEnrollmentRepository,
     private readonly progress: ILessonProgressRepository,
+    private readonly certificates?: ICertificateIssuer,
   ) {}
 
   private async getCourseAccess(courseId: string, requester?: RequesterContext) {
@@ -148,6 +150,7 @@ export class LessonService {
       await this.progress.listCompletedLessonIds(enrollment.id),
     )
     if (completedIds.has(lessonId)) {
+      if (enrollment.status === 'completed') await this.certificates?.ensureIssued(enrollment.id, requester.userId, courseId)
       return { lesson_id: lessonId, completed: true }
     }
 
@@ -156,11 +159,13 @@ export class LessonService {
       throw new ForbiddenError('Terminez les leçons précédentes pour continuer.')
     }
 
+    let courseCompleted = false
     if (this.progress.completeLessonAndUpdateEnrollment) {
-      await this.progress.completeLessonAndUpdateEnrollment(enrollment.id, courseId, lessonId)
+      courseCompleted = await this.progress.completeLessonAndUpdateEnrollment(enrollment.id, courseId, lessonId)
     } else {
       await this.progress.markCompleted(enrollment.id, lessonId)
     }
+    if (courseCompleted) await this.certificates?.ensureIssued(enrollment.id, requester.userId, courseId)
     return { lesson_id: lessonId, completed: true }
   }
 
