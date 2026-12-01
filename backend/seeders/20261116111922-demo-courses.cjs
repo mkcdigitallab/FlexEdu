@@ -25,6 +25,7 @@ module.exports = {
         id: randomUUID(),
         teacher_id: teacherId,
         title: 'Introduction à TypeScript et Node.js',
+        slug: 'introduction-typescript-nodejs-demo',
         description:
           'Apprenez les bases du typage statique et construisez votre première API REST.',
         category: 'Dev',
@@ -38,6 +39,7 @@ module.exports = {
         id: randomUUID(),
         teacher_id: teacherId,
         title: 'Architecture Express et Sequelize avancé',
+        slug: 'architecture-express-sequelize-demo',
         description:
           'Maîtrisez les migrations, les transactions, les index et l’injection de dépendances.',
         category: 'Dev',
@@ -51,6 +53,7 @@ module.exports = {
         id: randomUUID(),
         teacher_id: teacherId,
         title: 'Sécurité des API et authentification JWT',
+        slug: 'securite-api-authentification-jwt-demo',
         description:
           'Protégez vos routes avec des jetons d’accès, des refresh tokens et une gestion fine des rôles.',
         category: 'other',
@@ -64,6 +67,7 @@ module.exports = {
         id: randomUUID(),
         teacher_id: teacherId,
         title: 'Cours en préparation (Brouillon)',
+        slug: 'cours-en-preparation-brouillon-demo',
         description:
           'Ce cours ne doit pas apparaître dans la liste publique tant qu’il est en brouillon.',
         category: 'Data',
