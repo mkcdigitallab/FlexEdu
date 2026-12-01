@@ -63,8 +63,8 @@ export class Course extends Model<
       description: this.description ?? null,
       level: this.level,
       category: this.categoryRef?.slug ?? (this.category === 'Dev' ? 'dev' : this.category === 'Data' ? 'data' : 'other'),
-      rating_average: Number(this.getDataValue('ratingAverage') ?? 0),
-      rating_count: Number(this.getDataValue('ratingCount') ?? 0),
+      rating_average: Number(this.get('ratingAverage') ?? 0),
+      rating_count: Number(this.get('ratingCount') ?? 0),
       status: this.status,
       ...(this.teacher && {
         teacher: {
