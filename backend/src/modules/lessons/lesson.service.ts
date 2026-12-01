@@ -22,6 +22,8 @@ function sanitizeLessonMarkdown(value: string): string {
     .replace(/javascript\s*:/gi, '')
 }
 
+export interface IQuizCompletionChecker { hasPassedRequiredQuiz(enrollmentId: string, courseId: string, lessonId: string, moduleId: string): Promise<boolean> }
+
 export class LessonService {
   constructor(
     private readonly lessons: ILessonRepository,
@@ -29,6 +31,7 @@ export class LessonService {
     private readonly enrollments: IEnrollmentRepository,
     private readonly progress: ILessonProgressRepository,
     private readonly certificates?: ICertificateIssuer,
+    private readonly quizCompletion?: IQuizCompletionChecker,
   ) {}
 
   private async getCourseAccess(courseId: string, requester?: RequesterContext) {
@@ -152,6 +155,12 @@ export class LessonService {
     if (completedIds.has(lessonId)) {
       if (enrollment.status === 'completed') await this.certificates?.ensureIssued(enrollment.id, requester.userId, courseId)
       return { lesson_id: lessonId, completed: true }
+    }
+
+    const lessonToComplete = orderedLessons[lessonIndex]
+    if (!lessonToComplete) throw new NotFoundError('Leçon introuvable.')
+    if (this.quizCompletion && !(await this.quizCompletion.hasPassedRequiredQuiz(enrollment.id, courseId, lessonId, lessonToComplete.moduleId))) {
+      throw new ForbiddenError('Vous devez réussir les quiz associés à cette leçon ou à son module avant de la valider.')
     }
 
     const nextLesson = orderedLessons.find(({ id }) => !completedIds.has(id))
