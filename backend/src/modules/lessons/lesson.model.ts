@@ -10,11 +10,16 @@ import {
 import { Course } from '../courses/course.model.js'
 import { CourseModule } from '../course-modules/course-module.model.js'
 
+export type LessonType = 'video' | 'text' | 'document' | 'quiz' | 'external_link'
+
 export interface SafeLessonJSON {
   id: string
   course_id: string
   module_id: string
   title: string
+  slug: string
+  lesson_type: LessonType
+  content_format: 'markdown'
   description: string | null
   content: string
   video_url: string | null
@@ -35,6 +40,9 @@ export class Lesson extends Model<
   declare courseId: ForeignKey<Course['id']>
   declare moduleId: CreationOptional<ForeignKey<CourseModule['id']>>
   declare title: string
+  declare slug: string
+  declare lessonType: CreationOptional<LessonType>
+  declare contentFormat: CreationOptional<'markdown'>
   declare description: CreationOptional<string | null>
   declare content: string
   declare videoUrl: CreationOptional<string | null>
@@ -52,6 +60,9 @@ export class Lesson extends Model<
       course_id: this.courseId,
       module_id: this.moduleId,
       title: this.title,
+      slug: this.slug,
+      lesson_type: this.lessonType,
+      content_format: this.contentFormat,
       description: this.description ?? null,
       content: this.content,
       video_url: this.videoUrl ?? null,
@@ -83,6 +94,9 @@ export class Lesson extends Model<
           onUpdate: 'RESTRICT',
         },
         moduleId: { type: DataTypes.UUID, allowNull: false, field: 'module_id', references: { model: 'course_modules', key: 'id' }, onDelete: 'CASCADE' },
+        slug: { type: DataTypes.STRING(180), allowNull: false },
+        lessonType: { type: DataTypes.ENUM('video', 'text', 'document', 'quiz', 'external_link'), allowNull: false, defaultValue: 'text', field: 'lesson_type' },
+        contentFormat: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'markdown', field: 'content_format' },
         title: {
           type: DataTypes.STRING(160),
           allowNull: false,
@@ -151,6 +165,7 @@ export class Lesson extends Model<
         timestamps: true,
         indexes: [
           { unique: true, fields: ['course_id', 'position'], name: 'lessons_course_position_uq' },
+          { unique: true, fields: ['course_id', 'slug'], name: 'lessons_course_slug_uq' },
           { fields: ['course_id', 'is_published'], name: 'lessons_course_published_idx' },
         ],
       },
