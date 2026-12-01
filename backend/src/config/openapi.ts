@@ -1020,6 +1020,7 @@ export const openApiDocument = {
         },
       },
     },
+    '/courses/{courseId}/lessons/order': { put: { ...secured, tags: ['Courses'], operationId: 'reorderCourseLessons', summary: 'Réordonne atomiquement les leçons du cours', parameters: [{ name: 'courseId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], requestBody: { required: true, ...json({ type: 'object', required: ['lesson_ids'], properties: { lesson_ids: { type: 'array', minItems: 1, items: { type: 'string', format: 'uuid' } } } }) }, responses: { '200': { description: 'Ordre des leçons mis à jour' }, '400': error('La liste doit contenir exactement toutes les leçons'), '403': error('Action réservée au propriétaire ou admin') } } },
     '/courses/{courseId}/lessons/{lessonId}': {
       get: {
         security: [{ bearerAuth: [] }, {}],
@@ -1056,6 +1057,7 @@ export const openApiDocument = {
         responses: { '204': { description: 'Leçon supprimée' }, '401': error('Authentification requise'), '403': error('Action interdite'), '404': error('Leçon introuvable') },
       },
     },
+    '/courses/{courseId}/lessons/{lessonId}/duplicate': { post: { ...secured, tags: ['Courses'], operationId: 'duplicateCourseLesson', summary: 'Duplique une leçon en brouillon', parameters: [{ name: 'courseId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }, { name: 'lessonId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '201': { description: 'Copie créée comme brouillon' }, '403': error('Action réservée au propriétaire ou admin'), '404': error('Leçon introuvable') } } },
     '/courses/{courseId}/lessons/{lessonId}/complete': {
       post: {
         ...secured,
