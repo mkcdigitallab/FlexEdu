@@ -8,10 +8,12 @@ import {
   Sequelize,
 } from 'sequelize'
 import { Course } from '../courses/course.model.js'
+import { CourseModule } from '../course-modules/course-module.model.js'
 
 export interface SafeLessonJSON {
   id: string
   course_id: string
+  module_id: string
   title: string
   description: string | null
   content: string
@@ -31,6 +33,7 @@ export class Lesson extends Model<
 > {
   declare id: CreationOptional<string>
   declare courseId: ForeignKey<Course['id']>
+  declare moduleId: ForeignKey<CourseModule['id']>
   declare title: string
   declare description: CreationOptional<string | null>
   declare content: string
@@ -47,6 +50,7 @@ export class Lesson extends Model<
     return {
       id: this.id,
       course_id: this.courseId,
+      module_id: this.moduleId,
       title: this.title,
       description: this.description ?? null,
       content: this.content,
@@ -78,6 +82,7 @@ export class Lesson extends Model<
           onDelete: 'CASCADE',
           onUpdate: 'RESTRICT',
         },
+        moduleId: { type: DataTypes.UUID, allowNull: false, field: 'module_id', references: { model: 'course_modules', key: 'id' }, onDelete: 'CASCADE' },
         title: {
           type: DataTypes.STRING(160),
           allowNull: false,
