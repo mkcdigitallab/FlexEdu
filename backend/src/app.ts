@@ -15,6 +15,7 @@ import { createRateLimiter, generalRateLimitKey } from './middlewares/rate-limit
 import { authRouter } from './modules/auth/auth.routes.js'
 import { demoRouter } from './modules/demo/demo.routes.js'
 import { userRouter } from './modules/users/user.routes.js'
+import { teacherProfileRouter } from './modules/users/teacher-profile.routes.js'
 import { asyncHandler } from './shared/async-handler.js'
 import { sendSuccess } from './shared/api-response.js'
 import { courseRouter, testCourseRouter } from './modules/courses/course.routes.js'
@@ -79,6 +80,7 @@ app.get(
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument))
 app.use('/api/auth', authRouter)
 app.use('/api/users', userRouter)
+app.use('/api/teachers', teacherProfileRouter)
 app.use('/api/categories', categoryRouter)
 app.use('/api/certificates', certificateRouter)
 app.use('/api/uploads', uploadRouter)
