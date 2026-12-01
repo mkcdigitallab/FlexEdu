@@ -38,6 +38,10 @@ route → validation/middlewares → controller → service → repository → m
 
 Le contrôleur ne porte pas les règles métier. Les repositories concentrent Sequelize. Les services contrôlent les scénarios d’authentification.
 
+## Suivi des étudiants par cours
+
+`GET /api/courses/:courseId/students?page=1&per_page=20&search=...&status=active` retourne la liste paginée des apprenants, leur état d'inscription et leur progression agrégée. L'accès est limité au formateur propriétaire du cours et aux administrateurs.
+
 ## Ressources de leçon et stockage S3
 
 La migration `20261202000500-create-lesson-resources.cjs` crée les métadonnées des ressources. Les fichiers restent privés dans un bucket S3 compatible ; l'API ne stocke jamais les octets.
