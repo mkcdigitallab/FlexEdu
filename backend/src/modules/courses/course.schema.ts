@@ -23,6 +23,7 @@ export const listTeacherCoursesSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   per_page: z.coerce.number().int().min(1).max(50).default(20),
   status: z.enum(['draft', 'published', 'archived']).optional(),
+  teacher_id: z.string().uuid().optional(),
 })
 
 export type ListTeacherCoursesQuery = z.infer<typeof listTeacherCoursesSchema>
