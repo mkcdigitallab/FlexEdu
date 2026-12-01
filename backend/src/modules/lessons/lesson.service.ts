@@ -21,9 +21,14 @@ export class LessonService {
     private readonly progress: ILessonProgressRepository,
   ) {}
 
-  private async getCourseAccess(courseId: string, requester: RequesterContext) {
+  private async getCourseAccess(courseId: string, requester?: RequesterContext) {
     const course = await this.courses.findById(courseId)
     if (!course) throw new NotFoundError('Cours introuvable.')
+
+    if (!requester) {
+      if (course.status !== 'published') throw new NotFoundError('Cours introuvable.')
+      return { course, canManage: false, enrollment: null }
+    }
 
     const isAdmin = requester.role === 'admin'
     const isOwner = requester.role === 'teacher' && course.teacherId === requester.userId
@@ -39,7 +44,7 @@ export class LessonService {
       courseId,
     )
     if (!enrollment || !['active', 'completed'].includes(enrollment.status)) {
-      throw new ForbiddenError('Vous devez être inscrit à ce cours pour consulter ses leçons.')
+      return { course, canManage: false, enrollment: null }
     }
 
     return { course, canManage: false, enrollment }
@@ -47,15 +52,23 @@ export class LessonService {
 
   async list(
     courseId: string,
-    requester: RequesterContext,
+    requester?: RequesterContext,
   ): Promise<Array<SafeLessonJSON & { is_completed: boolean; is_locked: boolean }>> {
     const { canManage, enrollment } = await this.getCourseAccess(courseId, requester)
     const lessons = await this.lessons.listByCourse(courseId, !canManage)
-    if (canManage || !enrollment) {
+    if (canManage) {
       return lessons.map((lesson) => ({
         ...lesson.toSafeJSON(),
         is_completed: false,
         is_locked: false,
+      }))
+    }
+    if (!enrollment) {
+      return lessons.map((lesson) => ({
+        ...lesson.toSafeJSON(),
+        ...(!lesson.isPreview ? { content: '', video_url: null } : {}),
+        is_completed: false,
+        is_locked: !lesson.isPreview,
       }))
     }
 
@@ -79,13 +92,17 @@ export class LessonService {
   async get(
     courseId: string,
     lessonId: string,
-    requester: RequesterContext,
+    requester?: RequesterContext,
   ): Promise<SafeLessonJSON> {
     const { canManage, enrollment } = await this.getCourseAccess(courseId, requester)
     const lesson = await this.lessons.findById(courseId, lessonId)
 
     if (!lesson || (!canManage && !lesson.isPublished)) {
       throw new NotFoundError('Leçon introuvable.')
+    }
+    if (!canManage && lesson.isPreview) return lesson.toSafeJSON()
+    if (!canManage && !enrollment) {
+      throw new ForbiddenError('Inscrivez-vous au cours pour consulter cette leçon.')
     }
 
     if (!canManage && enrollment) {
