@@ -11,15 +11,15 @@ export class CourseModuleService {
   constructor(private readonly modules: ICourseModuleRepository, private readonly courses: ICourseRepository, private readonly enrollments: IEnrollmentRepository, private readonly lessons: ILessonRepository, private readonly progress: ILessonProgressRepository) {}
   private async access(courseId: string, requester?: RequesterContext) {
     const course = await this.courses.findById(courseId)
-    if (!course || course.status !== 'published' && requester?.role !== 'admin' && requester?.userId !== course.teacherId) throw new NotFoundError('Cours introuvable.')
-    const canManage = requester?.role === 'admin' || requester?.role === 'teacher' && requester.userId === course.teacherId
-    if (!canManage && requester?.role !== 'learner' && course.status !== 'published') throw new NotFoundError('Cours introuvable.')
+    if (!course || (course.status !== 'published' && requester?.role !== 'admin' && requester?.userId !== course.teacherId)) throw new NotFoundError('Cours introuvable.')
+    const canManage = requester?.role === 'admin' || (requester?.role === 'teacher' && requester.userId === course.teacherId)
+    if (!canManage && course.status !== 'published') throw new NotFoundError('Cours introuvable.')
+    let enrollment = null
     if (!canManage && requester?.role === 'learner') {
-      const enrollment = await this.enrollments.findByUserAndCourse(requester.userId, courseId)
-      if (!enrollment || !['active', 'completed'].includes(enrollment.status)) return { canManage, enrollment: null }
+      const found = await this.enrollments.findByUserAndCourse(requester.userId, courseId)
+      if (found && ['active', 'completed'].includes(found.status)) enrollment = found
     }
-    if (!canManage && !requester && course.status !== 'published') throw new NotFoundError('Cours introuvable.')
-    return { canManage, enrollment: null }
+    return { canManage, enrollment }
   }
   async list(courseId: string, requester?: RequesterContext) { const { canManage } = await this.access(courseId, requester); return (await this.modules.list(courseId, !canManage)).map((item) => item.toSafeJSON()) }
   async create(courseId: string, input: CreateCourseModuleBody, requester: RequesterContext) {
@@ -31,7 +31,14 @@ export class CourseModuleService {
     await this.assertManager(courseId, requester)
     const item = await this.modules.find(courseId, moduleId)
     if (!item) throw new NotFoundError('Module introuvable.')
-    return (await this.modules.update(item, { ...(input.title !== undefined ? { title: input.title } : {}), ...(input.description !== undefined ? { description: input.description } : {}), ...(input.position !== undefined ? { position: input.position } : {}), ...(input.is_published !== undefined ? { isPublished: input.is_published } : {}) })).toSafeJSON()
+    const updated = await this.modules.update(item, { ...(input.title !== undefined ? { title: input.title } : {}), ...(input.description !== undefined ? { description: input.description } : {}), ...(input.is_published !== undefined ? { isPublished: input.is_published } : {}) })
+    if (input.position !== undefined && input.position !== item.position) {
+      const ordered = await this.modules.list(courseId, false)
+      const ids = ordered.filter((module) => module.id !== moduleId).map((module) => module.id)
+      ids.splice(Math.max(0, Math.min(input.position - 1, ids.length)), 0, moduleId)
+      await this.modules.reorder(courseId, ids)
+    }
+    return (await this.modules.find(courseId, moduleId) ?? updated).toSafeJSON()
   }
   async delete(courseId: string, moduleId: string, requester: RequesterContext) {
     await this.assertManager(courseId, requester)
