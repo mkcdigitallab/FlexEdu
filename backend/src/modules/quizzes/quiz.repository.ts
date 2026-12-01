@@ -27,6 +27,7 @@ export interface IQuizRepository extends IQuizGate {
   hasPassedQuizForLesson(lessonId: string, enrollmentId: string): Promise<boolean>
   hasAttempts(quizId: string): Promise<boolean>
   hasPassedRequiredQuiz(enrollmentId: string, courseId: string, lessonId: string, moduleId: string): Promise<boolean>
+  listResults(enrollmentId: string, courseId: string): Promise<Array<{ quiz_id: string; quiz_title: string; lesson_id: string | null; module_id: string | null; score: number | null; passed: boolean | null; submitted_at: Date | null }>>
   submitAttempt(attempt: QuizAttempt, answers: Array<{ question_id: string; option_ids: string[] }>): Promise<{ score: number; passed: boolean; results: Array<{ question_id: string; selected_option_ids: string[]; correct_option_ids: string[]; is_correct: boolean; points_awarded: number; explanation: string | null }> }>
 }
 const includeQuestions = [{ model: QuizQuestion, as: 'questions', include: [{ model: QuizOption, as: 'options' }] }]
@@ -57,6 +58,13 @@ export class QuizRepository implements IQuizRepository {
   createAttempt(quizId: string, enrollmentId: string) { return QuizAttempt.create({ quizId, enrollmentId, startedAt: new Date() }) }
   findAttempt(id: string) { return QuizAttempt.findByPk(id, { include: [{ model: Quiz, as: 'quiz', include: includeQuestions }, { model: Enrollment, as: 'enrollment' }] }) }
   listAttempts(quizId: string, enrollmentId: string) { return QuizAttempt.findAll({ where: { quizId, enrollmentId }, order: [['startedAt', 'DESC']] }) }
+  async listResults(enrollmentId: string, courseId: string) {
+    const attempts = await QuizAttempt.findAll({ where: { enrollmentId }, attributes: ['quizId', 'score', 'passed', 'submittedAt'], include: [{ model: Quiz, as: 'quiz', required: true, where: { courseId }, attributes: ['id', 'title', 'lessonId', 'moduleId'] }], order: [['startedAt', 'DESC']] })
+    return attempts.map((attempt) => {
+      const quiz = attempt.quiz as Quiz
+      return { quiz_id: quiz.id, quiz_title: quiz.title, lesson_id: quiz.lessonId, module_id: quiz.moduleId, score: attempt.score, passed: attempt.passed, submitted_at: attempt.submittedAt }
+    })
+  }
   async hasPassedRequiredQuiz(enrollmentId: string, courseId: string, lessonId: string, moduleId: string): Promise<boolean> {
     const required = await Quiz.findAll({ where: { courseId, isPublished: true, [Op.or]: [{ lessonId }, { moduleId }] }, attributes: ['id'] })
     if (required.length === 0) return true
