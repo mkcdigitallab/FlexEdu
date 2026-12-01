@@ -35,13 +35,13 @@ export class LessonController {
   update = async (request: Request, response: Response): Promise<void> => {
     const { courseId, lessonId } = request.validated?.params as LessonParams
     const body = request.validated?.body as UpdateLessonBody
-    const lesson = await this.service.update(courseId, lessonId, body, this.requester(request))
+    const lesson = await this.service.update(courseId, lessonId, body, this.requester(request)!)
     sendSuccess(response, lesson)
   }
 
   delete = async (request: Request, response: Response): Promise<void> => {
     const { courseId, lessonId } = request.validated?.params as LessonParams
-    await this.service.delete(courseId, lessonId, this.requester(request))
+    await this.service.delete(courseId, lessonId, this.requester(request)!)
     response.status(204).send()
   }
 
