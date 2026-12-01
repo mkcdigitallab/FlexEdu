@@ -37,6 +37,9 @@ export type CreateLessonBody = z.infer<typeof createLessonSchema>
 
 export const updateLessonSchema = z.object({
   title: z.string().trim().min(3).max(160).optional(),
+  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(180).optional(),
+  lesson_type: lessonTypeSchema.optional(),
+  content_format: z.literal('markdown').optional(),
   module_title: z.string().trim().min(1).max(120).optional(),
   module_id: z.string().uuid().optional(),
   description: z.string().trim().max(500).nullable().optional(),
