@@ -80,8 +80,22 @@ export class LessonRepository implements ILessonRepository {
     })
   }
 
-  update(lesson: Lesson, data: UpdateLessonRecord): Promise<Lesson> {
-    return lesson.update(data)
+  async update(lesson: Lesson, data: UpdateLessonRecord): Promise<Lesson> {
+    return sequelize.transaction(async (transaction) => {
+      const updates = { ...data }
+      if (data.moduleId) {
+        const module = await CourseModule.findOne({ where: { id: data.moduleId, courseId: lesson.courseId }, transaction })
+        if (!module) throw new Error('MODULE_NOT_IN_COURSE')
+      } else if (data.moduleTitle) {
+        let module = await CourseModule.findOne({ where: { courseId: lesson.courseId, title: data.moduleTitle }, transaction })
+        if (!module) {
+          const maximum = await CourseModule.max('position', { where: { courseId: lesson.courseId }, transaction }) as number | null
+          module = await CourseModule.create({ courseId: lesson.courseId, title: data.moduleTitle, position: (maximum ?? 0) + 1, isPublished: data.isPublished ?? lesson.isPublished }, { transaction })
+        }
+        updates.moduleId = module.id
+      }
+      return lesson.update(updates, { transaction })
+    })
   }
 
   async delete(lesson: Lesson): Promise<void> {
