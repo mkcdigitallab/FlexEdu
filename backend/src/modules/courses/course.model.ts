@@ -22,6 +22,8 @@ export interface SafeCourseJSON {
   description: string | null;
   level: CourseLevel;
   category: string;
+  rating_average: number;
+  rating_count: number;
   status: CourseStatus;
   teacher?: {
     id: string;
@@ -44,6 +46,8 @@ export class Course extends Model<
   declare category: CreationOptional<string>;
   declare categoryId: CreationOptional<ForeignKey<Category['id']>>;
   declare categoryRef?: NonAttribute<Category>;
+  declare ratingAverage?: NonAttribute<number>;
+  declare ratingCount?: NonAttribute<number>;
   declare status: CreationOptional<CourseStatus>;
   declare publishedAt: CreationOptional<Date | null>;
   declare createdAt: CreationOptional<Date>;
@@ -59,6 +63,8 @@ export class Course extends Model<
       description: this.description ?? null,
       level: this.level,
       category: this.categoryRef?.slug ?? (this.category === 'Dev' ? 'dev' : this.category === 'Data' ? 'data' : 'other'),
+      rating_average: Number(this.getDataValue('ratingAverage') ?? 0),
+      rating_count: Number(this.getDataValue('ratingCount') ?? 0),
       status: this.status,
       ...(this.teacher && {
         teacher: {
