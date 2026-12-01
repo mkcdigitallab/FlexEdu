@@ -1,4 +1,4 @@
-import { col, fn, Op } from 'sequelize'
+import { col, fn, Op, WhereOptions } from 'sequelize'
 import { sequelize } from '../../database/sequelize.js'
 import { Course } from '../courses/course.model.js'
 import { User } from '../users/user.model.js'
@@ -129,7 +129,7 @@ export class EnrollmentRepository implements IEnrollmentRepository {
 
   async listStudents(params: ListCourseStudentsParams): Promise<ListEnrollmentsResult> {
     const { courseId, page, perPage, search, status } = params
-    const where: Record<string, unknown> = { courseId, ...(status ? { status } : {}) }
+    const where: WhereOptions<Enrollment> = { courseId, ...(status ? { status } : {}) }
     const userWhere = search ? { name: { [Op.like]: `%${search.trim()}%` }, role: 'learner' } : { role: 'learner' }
     return Enrollment.findAndCountAll({ where, include: [{ model: User, as: 'user', attributes: ['id', 'name'], where: userWhere, required: true }], order: [['createdAt', 'DESC']], limit: perPage, offset: (page - 1) * perPage, distinct: true })
   }
