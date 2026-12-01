@@ -1,0 +1,15 @@
+import { describe, expect, it } from 'vitest'
+import { openApiDocument } from './openapi.js'
+
+describe('OpenAPI route coverage for completed backend modules', () => {
+  const paths = Object.keys(openApiDocument.paths)
+  it('documents categories, course modules and curriculum', () => {
+    for (const path of ['/categories', '/categories/{id}', '/courses/{courseId}/modules', '/courses/{courseId}/modules/order', '/courses/{courseId}/modules/{moduleId}', '/courses/{courseId}/curriculum']) expect(paths).toContain(path)
+  })
+  it('documents lesson metadata, ordering, duplication and progress', () => {
+    for (const path of ['/courses/{courseId}/lessons', '/courses/{courseId}/lessons/order', '/courses/{courseId}/lessons/{lessonId}/duplicate', '/courses/{courseId}/lessons/{lessonId}/progress', '/enrollments/{courseId}/progress']) expect(paths).toContain(path)
+  })
+  it('documents student listing and private S3 resources', () => {
+    for (const path of ['/courses/{courseId}/students', '/uploads/presign', '/courses/{courseId}/lessons/{lessonId}/resources', '/lesson-resources/{resourceId}/download']) expect(paths).toContain(path)
+  })
+})
