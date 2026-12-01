@@ -38,6 +38,7 @@ describe('EnrollmentService.enrollMany', () => {
         count: studentIds.length,
       })),
       listByUser: async () => ({ rows: [], count: 0 }),
+      listStudents: vi.fn(async () => ({ rows: [], count: 0 })),
     }
     courseRepository = {
       list: async () => ({ rows: [], count: 0 }),
