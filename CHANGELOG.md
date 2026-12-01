@@ -12,6 +12,8 @@
 - OpenAPI now documents the LiveKit session, join-request, participant-control and recording routes.
 - Public preview lessons can be consulted without enrollment; non-preview lesson content remains hidden until enrollment.
 - Learner enrollment listings now include batched progress percentage, completed/total lesson counts and last completed lesson ID.
+- Added structured course modules with a reversible migration that groups existing lessons by their legacy `module_title`, while keeping that field in lesson responses.
+- Added owner/admin module CRUD, atomic module ordering and a curriculum endpoint with duration totals and preview/sequential-access masking.
 - Automatic enrollment completion in the same transaction as the final published lesson completion.
 - Optional payment-provider contract and a local mock adapter. No real payment provider is connected; payments remain disabled by default.
 - Backend Docker image, Docker Compose stack and GitHub Actions validation workflow.
