@@ -36,6 +36,14 @@
     {
       "key": "reviewId",
       "value": ""
+    },
+    {
+      "key": "certificateId",
+      "value": ""
+    },
+    {
+      "key": "certificateCode",
+      "value": ""
     }
   ],
   "item": [
@@ -351,6 +359,44 @@
               "raw": "{\n  \"is_approved\": true\n}"
             },
             "url": "{{baseUrl}}/api/reviews/{{reviewId}}/moderation"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Certificats",
+      "item": [
+        {
+          "name": "Mes certificats",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/certificates/me"
+          }
+        },
+        {
+          "name": "Télécharger mon certificat PDF",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/certificates/{{certificateId}}/download"
+          }
+        },
+        {
+          "name": "Vérifier un certificat publiquement",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/certificates/verify/{{certificateCode}}"
           }
         }
       ]
