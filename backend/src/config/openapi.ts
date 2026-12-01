@@ -732,7 +732,7 @@ export const openApiDocument = {
         tags: ['Courses'],
         operationId: 'listMyTeacherCourses',
         summary: 'Liste les cours du formateur connecté',
-        description: 'Réservé aux formateurs. Les résultats incluent les brouillons.',
+        description: 'Les formateurs voient leurs cours. Les administrateurs voient tous les cours et peuvent filtrer avec teacher_id. Les résultats incluent les brouillons.',
         parameters: [
           {
             in: 'query',
@@ -749,10 +749,11 @@ export const openApiDocument = {
             name: 'status',
             schema: { type: 'string', enum: ['draft', 'published', 'archived'] },
           },
+          { in: 'query', name: 'teacher_id', schema: { type: 'string', format: 'uuid' }, description: 'Filtre réservé aux administrateurs.' },
         ],
         responses: {
           '200': {
-            description: 'Liste paginée des cours du formateur',
+            description: 'Liste paginée des cours accessibles',
             ...json({
               type: 'object',
               properties: {
@@ -766,7 +767,7 @@ export const openApiDocument = {
             }),
           },
           '401': error('Non authentifié'),
-          '403': error('Réservé aux formateurs'),
+          '403': error('Rôle insuffisant'),
         },
       },
     },
