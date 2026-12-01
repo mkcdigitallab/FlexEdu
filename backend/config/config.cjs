@@ -4,9 +4,9 @@ const common = {
   dialect: 'mysql',
   host: process.env.DB_HOST || 'localhost',
   port: Number(process.env.DB_PORT || 3306),
-  username: process.env.DB_USER || 'Iso',
+  username: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || '',
-  database: process.env.DB_NAME || 'cours_alygne_auth',
+  database: process.env.DB_NAME || 'flexedu',
   logging: false,
   charset: 'utf8mb4',
   collate: 'utf8mb4_unicode_ci',
@@ -15,7 +15,7 @@ const common = {
 
 module.exports = {
   development: common,
-  test: { ...common, database: process.env.DB_TEST_NAME || 'cours_alygne_auth_test' },
+  test: { ...common, database: process.env.DB_TEST_NAME || 'flexedu_test' },
   production: {
     ...common,
     dialectOptions: process.env.DB_SSL === 'true' ? { ssl: { rejectUnauthorized: true } } : {},
