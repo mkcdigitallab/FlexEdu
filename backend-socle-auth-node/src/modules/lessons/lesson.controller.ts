@@ -46,4 +46,14 @@ export class LessonController {
     await this.service.delete(courseId, lessonId, this.requester(request))
     response.status(204).send()
   }
+
+  complete = async (request: Request, response: Response): Promise<void> => {
+    const { courseId, lessonId } = request.validated?.params as LessonParams
+    const result = await this.service.complete(
+      courseId,
+      lessonId,
+      this.requester(request),
+    )
+    sendSuccess(response, result)
+  }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Room, RoomEvent, Track } from 'livekit-client'
 import { useAuth } from '../context/useAuth.js'
 import { liveSessionsApi } from '../services/api.js'
@@ -61,7 +61,9 @@ function liveConnectionErrorMessage(error) {
 export function LiveRoom() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const { user } = useAuth()
+  const inviteToken = new URLSearchParams(location.search).get('invite')
   const [room, setRoom] = useState(null)
   const [session, setSession] = useState(null)
   const [messages, setMessages] = useState([])
@@ -75,8 +77,15 @@ export function LiveRoom() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [disconnected, setDisconnected] = useState(false)
+  const [waitingRoomStatus, setWaitingRoomStatus] = useState('')
+  const [joinRequests, setJoinRequests] = useState([])
+  const [busyRequestId, setBusyRequestId] = useState('')
   const chatEndRef = useRef(null)
-  const canManage = user?.role === 'teacher' || user?.role === 'admin'
+  const canManage = Boolean(
+    session &&
+      (user?.role === 'admin' ||
+        (user?.role === 'teacher' && session.teacher_id === user.id)),
+  )
 
   useEffect(() => {
     let active = true
@@ -114,11 +123,24 @@ export function LiveRoom() {
       setSession(null)
       setCanPublish(false)
       setDisconnected(false)
+      setWaitingRoomStatus('')
       setMicrophoneEnabled(false)
       setCameraEnabled(false)
       setMessages([])
       try {
-        const response = await liveSessionsApi.join(id)
+        if (inviteToken) {
+          const accessResponse = await liveSessionsApi.requestAccess(id, inviteToken)
+          if (!active) return
+          setSession(accessResponse.data.session)
+          if (
+            accessResponse.data.status === 'pending' ||
+            accessResponse.data.status === 'rejected'
+          ) {
+            setWaitingRoomStatus(accessResponse.data.status)
+            return
+          }
+        }
+        const response = await liveSessionsApi.join(id, inviteToken)
         const data = response.data
         if (!active) return
         setSession(data.session)
@@ -159,7 +181,51 @@ export function LiveRoom() {
       active = false
       if (connectedRoom) void connectedRoom.disconnect()
     }
-  }, [id, connectionAttempt])
+  }, [id, connectionAttempt, inviteToken])
+
+  useEffect(() => {
+    if (waitingRoomStatus !== 'pending') return undefined
+    let active = true
+    const checkRequest = async () => {
+      try {
+        const response = await liveSessionsApi.myJoinRequest(id)
+        if (!active || response.data.status === 'pending') return
+        setWaitingRoomStatus(response.data.status)
+        if (response.data.status === 'accepted') {
+          setConnectionAttempt((attempt) => attempt + 1)
+        }
+      } catch (requestError) {
+        if (active) setError(requestError.message)
+      }
+    }
+    const intervalId = window.setInterval(() => void checkRequest(), 3000)
+    void checkRequest()
+    return () => {
+      active = false
+      window.clearInterval(intervalId)
+    }
+  }, [id, waitingRoomStatus])
+
+  useEffect(() => {
+    if (!room || !canManage || session?.access_mode !== 'public_waiting') {
+      return undefined
+    }
+    let active = true
+    const loadRequests = async () => {
+      try {
+        const response = await liveSessionsApi.joinRequests(id)
+        if (active) setJoinRequests(response.data)
+      } catch (requestError) {
+        if (active) setError(requestError.message)
+      }
+    }
+    void loadRequests()
+    const intervalId = window.setInterval(() => void loadRequests(), 3000)
+    return () => {
+      active = false
+      window.clearInterval(intervalId)
+    }
+  }, [id, room, canManage, session?.access_mode])
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -232,6 +298,19 @@ export function LiveRoom() {
     }
   }
 
+  async function decideJoinRequest(requestId, status) {
+    setBusyRequestId(requestId)
+    setError('')
+    try {
+      await liveSessionsApi.decideJoinRequest(id, requestId, status)
+      setJoinRequests((current) => current.filter((request) => request.id !== requestId))
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setBusyRequestId('')
+    }
+  }
+
   async function endSession() {
     setBusy(true)
     setError('')
@@ -298,6 +377,17 @@ export function LiveRoom() {
 
         {loading ? (
           <div className="state"><i className="spinner" />Connexion à la salle…</div>
+        ) : waitingRoomStatus === 'pending' ? (
+          <section className="live-admission-state" role="status">
+            <h2>Demande envoyée</h2>
+            <p>Le formateur doit accepter votre demande avant votre entrée dans le live.</p>
+            <span>Cette page se mettra à jour automatiquement.</span>
+          </section>
+        ) : waitingRoomStatus === 'rejected' ? (
+          <section className="live-admission-state" role="status">
+            <h2>Demande refusée</h2>
+            <p>Le formateur n’a pas autorisé votre accès à ce live.</p>
+          </section>
         ) : (
           <div className="live-room-layout">
             <section className="live-stage" aria-label="Participants au live">
@@ -358,6 +448,36 @@ export function LiveRoom() {
             </section>
 
             <aside className="live-chat">
+              {canManage && session?.access_mode === 'public_waiting' && (
+                <section className="live-admission-queue" aria-live="polite">
+                  <h2>Demandes d’accès ({joinRequests.length})</h2>
+                  {joinRequests.length ? (
+                    joinRequests.map((request) => (
+                      <article className="live-admission-request" key={request.id}>
+                        <strong>{request.user?.name || 'Apprenant'}</strong>
+                        <div>
+                          <button
+                            type="button"
+                            disabled={busyRequestId === request.id}
+                            onClick={() => decideJoinRequest(request.id, 'accepted')}
+                          >
+                            Accepter
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyRequestId === request.id}
+                            onClick={() => decideJoinRequest(request.id, 'rejected')}
+                          >
+                            Refuser
+                          </button>
+                        </div>
+                      </article>
+                    ))
+                  ) : (
+                    <p className="live-chat-empty">Aucune demande en attente.</p>
+                  )}
+                </section>
+              )}
               <h2>Chat du live</h2>
               <div className="live-chat-messages" aria-live="polite">
                 {messages.map((item) => (

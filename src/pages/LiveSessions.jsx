@@ -23,6 +23,12 @@ const statusLabels = {
   cancelled: 'Annulé',
 }
 
+const accessModeLabels = {
+  course: 'Réservé aux apprenants inscrits',
+  public: 'Lien public · accès direct',
+  public_waiting: 'Lien public · validation requise',
+}
+
 export function LiveSessions() {
   const { user } = useAuth()
   const [searchParams] = useSearchParams()
@@ -35,12 +41,14 @@ export function LiveSessions() {
   const [title, setTitle] = useState('')
   const [startsAt, setStartsAt] = useState('')
   const [duration, setDuration] = useState('60')
+  const [accessMode, setAccessMode] = useState('course')
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
   const [busyId, setBusyId] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [publicLinks, setPublicLinks] = useState({})
 
   useEffect(() => {
     let active = true
@@ -89,6 +97,7 @@ export function LiveSessions() {
         title: title.trim(),
         starts_at: new Date(startsAt).toISOString(),
         duration_minutes: Number(duration),
+        access_mode: accessMode,
       })
       setSessions((current) =>
         [...current, response.data].sort(
@@ -100,6 +109,29 @@ export function LiveSessions() {
       setNotice('Le live a été planifié.')
     } catch (requestError) {
       setError(requestError.message)
+    }
+  }
+
+  async function createPublicLink(sessionId) {
+    setBusyId(sessionId)
+    setError('')
+    setNotice('')
+    try {
+      const response = await liveSessionsApi.createPublicLink(sessionId)
+      const url = new URL(`/live/${sessionId}`, window.location.origin)
+      url.searchParams.set('invite', response.data.invite_token)
+      const publicLink = url.toString()
+      setPublicLinks((current) => ({ ...current, [sessionId]: publicLink }))
+      try {
+        await navigator.clipboard.writeText(publicLink)
+        setNotice('Lien public copié. Seuls les comptes connectés peuvent le rejoindre.')
+      } catch {
+        setNotice('Lien créé. Copiez-le depuis le champ affiché sous la séance.')
+      }
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setBusyId('')
     }
   }
 
@@ -190,6 +222,23 @@ export function LiveSessions() {
                   </select>
                 </label>
                 <label className="field">
+                  Accès au live
+                  <select
+                    value={accessMode}
+                    onChange={(event) => setAccessMode(event.target.value)}
+                  >
+                    <option value="course">Apprenants inscrits — accès direct</option>
+                    <option value="public">Lien public — accès direct, sans salle d’attente</option>
+                    <option value="public_waiting">Lien public — le formateur accepte les demandes</option>
+                  </select>
+                  {accessMode !== 'course' && (
+                    <small className="hint">
+                      Les personnes invitées doivent être connectées à un compte FlexEdu.
+                      Renouveler le lien invalide le précédent.
+                    </small>
+                  )}
+                </label>
+                <label className="field">
                   Titre de la séance
                   <input
                     value={title}
@@ -263,12 +312,38 @@ export function LiveSessions() {
                     </span>
                     <h3>{session.title}</h3>
                     <p>{session.course?.title || 'Formation'} · {formatDate(session.starts_at)}</p>
+                    <p className="live-access-label">
+                      {accessModeLabels[session.access_mode] || accessModeLabels.course}
+                    </p>
                     {!isTeacher && session.teacher?.name && (
                       <p>Avec {session.teacher.name}</p>
                     )}
                     <small>{session.duration_minutes} minutes</small>
+                    {isTeacher &&
+                      session.access_mode !== 'course' &&
+                      publicLinks[session.id] && (
+                        <label className="live-share-link">
+                          Lien d’invitation (comptes connectés uniquement)
+                          <input readOnly value={publicLinks[session.id]} />
+                          <small>La création d’un nouveau lien invalide celui-ci.</small>
+                        </label>
+                      )}
                   </div>
                   <div className="live-session-actions">
+                    {isTeacher && session.access_mode !== 'course' && (
+                      <button
+                        className="btn btn-outline"
+                        type="button"
+                        disabled={busyId === session.id}
+                        onClick={() => createPublicLink(session.id)}
+                      >
+                        {busyId === session.id
+                          ? 'Création…'
+                          : publicLinks[session.id]
+                            ? 'Renouveler / copier le lien'
+                            : 'Créer le lien public'}
+                      </button>
+                    )}
                     {isTeacher && session.status === 'scheduled' && (
                       <>
                         <button

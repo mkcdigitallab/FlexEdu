@@ -220,7 +220,7 @@ export const openApiDocument = {
       },
       Lesson: {
         type: 'object',
-        required: ['id', 'course_id', 'title', 'content', 'position', 'is_published'],
+        required: ['id', 'course_id', 'title', 'content', 'module_title', 'position', 'is_published'],
         properties: {
           id: { type: 'string', format: 'uuid' },
           course_id: { type: 'string', format: 'uuid' },
@@ -229,8 +229,11 @@ export const openApiDocument = {
           content: { type: 'string', description: 'Contenu pédagogique de la leçon (texte ou Markdown).' },
           video_url: { type: ['string', 'null'], format: 'uri' },
           duration_minutes: { type: ['integer', 'null'], minimum: 1 },
+          module_title: { type: 'string', maxLength: 120 },
           position: { type: 'integer', minimum: 1 },
           is_published: { type: 'boolean' },
+          is_completed: { type: 'boolean' },
+          is_locked: { type: 'boolean' },
           created_at: { type: 'string', format: 'date-time' },
           updated_at: { type: 'string', format: 'date-time' },
         },
@@ -240,6 +243,7 @@ export const openApiDocument = {
         required: ['title', 'content'],
         properties: {
           title: { type: 'string', minLength: 3, maxLength: 160 },
+          module_title: { type: 'string', minLength: 1, maxLength: 120, default: 'Module 1' },
           description: { type: ['string', 'null'], maxLength: 500 },
           content: { type: 'string', minLength: 1, maxLength: 100000 },
           video_url: { type: ['string', 'null'], format: 'uri' },
@@ -253,6 +257,7 @@ export const openApiDocument = {
         minProperties: 1,
         properties: {
           title: { type: 'string', minLength: 3, maxLength: 160 },
+          module_title: { type: 'string', minLength: 1, maxLength: 120 },
           description: { type: ['string', 'null'], maxLength: 500 },
           content: { type: 'string', minLength: 1, maxLength: 100000 },
           video_url: { type: ['string', 'null'], format: 'uri' },
@@ -892,6 +897,39 @@ export const openApiDocument = {
           { name: 'lessonId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
         ],
         responses: { '204': { description: 'Leçon supprimée' }, '401': error('Authentification requise'), '403': error('Action interdite'), '404': error('Leçon introuvable') },
+      },
+    },
+    '/courses/{courseId}/lessons/{lessonId}/complete': {
+      post: {
+        ...secured,
+        tags: ['Courses'],
+        operationId: 'completeCourseLesson',
+        summary: 'Valide la leçon débloquée et ouvre la suivante',
+        parameters: [
+          { name: 'courseId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+          { name: 'lessonId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        ],
+        responses: {
+          '200': {
+            description: 'Progression enregistrée',
+            ...json({
+              type: 'object',
+              properties: {
+                success: { type: 'boolean', const: true },
+                data: {
+                  type: 'object',
+                  properties: {
+                    lesson_id: { type: 'string', format: 'uuid' },
+                    completed: { type: 'boolean', const: true },
+                  },
+                },
+              },
+            }),
+          },
+          '401': error('Authentification requise'),
+          '403': error('Leçon verrouillée ou inscription au cours requise'),
+          '404': error('Leçon introuvable'),
+        },
       },
     },
     '/enrollments/me': {

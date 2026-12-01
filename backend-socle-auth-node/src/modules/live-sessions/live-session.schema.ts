@@ -4,11 +4,29 @@ export const liveSessionIdSchema = z.object({
   id: z.string().uuid(),
 })
 
+export const liveJoinRequestParamsSchema = z.object({
+  id: z.string().uuid(),
+  requestId: z.string().uuid(),
+})
+
 export const createLiveSessionSchema = z.object({
   course_id: z.string().uuid(),
   title: z.string().trim().min(3).max(120),
   starts_at: z.iso.datetime(),
   duration_minutes: z.number().int().min(15).max(240),
+  access_mode: z.enum(['course', 'public', 'public_waiting']).default('course'),
+})
+
+export const joinLiveSessionSchema = z.object({
+  invite_token: z.string().min(32).max(128).optional(),
+}).optional()
+
+export const requestLiveSessionAccessSchema = z.object({
+  invite_token: z.string().min(32).max(128),
+})
+
+export const decideLiveJoinRequestSchema = z.object({
+  status: z.enum(['accepted', 'rejected']),
 })
 
 export const updateLiveSessionSchema = z
@@ -21,3 +39,4 @@ export const updateLiveSessionSchema = z
 
 export type CreateLiveSessionInput = z.infer<typeof createLiveSessionSchema>
 export type UpdateLiveSessionInput = z.infer<typeof updateLiveSessionSchema>
+export type JoinLiveSessionInput = z.infer<typeof joinLiveSessionSchema>

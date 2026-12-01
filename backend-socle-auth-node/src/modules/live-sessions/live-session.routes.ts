@@ -7,7 +7,11 @@ import type { RequesterContext } from '../courses/course.service.js'
 import { LiveSessionRepository } from './live-session.repository.js'
 import {
   createLiveSessionSchema,
+  decideLiveJoinRequestSchema,
+  joinLiveSessionSchema,
+  liveJoinRequestParamsSchema,
   liveSessionIdSchema,
+  requestLiveSessionAccessSchema,
   updateLiveSessionSchema,
 } from './live-session.schema.js'
 import { LiveSessionService } from './live-session.service.js'
@@ -36,6 +40,16 @@ liveSessionRouter.post(
   asyncHandler(async (request, response) => {
     const input = request.validated?.body as typeof createLiveSessionSchema._output
     sendSuccess(response, await service.create(input, requester(request)), 201)
+  }),
+)
+
+liveSessionRouter.post(
+  '/:id/share-link',
+  authorize('teacher', 'admin'),
+  validateParams(liveSessionIdSchema),
+  asyncHandler(async (request, response) => {
+    const { id } = request.validated?.params as typeof liveSessionIdSchema._output
+    sendSuccess(response, await service.createPublicLink(id, requester(request)))
   }),
 )
 
@@ -84,9 +98,59 @@ liveSessionRouter.post(
 liveSessionRouter.post(
   '/:id/token',
   validateParams(liveSessionIdSchema),
+  validateBody(joinLiveSessionSchema),
   asyncHandler(async (request, response) => {
     const { id } = request.validated?.params as typeof liveSessionIdSchema._output
-    sendSuccess(response, await service.createJoinToken(id, requester(request)))
+    const input = request.validated?.body as typeof joinLiveSessionSchema._output
+    sendSuccess(
+      response,
+      await service.createJoinToken(id, requester(request), input?.invite_token),
+    )
+  }),
+)
+
+liveSessionRouter.post(
+  '/:id/requests',
+  validateParams(liveSessionIdSchema),
+  validateBody(requestLiveSessionAccessSchema),
+  asyncHandler(async (request, response) => {
+    const { id } = request.validated?.params as typeof liveSessionIdSchema._output
+    const input = request.validated?.body as typeof requestLiveSessionAccessSchema._output
+    sendSuccess(response, await service.requestAccess(id, input.invite_token, requester(request)))
+  }),
+)
+
+liveSessionRouter.get(
+  '/:id/requests/mine',
+  validateParams(liveSessionIdSchema),
+  asyncHandler(async (request, response) => {
+    const { id } = request.validated?.params as typeof liveSessionIdSchema._output
+    sendSuccess(response, await service.getMyJoinRequest(id, requester(request)))
+  }),
+)
+
+liveSessionRouter.get(
+  '/:id/requests',
+  authorize('teacher', 'admin'),
+  validateParams(liveSessionIdSchema),
+  asyncHandler(async (request, response) => {
+    const { id } = request.validated?.params as typeof liveSessionIdSchema._output
+    sendSuccess(response, await service.listJoinRequests(id, requester(request)))
+  }),
+)
+
+liveSessionRouter.patch(
+  '/:id/requests/:requestId',
+  authorize('teacher', 'admin'),
+  validateParams(liveJoinRequestParamsSchema),
+  validateBody(decideLiveJoinRequestSchema),
+  asyncHandler(async (request, response) => {
+    const { id, requestId } = request.validated?.params as typeof liveJoinRequestParamsSchema._output
+    const { status } = request.validated?.body as typeof decideLiveJoinRequestSchema._output
+    sendSuccess(
+      response,
+      await service.decideJoinRequest(id, requestId, status, requester(request)),
+    )
   }),
 )
 

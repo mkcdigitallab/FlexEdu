@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/useAuth.js'
 import { courseCategories } from '../data/courseCategories.js'
 import { coursesApi, liveSessionsApi } from '../services/api.js'
-import { getCourseCover } from '../components/Card.jsx'
+import { fallbackCover, getCourseCover } from '../data/courseCover.js'
 import { Footer } from '../components/Footer.jsx'
 import { Header } from '../components/Header.jsx'
 import { Icon } from '../components/Icon.jsx'
@@ -348,7 +348,7 @@ export function TeacherSpace() {
                   return (
                     <article className="teacher-course-card" key={course.id}>
                       <Link className="teacher-course-visual" to={`/courses/${encodeURIComponent(course.id)}`} aria-label={`Ouvrir ${course.title}`}>
-                        <img src={getCourseCover(course)} alt="" loading="lazy" />
+                        <img src={getCourseCover(course)} alt="" loading="lazy" onError={(event) => { event.currentTarget.src = fallbackCover }} />
                         <span className={`teacher-course-status status-${course.status}`}>
                           <i />{statusLabels[course.status] || course.status}
                         </span>

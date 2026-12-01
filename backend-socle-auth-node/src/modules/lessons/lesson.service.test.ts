@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { Course } from '../courses/course.model.js'
 import { Enrollment } from '../enrollments/enrollment.model.js'
 import { Lesson } from './lesson.model.js'
+import type { ILessonProgressRepository } from './lesson-progress.repository.js'
 import { initializeModels } from '../../database/models.js'
 import type { ILessonRepository } from './lesson.repository.js'
 import type { ICourseRepository } from '../courses/course.repository.js'
@@ -44,22 +45,94 @@ function fixtures(status: 'published' | 'draft' = 'published') {
     })),
     create: vi.fn(), createManyForCourse: vi.fn(), listByUser: vi.fn(),
   }
+  const secondLesson = Lesson.build({
+    id: randomUUID(),
+    courseId: course.id,
+    title: 'Deuxième étape',
+    description: null,
+    content: 'Suite du cours',
+    videoUrl: null,
+    durationMinutes: 20,
+    position: 2,
+    isPublished: true,
+  })
+  const lessonRows = [lesson, secondLesson]
   const lessons: ILessonRepository = {
-    listByCourse: vi.fn(async () => [lesson]),
-    findById: vi.fn(async () => lesson),
+    listByCourse: vi.fn(async () => lessonRows),
+    findById: vi.fn(async (_courseId, lessonId) =>
+      lessonRows.find(({ id }) => id === lessonId) ?? null,
+    ),
     create: vi.fn(async () => lesson),
     update: vi.fn(async () => lesson),
     delete: vi.fn(async () => undefined),
   }
-  return { course, lesson, courses, enrollments, lessons, service: new LessonService(lessons, courses, enrollments) }
+  const completedLessonIds: string[] = []
+  const progress: ILessonProgressRepository = {
+    listCompletedLessonIds: vi.fn(async () => completedLessonIds),
+    markCompleted: vi.fn(async (_enrollmentId, lessonId) => {
+      completedLessonIds.push(lessonId)
+    }),
+  }
+  return {
+    course,
+    lesson,
+    secondLesson,
+    courses,
+    enrollments,
+    lessons,
+    progress,
+    completedLessonIds,
+    service: new LessonService(lessons, courses, enrollments, progress),
+  }
 }
 
 describe('LessonService access and listing', () => {
   it('returns published lessons to an enrolled learner', async () => {
     const f = fixtures()
     const result = await f.service.list(f.course.id, { userId: randomUUID(), role: 'learner' })
-    expect(result).toHaveLength(1)
+    expect(result).toHaveLength(2)
+    expect(result[0]).toMatchObject({ is_locked: false, is_completed: false })
+    expect(result[1]).toMatchObject({
+      is_locked: true,
+      is_completed: false,
+      content: '',
+      video_url: null,
+    })
     expect(f.lessons.listByCourse).toHaveBeenCalledWith(f.course.id, true)
+  })
+
+  it('blocks direct access to a later lesson until earlier lessons are complete', async () => {
+    const f = fixtures()
+    await expect(f.service.get(
+      f.course.id,
+      f.secondLesson.id,
+      { userId: randomUUID(), role: 'learner' },
+    )).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('unlocks lessons in order after the learner completes the current lesson', async () => {
+    const f = fixtures()
+    const requester = { userId: randomUUID(), role: 'learner' as const }
+
+    await f.service.complete(f.course.id, f.lesson.id, requester)
+    const result = await f.service.list(f.course.id, requester)
+
+    expect(f.progress.markCompleted).toHaveBeenCalledWith(
+      expect.any(String),
+      f.lesson.id,
+    )
+    expect(result[0]).toMatchObject({ is_completed: true, is_locked: false })
+    expect(result[1]).toMatchObject({ is_completed: false, is_locked: false })
+  })
+
+  it('rejects completing a lesson out of sequence', async () => {
+    const f = fixtures()
+    await expect(f.service.complete(
+      f.course.id,
+      f.secondLesson.id,
+      { userId: randomUUID(), role: 'learner' },
+    )).rejects.toMatchObject({ status: 403 })
+    expect(f.progress.markCompleted).not.toHaveBeenCalled()
   })
 
   it('does not expose lessons to a learner who is not enrolled', async () => {
@@ -72,14 +145,14 @@ describe('LessonService access and listing', () => {
   it('allows the owning teacher to see unpublished lessons', async () => {
     const f = fixtures('draft')
     const result = await f.service.list(f.course.id, { userId: f.course.teacherId, role: 'teacher' })
-    expect(result).toHaveLength(1)
+    expect(result).toHaveLength(2)
     expect(f.lessons.listByCourse).toHaveBeenCalledWith(f.course.id, false)
   })
 
   it('blocks another teacher from managing lessons', async () => {
     const f = fixtures()
     await expect(f.service.create(f.course.id, {
-      title: 'Nouvelle leçon', content: 'Contenu', is_published: false,
+      title: 'Nouvelle leçon', module_title: 'Module 1', content: 'Contenu', is_published: false,
     }, { userId: randomUUID(), role: 'teacher' })).rejects.toMatchObject({ status: 403 })
   })
 })

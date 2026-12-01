@@ -2,6 +2,7 @@ import { Op } from 'sequelize'
 import { Course } from '../courses/course.model.js'
 import { Enrollment } from '../enrollments/enrollment.model.js'
 import { User } from '../users/user.model.js'
+import { LiveJoinRequest } from './live-join-request.model.js'
 import { LiveSession } from './live-session.model.js'
 
 export class LiveSessionRepository {
@@ -25,6 +26,8 @@ export class LiveSessionRepository {
     title: string
     startsAt: Date
     durationMinutes: number
+    accessMode: 'course' | 'public' | 'public_waiting'
+    publicTokenHash: string | null
     roomName: string
   }): Promise<LiveSession> {
     return LiveSession.create(data)
@@ -66,5 +69,44 @@ export class LiveSessionRepository {
       where: { userId, courseId, status: 'active' },
       attributes: ['id'],
     })
+  }
+
+  async findOrCreateJoinRequest(
+    liveSessionId: string,
+    userId: string,
+  ): Promise<LiveJoinRequest> {
+    const [request] = await LiveJoinRequest.findOrCreate({
+      where: { liveSessionId, userId },
+      defaults: { liveSessionId, userId },
+    })
+    return request
+  }
+
+  findJoinRequest(liveSessionId: string, userId: string): Promise<LiveJoinRequest | null> {
+    return LiveJoinRequest.findOne({ where: { liveSessionId, userId } })
+  }
+
+  async listPendingJoinRequests(liveSessionId: string): Promise<LiveJoinRequest[]> {
+    return LiveJoinRequest.findAll({
+      where: { liveSessionId, status: 'pending' },
+      include: [{ model: User, as: 'user', attributes: ['id', 'name'] }],
+      order: [['createdAt', 'ASC']],
+    })
+  }
+
+  findJoinRequestById(id: string): Promise<LiveJoinRequest | null> {
+    return LiveJoinRequest.findByPk(id)
+  }
+
+  async decideJoinRequest(
+    id: string,
+    liveSessionId: string,
+    status: 'accepted' | 'rejected',
+  ): Promise<boolean> {
+    const [updatedCount] = await LiveJoinRequest.update(
+      { status },
+      { where: { id, liveSessionId, status: 'pending' } },
+    )
+    return updatedCount === 1
   }
 }

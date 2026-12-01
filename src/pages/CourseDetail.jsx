@@ -4,17 +4,19 @@ import { useAuth } from '../context/useAuth.js'
 import { courseCategories } from '../data/courseCategories.js'
 import { levels } from '../data/coursePresentation.js'
 import { coursesApi, enrollmentsApi, lessonsApi } from '../services/api.js'
-import { getCourseCover } from '../components/Card.jsx'
+import { fallbackCover, getCourseCover } from '../data/courseCover.js'
 import { Footer } from '../components/Footer.jsx'
 import { Header } from '../components/Header.jsx'
 import { Icon } from '../components/Icon.jsx'
 
 const blankLesson = {
+  module_title: 'Module 1',
   title: '',
   description: '',
   content: '',
   video_url: '',
   duration_minutes: '',
+  position: '',
   is_published: false,
 }
 
@@ -42,11 +44,10 @@ export function CourseDetail() {
   const { id } = useParams()
   const { isAuthenticated, user } = useAuth()
   const [course, setCourse] = useState(null)
-  const [courseState, setCourseState] = useState('loading')
-  const [courseError, setCourseError] = useState('')
+  const [courseResult, setCourseResult] = useState({ id: '', state: 'loading', error: '' })
   const [lessons, setLessons] = useState([])
-  const [lessonsState, setLessonsState] = useState('idle')
-  const [lessonsError, setLessonsError] = useState('')
+  const [lessonResult, setLessonResult] = useState({ courseId: '', refresh: -1, state: 'idle', error: '' })
+  const [lessonActionError, setLessonActionError] = useState('')
   const [refresh, setRefresh] = useState(0)
   const [selectedId, setSelectedId] = useState('')
   const [enrolling, setEnrolling] = useState(false)
@@ -58,12 +59,45 @@ export function CourseDetail() {
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
   const [deletingId, setDeletingId] = useState('')
+  const [completionError, setCompletionError] = useState('')
+  const [completing, setCompleting] = useState(false)
+  const [outlineSearch, setOutlineSearch] = useState('')
 
   const selectedLesson = useMemo(
     () => lessons.find((lesson) => lesson.id === selectedId) || lessons[0] || null,
     [lessons, selectedId],
   )
   const selectedIndex = lessons.findIndex((lesson) => lesson.id === selectedLesson?.id)
+  const moduleGroups = useMemo(() => {
+    const groups = new Map()
+    lessons.forEach((lesson, index) => {
+      const title = lesson.module_title?.trim() || 'Module 1'
+      if (!groups.has(title)) groups.set(title, [])
+      groups.get(title).push({ lesson, index })
+    })
+    const normalizedSearch = outlineSearch.trim().toLocaleLowerCase('fr')
+    return [...groups.entries()]
+      .map(([title, rows]) => ({
+        title,
+        rows: rows.filter(({ lesson }) =>
+          `${title} ${lesson.title}`.toLocaleLowerCase('fr').includes(normalizedSearch),
+        ),
+      }))
+      .filter(({ rows }) => rows.length)
+  }, [lessons, outlineSearch])
+  const completedLessons = lessons.filter((lesson) => lesson.is_completed).length
+  const progressPercent = lessons.length
+    ? Math.round((completedLessons / lessons.length) * 100)
+    : 0
+  const courseState = courseResult.id === id ? courseResult.state : 'loading'
+  const courseError = courseResult.id === id ? courseResult.error : ''
+  const lessonRequestMatches = lessonResult.courseId === course?.id && lessonResult.refresh === refresh
+  const lessonsState = !course?.id || !isAuthenticated
+    ? 'idle'
+    : lessonRequestMatches
+      ? lessonResult.state
+      : 'loading'
+  const lessonsError = lessonRequestMatches ? lessonResult.error : ''
   const isAdmin = user?.role === 'admin'
   const requesterId = user?.id || user?.user_id
   const isCourseOwner = user?.role === 'teacher' && course?.teacher_id === requesterId
@@ -75,46 +109,45 @@ export function CourseDetail() {
 
   useEffect(() => {
     let active = true
-    setCourseState('loading')
-    setCourseError('')
     coursesApi.get(id)
       .then((response) => {
         if (!active) return
         setCourse(response.data)
-        setCourseState('ready')
+        setCourseResult({ id, state: 'ready', error: '' })
       })
       .catch((error) => {
         if (!active) return
-        setCourseError(error.message)
-        setCourseState('error')
+        setCourseResult({ id, state: 'error', error: error.message })
       })
     return () => { active = false }
   }, [id])
 
   useEffect(() => {
-    if (!course?.id || !isAuthenticated) {
-      setLessons([])
-      setLessonsState('idle')
-      return undefined
-    }
+    if (!course?.id || !isAuthenticated) return undefined
     let active = true
-    setLessonsState('loading')
-    setLessonsError('')
     lessonsApi.list(course.id)
       .then((response) => {
         if (!active) return
         const rows = Array.isArray(response.data) ? response.data : []
         setLessons(rows)
         setSelectedId((current) =>
-          rows.some((lesson) => lesson.id === current) ? current : rows[0]?.id || '',
+          rows.some((lesson) => lesson.id === current)
+            ? current
+            : rows.find((lesson) => !lesson.is_completed && !lesson.is_locked)?.id ||
+              rows[0]?.id ||
+              '',
         )
-        setLessonsState('ready')
+        setLessonResult({ courseId: course.id, refresh, state: 'ready', error: '' })
       })
       .catch((error) => {
         if (!active) return
         setLessons([])
-        setLessonsState(error.status === 403 ? 'locked' : 'error')
-        setLessonsError(error.message)
+        setLessonResult({
+          courseId: course.id,
+          refresh,
+          state: error.status === 403 ? 'locked' : 'error',
+          error: error.message,
+        })
       })
     return () => { active = false }
   }, [course?.id, isAuthenticated, refresh])
@@ -143,11 +176,13 @@ export function CourseDetail() {
   function openEditForm(lesson) {
     setEditingId(lesson.id)
     setForm({
+      module_title: lesson.module_title || 'Module 1',
       title: lesson.title || '',
       description: lesson.description || '',
       content: lesson.content || '',
       video_url: lesson.video_url || '',
       duration_minutes: lesson.duration_minutes ?? '',
+      position: lesson.position ?? '',
       is_published: lesson.is_published,
     })
     setFormError('')
@@ -164,11 +199,13 @@ export function CourseDetail() {
     setSaving(true)
     setFormError('')
     const payload = {
+      module_title: form.module_title.trim() || 'Module 1',
       title: form.title.trim(),
       description: form.description.trim() || null,
       content: form.content.trim(),
       video_url: form.video_url.trim() || null,
       duration_minutes: form.duration_minutes === '' ? null : Number(form.duration_minutes),
+      ...(form.position !== '' ? { position: Number(form.position) } : {}),
       is_published: form.is_published,
     }
     try {
@@ -196,9 +233,29 @@ export function CourseDetail() {
       if (selectedId === lesson.id) setSelectedId('')
       setRefresh((value) => value + 1)
     } catch (error) {
-      setLessonsError(error.message)
+      setLessonActionError(error.message)
     } finally {
       setDeletingId('')
+    }
+  }
+
+  async function completeLesson() {
+    if (!selectedLesson) return
+    setCompleting(true)
+    setCompletionError('')
+    try {
+      await lessonsApi.complete(course.id, selectedLesson.id)
+      const nextLesson = lessons[selectedIndex + 1]
+      setLessons((current) => current.map((lesson) => ({
+        ...lesson,
+        is_completed: lesson.id === selectedLesson.id ? true : lesson.is_completed,
+        is_locked: nextLesson?.id === lesson.id ? false : lesson.is_locked,
+      })))
+      if (nextLesson) setSelectedId(nextLesson.id)
+    } catch (error) {
+      setCompletionError(error.message)
+    } finally {
+      setCompleting(false)
     }
   }
 
@@ -239,7 +296,7 @@ export function CourseDetail() {
                 </div>
               </div>
               <div className="course-hero-image">
-                <img src={cover} alt="" />
+                <img src={cover} alt="" onError={(event) => { event.currentTarget.src = fallbackCover }} />
                 <span className="course-image-label">FLEXEDU · FORMATION</span>
               </div>
             </section>
@@ -248,8 +305,8 @@ export function CourseDetail() {
               <div className="course-learning-heading">
                 <div>
                   <span className="section-eyebrow">VOTRE PARCOURS</span>
-                  <h2>Le programme de la formation</h2>
-                  <p>Suivez les leçons dans l’ordre et avancez à votre rythme.</p>
+                  <h2>Votre parcours par modules</h2>
+                  <p>Terminez chaque leçon pour déverrouiller la suivante.</p>
                 </div>
                 {canManageLessons && (
                   <button className="btn btn-primary" type="button" onClick={openCreateForm}>
@@ -286,19 +343,58 @@ export function CourseDetail() {
                   {lessons.length ? (
                     <div className="course-learning-layout">
                       <nav className="lesson-outline" aria-label="Programme des leçons">
-                        <div className="lesson-outline-heading"><strong>Contenu du cours</strong><span>{lessons.length} leçon(s)</span></div>
-                        {lessons.map((lesson, index) => (
-                          <button
-                            className={selectedLesson?.id === lesson.id ? 'lesson-outline-item is-active' : 'lesson-outline-item'}
-                            key={lesson.id}
-                            type="button"
-                            onClick={() => setSelectedId(lesson.id)}
-                          >
-                            <span className="lesson-outline-number">{String(lesson.position || index + 1).padStart(2, '0')}</span>
-                            <span className="lesson-outline-copy"><strong>{lesson.title}</strong><small>{lesson.duration_minutes ? `${lesson.duration_minutes} min` : 'Leçon'}</small></span>
-                            {canManageLessons && !lesson.is_published && <em>Brouillon</em>}
-                          </button>
-                        ))}
+                        <div className="lesson-outline-heading">
+                          <strong>Programme du cours</strong>
+                          <span>{completedLessons}/{lessons.length} terminées</span>
+                        </div>
+                        <div
+                          className="lesson-progress-track"
+                          role="progressbar"
+                          aria-label="Progression du cours"
+                          aria-valuenow={progressPercent}
+                          aria-valuemin="0"
+                          aria-valuemax="100"
+                        >
+                          <span style={{ width: `${progressPercent}%` }} />
+                        </div>
+                        <label className="lesson-search">
+                          <Icon name="search" size={16} />
+                          <input
+                            type="search"
+                            value={outlineSearch}
+                            onChange={(event) => setOutlineSearch(event.target.value)}
+                            placeholder="Rechercher une leçon"
+                            aria-label="Rechercher une leçon"
+                          />
+                        </label>
+                        {moduleGroups.length ? moduleGroups.map(({ title, rows }) => (
+                          <section className="lesson-module" key={title}>
+                            <h4>{title}</h4>
+                            {rows.map(({ lesson, index }) => (
+                              <button
+                                className={[
+                                  'lesson-outline-item',
+                                  selectedLesson?.id === lesson.id ? 'is-active' : '',
+                                  lesson.is_locked ? 'is-locked' : '',
+                                  lesson.is_completed ? 'is-completed' : '',
+                                ].filter(Boolean).join(' ')}
+                                key={lesson.id}
+                                type="button"
+                                disabled={lesson.is_locked}
+                                onClick={() => setSelectedId(lesson.id)}
+                                aria-label={`${lesson.title}${lesson.is_locked ? ', verrouillée' : lesson.is_completed ? ', terminée' : ''}`}
+                              >
+                                <span className="lesson-outline-number">
+                                  {lesson.is_locked ? <Icon name="lock" size={14} /> : lesson.is_completed ? '✓' : String(lesson.position || index + 1).padStart(2, '0')}
+                                </span>
+                                <span className="lesson-outline-copy"><strong>{lesson.title}</strong><small>{lesson.duration_minutes ? `${lesson.duration_minutes} min` : 'Leçon'}</small></span>
+                                {canManageLessons && !lesson.is_published && <em>Brouillon</em>}
+                              </button>
+                            ))}
+                          </section>
+                        )) : (
+                          <p className="lesson-search-empty">Aucune leçon ne correspond à cette recherche.</p>
+                        )}
                       </nav>
 
                       {selectedLesson && (
@@ -333,7 +429,22 @@ export function CourseDetail() {
                             </a>
                           ) : null}
                           <div className="lesson-reading-content">{selectedLesson.content}</div>
-                          {selectedIndex >= 0 && selectedIndex < lessons.length - 1 && (
+                          {completionError && <p className="course-inline-error" role="alert">{completionError}</p>}
+                          {!canManageLessons && !selectedLesson.is_completed && (
+                            <button
+                              className="lesson-next-button"
+                              type="button"
+                              disabled={completing}
+                              onClick={completeLesson}
+                            >
+                              {completing ? 'Enregistrement…' : selectedIndex === lessons.length - 1 ? 'Terminer la formation' : 'Leçon terminée, continuer'}
+                              <Icon name="arrow" size={16} />
+                            </button>
+                          )}
+                          {selectedLesson.is_completed && (
+                            <p className="lesson-completed-note" role="status">Leçon terminée. Vous pouvez la revoir quand vous le souhaitez.</p>
+                          )}
+                          {canManageLessons && selectedIndex >= 0 && selectedIndex < lessons.length - 1 && (
                             <button
                               className="lesson-next-button"
                               type="button"
@@ -365,6 +476,14 @@ export function CourseDetail() {
                   <label className="field">Titre de la leçon
                     <input name="title" value={form.title} onChange={changeForm} minLength={3} maxLength={160} required placeholder="Ex. Découvrir les bases" />
                   </label>
+                  <div className="lesson-editor-row">
+                    <label className="field">Module
+                      <input name="module_title" value={form.module_title} onChange={changeForm} maxLength={120} required placeholder="Ex. Module 1 — Fondamentaux" />
+                    </label>
+                    <label className="field">Ordre dans le parcours
+                      <input type="number" name="position" value={form.position} onChange={changeForm} min="1" max="10000" placeholder="Automatique" />
+                    </label>
+                  </div>
                   <label className="field">Résumé <span className="field-optional">— facultatif</span>
                     <input name="description" value={form.description} onChange={changeForm} maxLength={500} placeholder="En quelques mots, ce que l’apprenant va découvrir" />
                   </label>
@@ -390,6 +509,7 @@ export function CourseDetail() {
                 </form>
               )}
 
+              {lessonActionError && <p className="course-inline-error" role="alert">{lessonActionError}</p>}
               {enrollmentError && <p className="course-inline-error" role="alert">{enrollmentError}</p>}
               {enrolled && <p className="course-inline-success" role="status">Votre inscription est confirmée. Le programme est maintenant accessible.</p>}
             </section>

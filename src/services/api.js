@@ -104,6 +104,11 @@ export const lessonsApi = {
       `/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(lessonId)}`,
       { method: 'DELETE' },
     ),
+  complete: (courseId, lessonId) =>
+    apiRequest(
+      `/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(lessonId)}/complete`,
+      { method: 'POST' },
+    ),
 }
 
 export const enrollmentsApi = {
@@ -129,14 +134,33 @@ export const liveSessionsApi = {
       apiRequest(`/live-sessions/${encodeURIComponent(id)}/start`, {
         method: 'POST',
       }),
+    createPublicLink: (id) =>
+      apiRequest(`/live-sessions/${encodeURIComponent(id)}/share-link`, {
+        method: 'POST',
+      }),
     end: (id) =>
       apiRequest(`/live-sessions/${encodeURIComponent(id)}/end`, {
         method: 'POST',
       }),
-    join: (id) =>
+    join: (id, inviteToken) =>
       apiRequest(`/live-sessions/${encodeURIComponent(id)}/token`, {
         method: 'POST',
+        body: JSON.stringify(inviteToken ? { invite_token: inviteToken } : {}),
       }),
+    requestAccess: (id, inviteToken) =>
+      apiRequest(`/live-sessions/${encodeURIComponent(id)}/requests`, {
+        method: 'POST',
+        body: JSON.stringify({ invite_token: inviteToken }),
+      }),
+    myJoinRequest: (id) =>
+      apiRequest(`/live-sessions/${encodeURIComponent(id)}/requests/mine`),
+    joinRequests: (id) =>
+      apiRequest(`/live-sessions/${encodeURIComponent(id)}/requests`),
+    decideJoinRequest: (id, requestId, status) =>
+      apiRequest(
+        `/live-sessions/${encodeURIComponent(id)}/requests/${encodeURIComponent(requestId)}`,
+        { method: 'PATCH', body: JSON.stringify({ status }) },
+      ),
     startRecording: (id) =>
       apiRequest(`/live-sessions/${encodeURIComponent(id)}/recording/start`, {
         method: 'POST',

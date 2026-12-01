@@ -6,11 +6,17 @@ import { CourseRepository } from '../courses/course.repository.js'
 import { EnrollmentRepository } from '../enrollments/enrollment.repository.js'
 import { LessonController } from './lesson.controller.js'
 import { LessonRepository } from './lesson.repository.js'
+import { LessonProgressRepository } from './lesson-progress.repository.js'
 import { courseIdParamsSchema, createLessonSchema, lessonParamsSchema, updateLessonSchema } from './lesson.schema.js'
 import { LessonService } from './lesson.service.js'
 
 const controller = new LessonController(
-  new LessonService(new LessonRepository(), new CourseRepository(), new EnrollmentRepository()),
+  new LessonService(
+    new LessonRepository(),
+    new CourseRepository(),
+    new EnrollmentRepository(),
+    new LessonProgressRepository(),
+  ),
 )
 
 export const lessonRouter = Router({ mergeParams: true })
@@ -27,6 +33,12 @@ lessonRouter.get(
   '/:lessonId',
   validateParams(lessonParamsSchema),
   asyncHandler(controller.show),
+)
+
+lessonRouter.post(
+  '/:lessonId/complete',
+  validateParams(lessonParamsSchema),
+  asyncHandler(controller.complete),
 )
 
 lessonRouter.post(

@@ -1,16 +1,7 @@
 import { levels } from '../data/coursePresentation.js'
 import { courseCategories } from '../data/courseCategories.js'
+import { fallbackCover, getCourseCover } from '../data/courseCover.js'
 import { Icon } from './Icon.jsx'
-
-const coverImages = {
-  Dev: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1000&q=85',
-  Data: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1000&q=85',
-  other: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1000&q=85',
-}
-
-export function getCourseCover(course) {
-  return course?.image || coverImages[course?.category] || coverImages.other
-}
 
 export function Card({ course, index = 0, action = null, showArrow = false }) {
   const teacherName = course.teacher?.name || course.teacher_name || ''
@@ -26,7 +17,7 @@ export function Card({ course, index = 0, action = null, showArrow = false }) {
           alt=""
           loading="lazy"
           onError={(event) => {
-            event.currentTarget.src = coverImages.other
+            event.currentTarget.src = fallbackCover
           }}
         />
         <span>{category}</span>

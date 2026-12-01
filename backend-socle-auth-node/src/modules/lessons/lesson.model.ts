@@ -17,6 +17,7 @@ export interface SafeLessonJSON {
   content: string
   video_url: string | null
   duration_minutes: number | null
+  module_title: string
   position: number
   is_published: boolean
   created_at: Date
@@ -34,6 +35,7 @@ export class Lesson extends Model<
   declare content: string
   declare videoUrl: CreationOptional<string | null>
   declare durationMinutes: CreationOptional<number | null>
+  declare moduleTitle: CreationOptional<string>
   declare position: CreationOptional<number>
   declare isPublished: CreationOptional<boolean>
   declare createdAt: CreationOptional<Date>
@@ -48,6 +50,7 @@ export class Lesson extends Model<
       content: this.content,
       video_url: this.videoUrl ?? null,
       duration_minutes: this.durationMinutes ?? null,
+      module_title: this.moduleTitle,
       position: this.position,
       is_published: this.isPublished,
       created_at: this.createdAt,
@@ -97,6 +100,12 @@ export class Lesson extends Model<
           defaultValue: null,
           field: 'duration_minutes',
           validate: { min: 1 },
+        },
+        moduleTitle: {
+          type: DataTypes.STRING(120),
+          allowNull: false,
+          defaultValue: 'Module 1',
+          field: 'module_title',
         },
         position: {
           type: DataTypes.INTEGER,

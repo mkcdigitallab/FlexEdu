@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './context/useAuth.js'
 import { Auth } from './pages/Auth.jsx'
 import { Courses } from './pages/Courses.jsx'
@@ -16,7 +16,16 @@ const LiveRoom = lazy(() =>
 
 function AuthRoute({ children }) {
   const { isAuthenticated } = useAuth()
-  return isAuthenticated ? children : <Navigate to="/login" replace />
+  const location = useLocation()
+  return isAuthenticated ? (
+    children
+  ) : (
+    <Navigate
+      to="/login"
+      replace
+      state={{ from: `${location.pathname}${location.search}${location.hash}` }}
+    />
+  )
 }
 
 function RoleRoute({ role, children }) {

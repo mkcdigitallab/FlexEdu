@@ -3,6 +3,7 @@ import type { RequesterContext } from '../courses/course.service.js'
 import type { ICourseRepository } from '../courses/course.repository.js'
 import type { IEnrollmentRepository } from '../enrollments/enrollment.repository.js'
 import type { SafeLessonJSON } from './lesson.model.js'
+import type { ILessonProgressRepository } from './lesson-progress.repository.js'
 import type {
   CreateLessonBody,
   UpdateLessonBody,
@@ -17,6 +18,7 @@ export class LessonService {
     private readonly lessons: ILessonRepository,
     private readonly courses: ICourseRepository,
     private readonly enrollments: IEnrollmentRepository,
+    private readonly progress: ILessonProgressRepository,
   ) {}
 
   private async getCourseAccess(courseId: string, requester: RequesterContext) {
@@ -26,7 +28,7 @@ export class LessonService {
     const isAdmin = requester.role === 'admin'
     const isOwner = requester.role === 'teacher' && course.teacherId === requester.userId
 
-    if (isAdmin || isOwner) return { course, canManage: true }
+    if (isAdmin || isOwner) return { course, canManage: true, enrollment: null }
 
     if (requester.role !== 'learner' || course.status !== 'published') {
       throw new NotFoundError('Cours introuvable.')
@@ -40,13 +42,38 @@ export class LessonService {
       throw new ForbiddenError('Vous devez être inscrit à ce cours pour consulter ses leçons.')
     }
 
-    return { course, canManage: false }
+    return { course, canManage: false, enrollment }
   }
 
-  async list(courseId: string, requester: RequesterContext): Promise<SafeLessonJSON[]> {
-    const { canManage } = await this.getCourseAccess(courseId, requester)
+  async list(
+    courseId: string,
+    requester: RequesterContext,
+  ): Promise<Array<SafeLessonJSON & { is_completed: boolean; is_locked: boolean }>> {
+    const { canManage, enrollment } = await this.getCourseAccess(courseId, requester)
     const lessons = await this.lessons.listByCourse(courseId, !canManage)
-    return lessons.map((lesson) => lesson.toSafeJSON())
+    if (canManage || !enrollment) {
+      return lessons.map((lesson) => ({
+        ...lesson.toSafeJSON(),
+        is_completed: false,
+        is_locked: false,
+      }))
+    }
+
+    const completedIds = new Set(
+      await this.progress.listCompletedLessonIds(enrollment.id),
+    )
+    const nextLessonIndex = lessons.findIndex((lesson) => !completedIds.has(lesson.id))
+
+    return lessons.map((lesson, index) => {
+      const isCompleted = completedIds.has(lesson.id)
+      const isLocked = nextLessonIndex !== -1 && index > nextLessonIndex
+      return {
+        ...lesson.toSafeJSON(),
+        ...(isLocked ? { content: '', video_url: null } : {}),
+        is_completed: isCompleted,
+        is_locked: isLocked,
+      }
+    })
   }
 
   async get(
@@ -54,14 +81,58 @@ export class LessonService {
     lessonId: string,
     requester: RequesterContext,
   ): Promise<SafeLessonJSON> {
-    const { canManage } = await this.getCourseAccess(courseId, requester)
+    const { canManage, enrollment } = await this.getCourseAccess(courseId, requester)
     const lesson = await this.lessons.findById(courseId, lessonId)
 
     if (!lesson || (!canManage && !lesson.isPublished)) {
       throw new NotFoundError('Leçon introuvable.')
     }
 
+    if (!canManage && enrollment) {
+      const orderedLessons = await this.lessons.listByCourse(courseId, true)
+      const lessonIndex = orderedLessons.findIndex(({ id }) => id === lessonId)
+      const completedIds = new Set(
+        await this.progress.listCompletedLessonIds(enrollment.id),
+      )
+      const nextLessonIndex = orderedLessons.findIndex(
+        ({ id }) => !completedIds.has(id),
+      )
+      if (lessonIndex === -1 || (nextLessonIndex !== -1 && lessonIndex > nextLessonIndex)) {
+        throw new ForbiddenError('Terminez les leçons précédentes pour continuer.')
+      }
+    }
+
     return lesson.toSafeJSON()
+  }
+
+  async complete(
+    courseId: string,
+    lessonId: string,
+    requester: RequesterContext,
+  ): Promise<{ lesson_id: string; completed: true }> {
+    const { canManage, enrollment } = await this.getCourseAccess(courseId, requester)
+    if (canManage || !enrollment) {
+      throw new ForbiddenError('Seuls les apprenants inscrits peuvent valider une leçon.')
+    }
+
+    const orderedLessons = await this.lessons.listByCourse(courseId, true)
+    const lessonIndex = orderedLessons.findIndex(({ id }) => id === lessonId)
+    if (lessonIndex === -1) throw new NotFoundError('Leçon introuvable.')
+
+    const completedIds = new Set(
+      await this.progress.listCompletedLessonIds(enrollment.id),
+    )
+    if (completedIds.has(lessonId)) {
+      return { lesson_id: lessonId, completed: true }
+    }
+
+    const nextLesson = orderedLessons.find(({ id }) => !completedIds.has(id))
+    if (!nextLesson || nextLesson.id !== lessonId) {
+      throw new ForbiddenError('Terminez les leçons précédentes pour continuer.')
+    }
+
+    await this.progress.markCompleted(enrollment.id, lessonId)
+    return { lesson_id: lessonId, completed: true }
   }
 
   async create(
@@ -73,6 +144,7 @@ export class LessonService {
     const lesson = await this.lessons.create({
       courseId,
       title: input.title,
+      moduleTitle: input.module_title,
       description: input.description ?? null,
       content: input.content,
       videoUrl: input.video_url ?? null,
@@ -95,6 +167,7 @@ export class LessonService {
 
     const updates: UpdateLessonRecord = {}
     if (input.title !== undefined) updates.title = input.title
+    if (input.module_title !== undefined) updates.moduleTitle = input.module_title
     if (input.description !== undefined) updates.description = input.description
     if (input.content !== undefined) updates.content = input.content
     if (input.video_url !== undefined) updates.videoUrl = input.video_url

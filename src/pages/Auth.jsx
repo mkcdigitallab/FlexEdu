@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/useAuth.js'
 import { BrandMark } from '../components/BrandMark.jsx'
 import { Field } from '../components/Field.jsx'
@@ -9,6 +9,7 @@ export function Auth({ mode }) {
   const loginMode = mode === 'login'
   const { login, register } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
 
   const [values, setValues] = useState({
     name: '',
@@ -38,12 +39,18 @@ export function Auth({ mode }) {
           password: values.password,
         })
         const role = response.data?.user?.role
-        navigate(
+        const returnTo = location.state?.from
+        const fallback =
           role === 'teacher'
             ? '/teacher'
             : role === 'learner'
               ? '/my-courses'
-              : '/courses',
+              : '/courses'
+        navigate(
+          typeof returnTo === 'string' && returnTo.startsWith('/') && !returnTo.startsWith('//')
+            ? returnTo
+            : fallback,
+          { replace: true },
         )
       } else {
         await register(values)
@@ -152,11 +159,12 @@ export function Auth({ mode }) {
           <div className="switch">
             {loginMode ? (
               <>
-                Pas encore de compte ? <Link to="/register">Créer un compte</Link>
+                Pas encore de compte ?{' '}
+                <Link to="/register" state={location.state}>Créer un compte</Link>
               </>
             ) : (
               <>
-                Déjà membre ? <Link to="/login">Se connecter</Link>
+                Déjà membre ? <Link to="/login" state={location.state}>Se connecter</Link>
               </>
             )}
           </div>

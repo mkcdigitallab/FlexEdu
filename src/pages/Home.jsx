@@ -92,7 +92,7 @@ export function Home() {
           <div className="home-hero-visual" aria-label="Une personne qui apprend et travaille sur son ordinateur">
             <img
               className="home-hero-photo"
-              src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1400&q=90"
+              src="/images/learning-community.jpg"
               alt="Espace de travail et apprentissage numérique"
               fetchPriority="high"
             />

@@ -13,6 +13,7 @@ import { User } from '../users/user.model.js'
 
 export type LiveSessionStatus = 'scheduled' | 'live' | 'ended' | 'cancelled'
 export type RecordingStatus = 'idle' | 'recording' | 'processing' | 'ready'
+export type LiveAccessMode = 'course' | 'public' | 'public_waiting'
 
 export class LiveSession extends Model<
   InferAttributes<LiveSession>,
@@ -25,6 +26,8 @@ export class LiveSession extends Model<
   declare startsAt: Date
   declare durationMinutes: number
   declare status: CreationOptional<LiveSessionStatus>
+  declare accessMode: CreationOptional<LiveAccessMode>
+  declare publicTokenHash: CreationOptional<string | null>
   declare roomName: string
   declare egressId: CreationOptional<string | null>
   declare recordingKey: CreationOptional<string | null>
@@ -43,6 +46,7 @@ export class LiveSession extends Model<
       starts_at: this.startsAt,
       duration_minutes: this.durationMinutes,
       status: this.status,
+      access_mode: this.accessMode,
       recording_status: this.recordingStatus,
       ...(this.course && {
         course: { id: this.course.id, title: this.course.title },
@@ -95,6 +99,17 @@ export class LiveSession extends Model<
           type: DataTypes.ENUM('scheduled', 'live', 'ended', 'cancelled'),
           allowNull: false,
           defaultValue: 'scheduled',
+        },
+        accessMode: {
+          type: DataTypes.ENUM('course', 'public', 'public_waiting'),
+          allowNull: false,
+          defaultValue: 'course',
+          field: 'access_mode',
+        },
+        publicTokenHash: {
+          type: DataTypes.STRING(64),
+          allowNull: true,
+          field: 'public_token_hash',
         },
         roomName: {
           type: DataTypes.STRING(80),

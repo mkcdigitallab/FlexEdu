@@ -3,6 +3,7 @@ import { Lesson } from './lesson.model.js'
 export interface CreateLessonRecord {
   courseId: string
   title: string
+  moduleTitle?: string
   description?: string | null
   content: string
   videoUrl?: string | null
@@ -13,6 +14,7 @@ export interface CreateLessonRecord {
 
 export interface UpdateLessonRecord {
   title?: string
+  moduleTitle?: string
   description?: string | null
   content?: string
   videoUrl?: string | null

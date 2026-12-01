@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import {
   HeadObjectCommand,
   GetObjectCommand,
@@ -16,7 +16,12 @@ import {
 } from 'livekit-server-sdk'
 import { env } from '../../config/env.js'
 import { logger } from '../../config/logger.js'
-import { AppError, ConflictError, ForbiddenError, NotFoundError } from '../../shared/errors.js'
+import {
+  AppError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from '../../shared/errors.js'
 import type { RequesterContext } from '../courses/course.service.js'
 import { LiveSessionRepository } from './live-session.repository.js'
 import type { CreateLiveSessionInput, UpdateLiveSessionInput } from './live-session.schema.js'
@@ -67,6 +72,8 @@ export class LiveSessionService {
       title: input.title,
       startsAt,
       durationMinutes: input.duration_minutes,
+      accessMode: input.access_mode,
+      publicTokenHash: null,
       roomName: `forma-${id}`,
     })
     return session.toSafeJSON()
@@ -140,7 +147,11 @@ export class LiveSessionService {
     return session.toSafeJSON()
   }
 
-  async createJoinToken(id: string, requester: RequesterContext) {
+  async createJoinToken(
+    id: string,
+    requester: RequesterContext,
+    inviteToken?: string,
+  ) {
     const session = await this.getSession(id)
     if (session.status !== 'live') {
       throw new ConflictError('Ce live n’est pas actuellement ouvert.')
@@ -153,7 +164,18 @@ export class LiveSessionService {
       Boolean(
         await this.repository.hasActiveEnrollment(requester.userId, session.courseId),
       )
-    if (!canManage && !isEnrolled) {
+    const joinRequest =
+      !canManage && !isEnrolled && session.accessMode === 'public_waiting'
+        ? await this.repository.findJoinRequest(session.id, requester.userId)
+        : null
+    const hasInviteAccess =
+      session.accessMode === 'public' && this.inviteTokenMatches(session, inviteToken)
+    if (
+      !canManage &&
+      !isEnrolled &&
+      !hasInviteAccess &&
+      joinRequest?.status !== 'accepted'
+    ) {
       throw new NotFoundError('Live introuvable.')
     }
 
@@ -175,6 +197,97 @@ export class LiveSessionService {
       can_publish: canManage,
       session: session.toSafeJSON(),
     }
+  }
+
+  async requestAccess(id: string, inviteToken: string, requester: RequesterContext) {
+    const session = await this.getSession(id)
+    if (session.status !== 'live') {
+      throw new ConflictError('Ce live n’est pas actuellement ouvert.')
+    }
+
+    const canManage =
+      requester.role === 'admin' ||
+      (requester.role === 'teacher' && session.teacherId === requester.userId)
+    const isEnrolled =
+      requester.role === 'learner' &&
+      Boolean(
+        await this.repository.hasActiveEnrollment(requester.userId, session.courseId),
+      )
+    if (canManage || isEnrolled) {
+      return { status: 'direct' as const, session: session.toSafeJSON() }
+    }
+    if (
+      (session.accessMode !== 'public' && session.accessMode !== 'public_waiting') ||
+      !this.inviteTokenMatches(session, inviteToken)
+    ) {
+      throw new NotFoundError('Lien de participation introuvable.')
+    }
+    if (session.accessMode === 'public') {
+      return { status: 'direct' as const, session: session.toSafeJSON() }
+    }
+
+    const joinRequest = await this.repository.findOrCreateJoinRequest(
+      session.id,
+      requester.userId,
+    )
+    return { status: joinRequest.status, session: session.toSafeJSON() }
+  }
+
+  async getMyJoinRequest(id: string, requester: RequesterContext) {
+    const session = await this.getSession(id)
+    const joinRequest = await this.repository.findJoinRequest(session.id, requester.userId)
+    if (!joinRequest) throw new NotFoundError('Aucune demande d’accès trouvée.')
+    return joinRequest.toSafeJSON()
+  }
+
+  async listJoinRequests(id: string, requester: RequesterContext) {
+    const session = await this.getManagedSession(id, requester)
+    if (session.accessMode !== 'public_waiting') {
+      throw new ConflictError('Cette séance n’utilise pas de salle d’attente.')
+    }
+    const requests = await this.repository.listPendingJoinRequests(session.id)
+    return requests.map((joinRequest) => joinRequest.toSafeJSON())
+  }
+
+  async decideJoinRequest(
+    id: string,
+    requestId: string,
+    status: 'accepted' | 'rejected',
+    requester: RequesterContext,
+  ) {
+    const session = await this.getManagedSession(id, requester)
+    if (session.accessMode !== 'public_waiting') {
+      throw new ConflictError('Cette séance n’utilise pas de salle d’attente.')
+    }
+    const joinRequest = await this.repository.findJoinRequestById(requestId)
+    if (!joinRequest || joinRequest.liveSessionId !== session.id) {
+      throw new NotFoundError('Demande d’accès introuvable.')
+    }
+    const updated = await this.repository.decideJoinRequest(
+      requestId,
+      session.id,
+      status,
+    )
+    if (!updated) {
+      throw new ConflictError('Cette demande a déjà été traitée.')
+    }
+    joinRequest.status = status
+    return joinRequest.toSafeJSON()
+  }
+
+  async createPublicLink(id: string, requester: RequesterContext) {
+    const session = await this.getManagedSession(id, requester)
+    if (session.accessMode === 'course') {
+      throw new ConflictError('Cette séance est réservée aux apprenants inscrits.')
+    }
+    if (session.status === 'ended' || session.status === 'cancelled') {
+      throw new ConflictError('Cette séance ne peut plus recevoir de nouveaux liens.')
+    }
+
+    const inviteToken = randomBytes(32).toString('base64url')
+    session.publicTokenHash = this.hashInviteToken(inviteToken)
+    await session.save()
+    return { invite_token: inviteToken }
   }
 
   async startRecording(id: string, requester: RequesterContext) {
@@ -281,6 +394,17 @@ export class LiveSessionService {
       throw new NotFoundError('Live introuvable.')
     }
     return session
+  }
+
+  private hashInviteToken(token: string): string {
+    return createHash('sha256').update(token).digest('hex')
+  }
+
+  private inviteTokenMatches(session: LiveSession, token?: string): boolean {
+    if (!session.publicTokenHash || !token) return false
+    const expected = Buffer.from(session.publicTokenHash, 'hex')
+    const actual = Buffer.from(this.hashInviteToken(token), 'hex')
+    return expected.length === actual.length && timingSafeEqual(expected, actual)
   }
 
   private isRoomNotFoundError(error: unknown): boolean {

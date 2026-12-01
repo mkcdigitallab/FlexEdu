@@ -3,8 +3,10 @@ import { OneTimeToken } from '../modules/auth/one-time-token.model.js'
 import { RefreshToken } from '../modules/auth/refresh-token.model.js'
 import { Course } from '../modules/courses/course.model.js'
 import { Enrollment } from '../modules/enrollments/enrollment.model.js'
+import { LiveJoinRequest } from '../modules/live-sessions/live-join-request.model.js'
 import { LiveSession } from '../modules/live-sessions/live-session.model.js'
 import { Lesson } from '../modules/lessons/lesson.model.js'
+import { LessonProgress } from '../modules/lessons/lesson-progress.model.js'
 import { User } from '../modules/users/user.model.js'
 import { sequelize } from './sequelize.js'
 
@@ -20,7 +22,9 @@ export function initializeModels(): void {
   Course.initModel(sequelize)
   Enrollment.initModel(sequelize)
   LiveSession.initModel(sequelize)
+  LiveJoinRequest.initModel(sequelize)
   Lesson.initModel(sequelize)
+  LessonProgress.initModel(sequelize)
 
   // 2. Associations Auth
   User.hasMany(RefreshToken, {
@@ -87,8 +91,24 @@ export function initializeModels(): void {
     onDelete: 'CASCADE',
   })
   LiveSession.belongsTo(Course, { foreignKey: 'courseId', as: 'course' })
+  LiveSession.hasMany(LiveJoinRequest, {
+    foreignKey: 'liveSessionId',
+    as: 'joinRequests',
+    onDelete: 'CASCADE',
+  })
+  LiveJoinRequest.belongsTo(LiveSession, { foreignKey: 'liveSessionId', as: 'liveSession' })
+  User.hasMany(LiveJoinRequest, {
+    foreignKey: 'userId',
+    as: 'liveJoinRequests',
+    onDelete: 'CASCADE',
+  })
+  LiveJoinRequest.belongsTo(User, { foreignKey: 'userId', as: 'user' })
   Course.hasMany(Lesson, { foreignKey: 'courseId', as: 'lessons', onDelete: 'CASCADE' })
   Lesson.belongsTo(Course, { foreignKey: 'courseId', as: 'course' })
+  Enrollment.hasMany(LessonProgress, { foreignKey: 'enrollmentId', as: 'lessonProgress', onDelete: 'CASCADE' })
+  LessonProgress.belongsTo(Enrollment, { foreignKey: 'enrollmentId', as: 'enrollment' })
+  Lesson.hasMany(LessonProgress, { foreignKey: 'lessonId', as: 'progress', onDelete: 'CASCADE' })
+  LessonProgress.belongsTo(Lesson, { foreignKey: 'lessonId', as: 'lesson' })
 
   User.hasMany(LiveSession, {
     foreignKey: 'teacherId',
@@ -108,5 +128,7 @@ export const Models = {
   Course,
   Enrollment,
   LiveSession,
+  LiveJoinRequest,
   Lesson,
+  LessonProgress,
 }

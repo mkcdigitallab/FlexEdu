@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createHash } from 'node:crypto'
 import { Course } from '../courses/course.model.js'
 import { logger } from '../../config/logger.js'
 import { Enrollment } from '../enrollments/enrollment.model.js'
 import { NotFoundError, ForbiddenError } from '../../shared/errors.js'
+import { LiveJoinRequest } from './live-join-request.model.js'
 import { LiveSession } from './live-session.model.js'
 import { LiveSessionRepository } from './live-session.repository.js'
 import { LiveSessionService } from './live-session.service.js'
@@ -38,6 +40,135 @@ describe('LiveSessionService', () => {
     })
     vi.spyOn(repository, 'findById').mockResolvedValue(session)
     service = new LiveSessionService(repository)
+  })
+
+  it('lets an authenticated guest join directly with a valid public link', async () => {
+    session.accessMode = 'public'
+    session.publicTokenHash = createHash('sha256').update('public-invite-token').digest('hex')
+    vi.spyOn(repository, 'hasActiveEnrollment').mockResolvedValue(null)
+
+    const result = await service.createJoinToken(
+      session.id,
+      { userId: 'b6f90e5c-b25a-44b9-9bc5-9a686c49eb64', role: 'learner' },
+      'public-invite-token',
+    )
+
+    expect(result.can_publish).toBe(false)
+    expect(readVideoGrant(result.token).canPublish).toBe(false)
+  })
+
+  it('creates a hashed public invitation link for the owning teacher', async () => {
+    session.accessMode = 'public'
+    vi.spyOn(session, 'save').mockResolvedValue(session)
+
+    const result = await service.createPublicLink(session.id, {
+      userId: session.teacherId,
+      role: 'teacher',
+    })
+
+    expect(result.invite_token).toHaveLength(43)
+    expect(session.publicTokenHash).toBe(
+      createHash('sha256').update(result.invite_token).digest('hex'),
+    )
+    expect(session.publicTokenHash).not.toBe(result.invite_token)
+  })
+
+  it('does not let a non-enrolled learner join a public session without its link', async () => {
+    session.accessMode = 'public'
+    session.publicTokenHash = createHash('sha256').update('public-invite-token').digest('hex')
+    vi.spyOn(repository, 'hasActiveEnrollment').mockResolvedValue(null)
+
+    await expect(
+      service.createJoinToken(session.id, {
+        userId: 'b6f90e5c-b25a-44b9-9bc5-9a686c49eb64',
+        role: 'learner',
+      }),
+    ).rejects.toBeInstanceOf(NotFoundError)
+  })
+
+  it('requires an accepted waiting-room request before issuing a token', async () => {
+    session.accessMode = 'public_waiting'
+    vi.spyOn(repository, 'hasActiveEnrollment').mockResolvedValue(null)
+    const findJoinRequest = vi.spyOn(repository, 'findJoinRequest')
+    findJoinRequest.mockResolvedValue(
+      Object.assign(Object.create(Object.getPrototypeOf(session)), {
+        id: 'request-1',
+        liveSessionId: session.id,
+        userId: 'b6f90e5c-b25a-44b9-9bc5-9a686c49eb64',
+        status: 'pending',
+      }),
+    )
+    const requester = {
+      userId: 'b6f90e5c-b25a-44b9-9bc5-9a686c49eb64',
+      role: 'learner' as const,
+    }
+
+    await expect(service.createJoinToken(session.id, requester)).rejects.toBeInstanceOf(
+      NotFoundError,
+    )
+
+    findJoinRequest.mockResolvedValue(
+      Object.assign(Object.create(Object.getPrototypeOf(session)), {
+        id: 'request-1',
+        liveSessionId: session.id,
+        userId: requester.userId,
+        status: 'accepted',
+      }),
+    )
+    const result = await service.createJoinToken(session.id, requester)
+    expect(result.can_publish).toBe(false)
+    expect(readVideoGrant(result.token).canPublish).toBe(false)
+  })
+
+  it('creates a waiting-room request only after validating the public invite', async () => {
+    session.accessMode = 'public_waiting'
+    session.publicTokenHash = createHash('sha256').update('public-invite-token').digest('hex')
+    vi.spyOn(repository, 'hasActiveEnrollment').mockResolvedValue(null)
+    const joinRequest = Object.assign(Object.create(LiveJoinRequest.prototype), {
+      id: 'request-1',
+      status: 'pending',
+      toSafeJSON: () => ({ id: 'request-1', status: 'pending' }),
+    })
+    const findOrCreateJoinRequest = vi
+      .spyOn(repository, 'findOrCreateJoinRequest')
+      .mockResolvedValue(joinRequest)
+    const requester = {
+      userId: 'b6f90e5c-b25a-44b9-9bc5-9a686c49eb64',
+      role: 'learner' as const,
+    }
+
+    const result = await service.requestAccess(session.id, 'public-invite-token', requester)
+
+    expect(result.status).toBe('pending')
+    expect(findOrCreateJoinRequest).toHaveBeenCalledWith(session.id, requester.userId)
+    await expect(
+      service.requestAccess(session.id, 'incorrect-public-link-token', requester),
+    ).rejects.toBeInstanceOf(NotFoundError)
+  })
+
+  it('allows only the session teacher to process a waiting-room request', async () => {
+    session.accessMode = 'public_waiting'
+    const joinRequest = Object.assign(Object.create(LiveJoinRequest.prototype), {
+      id: 'request-1',
+      liveSessionId: session.id,
+      status: 'pending',
+      toSafeJSON: () => ({ id: 'request-1', status: 'accepted' }),
+    })
+    vi.spyOn(repository, 'findJoinRequestById').mockResolvedValue(joinRequest)
+    const decideJoinRequest = vi
+      .spyOn(repository, 'decideJoinRequest')
+      .mockResolvedValue(true)
+
+    await service.decideJoinRequest(session.id, joinRequest.id, 'accepted', {
+      userId: session.teacherId,
+      role: 'teacher',
+    })
+
+    expect(decideJoinRequest).toHaveBeenCalledWith(
+      joinRequest.id,
+      session.id,
+      'accepted',
+    )
   })
 
   function readVideoGrant(jwt: string) {
@@ -108,6 +239,7 @@ describe('LiveSessionService', () => {
           title: 'Séance questions-réponses',
           starts_at: new Date(Date.now() + 60_000).toISOString(),
           duration_minutes: 60,
+          access_mode: 'course',
         },
         { userId: 'b6f90e5c-b25a-44b9-9bc5-9a686c49eb64', role: 'teacher' },
       ),
