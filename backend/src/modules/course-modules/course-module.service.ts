@@ -3,11 +3,12 @@ import type { RequesterContext } from '../courses/course.service.js'
 import type { ICourseRepository } from '../courses/course.repository.js'
 import type { IEnrollmentRepository } from '../enrollments/enrollment.repository.js'
 import type { ILessonRepository } from '../lessons/lesson.repository.js'
+import type { ILessonProgressRepository } from '../lessons/lesson-progress.repository.js'
 import type { CreateCourseModuleBody, UpdateCourseModuleBody } from './course-module.schema.js'
 import type { ICourseModuleRepository } from './course-module.repository.js'
 
 export class CourseModuleService {
-  constructor(private readonly modules: ICourseModuleRepository, private readonly courses: ICourseRepository, private readonly enrollments: IEnrollmentRepository, private readonly lessons: ILessonRepository) {}
+  constructor(private readonly modules: ICourseModuleRepository, private readonly courses: ICourseRepository, private readonly enrollments: IEnrollmentRepository, private readonly lessons: ILessonRepository, private readonly progress: ILessonProgressRepository) {}
   private async access(courseId: string, requester?: RequesterContext) {
     const course = await this.courses.findById(courseId)
     if (!course || course.status !== 'published' && requester?.role !== 'admin' && requester?.userId !== course.teacherId) throw new NotFoundError('Cours introuvable.')
@@ -15,10 +16,10 @@ export class CourseModuleService {
     if (!canManage && requester?.role !== 'learner' && course.status !== 'published') throw new NotFoundError('Cours introuvable.')
     if (!canManage && requester?.role === 'learner') {
       const enrollment = await this.enrollments.findByUserAndCourse(requester.userId, courseId)
-      if (!enrollment || !['active', 'completed'].includes(enrollment.status)) throw new ForbiddenError('Inscrivez-vous à ce cours pour consulter son programme.')
+      if (!enrollment || !['active', 'completed'].includes(enrollment.status)) return { canManage, enrollment: null }
     }
     if (!canManage && !requester && course.status !== 'published') throw new NotFoundError('Cours introuvable.')
-    return { canManage }
+    return { canManage, enrollment: null }
   }
   async list(courseId: string, requester?: RequesterContext) { const { canManage } = await this.access(courseId, requester); return (await this.modules.list(courseId, !canManage)).map((item) => item.toSafeJSON()) }
   async create(courseId: string, input: CreateCourseModuleBody, requester: RequesterContext) {
@@ -50,14 +51,22 @@ export class CourseModuleService {
     return (await this.modules.reorder(courseId, moduleIds)).map((item) => item.toSafeJSON())
   }
   async curriculum(courseId: string, requester?: RequesterContext) {
-    const { canManage } = await this.access(courseId, requester)
+    const { canManage, enrollment } = await this.access(courseId, requester)
     const modules = await this.modules.list(courseId, !canManage)
     const allLessons = await this.lessons.listByCourse(courseId, !canManage)
     const lessons = allLessons.filter((lesson) => canManage || lesson.isPublished)
+    const completedIds = enrollment ? new Set(await this.progress.listCompletedLessonIds(enrollment.id)) : new Set<string>()
+    const nextLessonIndex = enrollment ? lessons.findIndex((lesson) => !completedIds.has(lesson.id)) : -1
+    const lessonIndexes = new Map(lessons.map((lesson, index) => [lesson.id, index]))
     const items = modules.map((module) => {
       const moduleLessons = lessons.filter((lesson) => lesson.moduleId === module.id)
       const duration = moduleLessons.reduce((sum, lesson) => sum + (lesson.durationMinutes ?? 0), 0)
-      return { ...module.toSafeJSON(), duration_minutes: duration, lessons: moduleLessons.map((lesson) => ({ ...lesson.toSafeJSON(), is_completed: false, is_locked: false })) }
+      return { ...module.toSafeJSON(), duration_minutes: duration, lessons: moduleLessons.map((lesson) => {
+        const isCompleted = completedIds.has(lesson.id)
+        const index = lessonIndexes.get(lesson.id) ?? -1
+        const isLocked = !canManage && (enrollment ? nextLessonIndex !== -1 && index > nextLessonIndex : !lesson.isPreview)
+        return { ...lesson.toSafeJSON(), ...(!canManage && isLocked ? { content: '', video_url: null } : {}), is_completed: isCompleted, is_locked: isLocked }
+      }) }
     })
     return { modules: items, total_duration_minutes: items.reduce((sum, item) => sum + item.duration_minutes, 0), total_lessons: items.reduce((sum, item) => sum + item.lessons.length, 0) }
   }
