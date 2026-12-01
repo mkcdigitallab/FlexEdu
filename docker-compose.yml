@@ -25,7 +25,6 @@ services:
       DB_HOST: mysql
       DB_NAME: ${DB_NAME:-flexedu}
       DB_USER: root
-      DB_PASSWORD: ${DB_PASSWORD}
     ports:
       - "${PORT:-3000}:3000"
     depends_on:
