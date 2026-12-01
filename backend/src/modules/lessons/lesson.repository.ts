@@ -1,9 +1,11 @@
 import { sequelize } from '../../database/sequelize.js'
 import { Course } from '../courses/course.model.js'
+import { CourseModule } from '../course-modules/course-module.model.js'
 import { Lesson } from './lesson.model.js'
 
 export interface CreateLessonRecord {
   courseId: string
+  moduleId?: string
   title: string
   moduleTitle?: string
   description?: string | null
@@ -16,6 +18,7 @@ export interface CreateLessonRecord {
 }
 
 export interface UpdateLessonRecord {
+  moduleId?: string
   title?: string
   moduleTitle?: string
   description?: string | null
@@ -58,13 +61,22 @@ export class LessonRepository implements ILessonRepository {
       })
       if (!course) throw new Error('Le cours n’existe plus.')
 
+      let moduleId = data.moduleId
+      if (!moduleId) {
+        let module = await CourseModule.findOne({ where: { courseId: data.courseId, title: data.moduleTitle ?? 'Module 1' }, transaction, lock: transaction.LOCK.UPDATE })
+        if (!module) {
+          const moduleMaximum = await CourseModule.max('position', { where: { courseId: data.courseId }, transaction }) as number | null
+          module = await CourseModule.create({ courseId: data.courseId, title: data.moduleTitle ?? 'Module 1', position: (moduleMaximum ?? 0) + 1, isPublished: data.isPublished }, { transaction })
+        }
+        moduleId = module.id
+      }
       const maximum = await Lesson.max('position', {
         where: { courseId: data.courseId },
         transaction,
       }) as number | null
       const position = data.position ?? (maximum ?? 0) + 1
 
-      return Lesson.create({ ...data, position }, { transaction })
+      return Lesson.create({ ...data, moduleId, position }, { transaction })
     })
   }
 
