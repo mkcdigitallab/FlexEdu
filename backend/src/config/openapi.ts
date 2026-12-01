@@ -1266,6 +1266,34 @@ export const openApiDocument = {
       },
     },
 
+    '/certificates/me': {
+      get: {
+        ...secured,
+        tags: ['Certificates'],
+        operationId: 'listMyCertificates',
+        summary: 'Liste les certificats de l’apprenant connecté',
+        responses: { '200': { description: 'Certificats obtenus' }, '401': error('Non authentifié') },
+      },
+    },
+    '/certificates/{id}/download': {
+      get: {
+        ...secured,
+        tags: ['Certificates'],
+        operationId: 'downloadCertificate',
+        summary: 'Télécharge le certificat PDF du propriétaire',
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } }],
+        responses: { '200': { description: 'Document PDF', content: { 'application/pdf': { schema: { type: 'string', format: 'binary' } } } }, '403': error('Certificat appartenant à un autre apprenant'), '404': error('Certificat introuvable') },
+      },
+    },
+    '/certificates/verify/{code}': {
+      get: {
+        tags: ['Certificates'],
+        operationId: 'verifyCertificate',
+        summary: 'Vérifie publiquement un code de certificat',
+        parameters: [{ in: 'path', name: 'code', required: true, schema: { type: 'string', minLength: 20, maxLength: 48 } }],
+        responses: { '200': { description: 'Nom, formation, date et validité uniquement' }, '404': error('Code invalide') },
+      },
+    },
 
   },
 }
