@@ -171,4 +171,9 @@ export const liveSessionsApi = {
       }),
     recordingUrl: (id) =>
       apiRequest(`/live-sessions/${encodeURIComponent(id)}/recording`),
+    removeParticipant: (id, identity) =>
+      apiRequest(
+        `/live-sessions/${encodeURIComponent(id)}/participants/${encodeURIComponent(identity)}`,
+        { method: 'DELETE' },
+      ),
 }
