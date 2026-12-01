@@ -150,7 +150,17 @@ export class EnrollmentService {
     })
 
     const totalPages = Math.ceil(count / perPage)
-    const items = rows.map((enrollment) => enrollment.toSafeJSON())
+    const progressByEnrollment = await this.enrollmentRepository.getProgressForEnrollments?.(rows)
+    const items = rows.map((enrollment) => {
+      const progress = progressByEnrollment?.get(enrollment.id)
+      return {
+        ...enrollment.toSafeJSON(),
+        progress_percent: progress?.progressPercent ?? 0,
+        completed_lessons: progress?.completedLessons ?? 0,
+        total_lessons: progress?.totalLessons ?? 0,
+        last_lesson_id: progress?.lastLessonId ?? null,
+      }
+    })
 
     return {
       items,
