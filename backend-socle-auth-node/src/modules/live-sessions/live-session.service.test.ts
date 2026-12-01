@@ -105,8 +105,8 @@ describe('LiveSessionService', () => {
   })
 
   it('lets the session owner grant screen sharing without opening moderation to learners', async () => {
-    const updateParticipant = vi.fn().mockResolvedValue(undefined)
-    const getParticipant = vi.fn().mockResolvedValue({ tracks: [] })
+    const updateParticipant = vi.fn(async (_room: string, _identity: string, _metadata?: string, _permission?: { canPublish?: boolean; canPublishSources?: unknown[] }) => undefined)
+    const getParticipant = vi.fn().mockResolvedValue({ tracks: [], metadata: JSON.stringify({ role: 'learner' }) })
     const permissionService = new LiveSessionService(repository, () => ({
       deleteRoom: vi.fn().mockResolvedValue(undefined),
       getParticipant,
