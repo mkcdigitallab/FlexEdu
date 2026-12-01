@@ -9,6 +9,11 @@ export const liveJoinRequestParamsSchema = z.object({
   requestId: z.string().uuid(),
 })
 
+export const liveParticipantParamsSchema = z.object({
+  id: z.string().uuid(),
+  identity: z.string().uuid(),
+})
+
 export const createLiveSessionSchema = z.object({
   course_id: z.string().uuid(),
   title: z.string().trim().min(3).max(120),
