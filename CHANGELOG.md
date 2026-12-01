@@ -17,6 +17,7 @@
 - Enriched lessons with unique slugs, lesson types and Markdown format; dangerous HTML elements, event attributes and JavaScript URLs are stripped before persistence.
 - Added atomic lesson ordering and safe draft duplication endpoints.
 - Added detailed enrollment progress by module/lesson, current/next lesson and remaining duration, plus persisted video resume positions with sequential-access checks.
+- Added verifiable completion certificates with idempotent issuance, learner-owned PDF downloads and a public verification endpoint that exposes only learner name, course title, issue date and validity.
 - Added private S3-compatible presigned uploads, MIME/size allow-list, server-side object verification, lesson resource records, owner-controlled deletion and five-minute enrolled-only download URLs.
 - Added owner/admin paginated course student listing with search, enrollment status and aggregated progress.
 - Added moderated course reviews (one per enrolled learner), author editing/deletion, admin moderation and SQL-subquery rating aggregates in course JSON.
