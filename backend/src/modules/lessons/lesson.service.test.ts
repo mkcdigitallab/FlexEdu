@@ -27,6 +27,7 @@ function fixtures(status: 'published' | 'draft' = 'published') {
   const lesson = Lesson.build({
     id: randomUUID(),
     courseId: course.id,
+    moduleId: randomUUID(),
     title: 'Introduction',
     description: null,
     content: 'Contenu',
@@ -101,6 +102,15 @@ describe('LessonService access and listing', () => {
       video_url: null,
     })
     expect(f.lessons.listByCourse).toHaveBeenCalledWith(f.course.id, true)
+  })
+
+  it('requires passing published quizzes before completing a lesson', async () => {
+    const f = fixtures()
+    const quizCompletion = { hasPassedRequiredQuiz: vi.fn(async () => false) }
+    const service = new LessonService(f.lessons, f.courses, f.enrollments, f.progress, undefined, quizCompletion)
+    await expect(service.complete(f.course.id, f.lesson.id, { userId: randomUUID(), role: 'learner' })).rejects.toMatchObject({ status: 403 })
+    expect(quizCompletion.hasPassedRequiredQuiz).toHaveBeenCalled()
+    expect(f.progress.markCompleted).not.toHaveBeenCalled()
   })
 
   it('blocks direct access to a later lesson until earlier lessons are complete', async () => {
