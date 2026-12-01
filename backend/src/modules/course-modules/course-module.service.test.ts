@@ -17,9 +17,10 @@ describe('CourseModuleService', () => {
     const lesson = { id: randomUUID(), courseId, moduleId, title: 'Variables', description: null, content: 'Texte', videoUrl: null, durationMinutes: 12, moduleTitle: 'Bases', position: 1, isPublished: true, isPreview: true, createdAt: new Date(), updatedAt: new Date(), toSafeJSON: () => ({ id: randomUUID(), course_id: courseId, module_id: moduleId, title: 'Variables', description: null, content: 'Texte', video_url: null, duration_minutes: 12, module_title: 'Bases', position: 1, is_published: true, is_preview: true, created_at: new Date(), updated_at: new Date() }) }
     const modules: ICourseModuleRepository = { list: vi.fn(async () => [module]), find: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn(), reorder: vi.fn() }
     const courses: ICourseRepository = { list: vi.fn(), listByTeacher: vi.fn(), create: vi.fn(), findById: vi.fn(async () => course), update: vi.fn() }
-    const enrollments: IEnrollmentRepository = { findByUserAndCourse: vi.fn(), enroll: vi.fn(), enrollMany: vi.fn(), listByUser: vi.fn() }
+    const enrollments: IEnrollmentRepository = { findByUserAndCourse: vi.fn(), create: vi.fn(), createManyForCourse: vi.fn(), listByUser: vi.fn() }
     const lessons: ILessonRepository = { listByCourse: vi.fn(async () => [lesson as never]), findById: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() }
-    const service = new CourseModuleService(modules, courses, enrollments, lessons)
+    const progress = { listCompletedLessonIds: vi.fn(async () => []) }
+    const service = new CourseModuleService(modules, courses, enrollments, lessons, progress)
     const result = await service.curriculum(courseId)
     expect(result).toMatchObject({ total_duration_minutes: 12, total_lessons: 1, modules: [{ title: 'Bases', duration_minutes: 12 }] })
   })
@@ -30,7 +31,7 @@ describe('CourseModuleService', () => {
     const courses = { findById: vi.fn(async () => course) } as unknown as ICourseRepository
     const enrollments = {} as IEnrollmentRepository
     const lessons = {} as ILessonRepository
-    const service = new CourseModuleService(modules, courses, enrollments, lessons)
+    const service = new CourseModuleService(modules, courses, enrollments, lessons, {} as never)
     await expect(service.create(course.id, { title: 'Module', is_published: false }, { userId: randomUUID(), role: 'teacher' })).rejects.toMatchObject({ status: 403 })
   })
 })
