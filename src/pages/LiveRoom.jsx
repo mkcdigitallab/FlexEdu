@@ -47,6 +47,16 @@ function participantRole(participant) {
   }
 }
 
+function pushLiveReaction(setReactionFeed, timersRef, emoji, sender) {
+  const reaction = { id: `${Date.now()}-${Math.random()}`, emoji, sender }
+  setReactionFeed((current) => [...current.slice(-5), reaction])
+  const timer = window.setTimeout(() => {
+    setReactionFeed((current) => current.filter((item) => item.id !== reaction.id))
+    timersRef.current.delete(timer)
+  }, 2800)
+  timersRef.current.add(timer)
+}
+
 function formatElapsedTime(seconds) {
   const hours = Math.floor(seconds / 3600)
   const minutes = Math.floor((seconds % 3600) / 60)
@@ -194,7 +204,7 @@ export function LiveRoom() {
           typeof content.emoji === 'string' &&
           ['👍', '👏', '❤️', '😂', '🎉', '🤔'].includes(content.emoji)
         ) {
-          addReaction(content.emoji, participant.name?.trim() || 'Participant')
+          pushLiveReaction(setReactionFeed, reactionTimersRef, content.emoji, participant.name?.trim() || 'Participant')
         }
       } catch {
         setError('Un message reçu dans la salle est illisible.')
@@ -255,7 +265,7 @@ export function LiveRoom() {
             delete next[participant.identity]
             return next
           })
-          if (pinnedIdentity === participant.identity) setPinnedIdentity('')
+          setPinnedIdentity((current) => current === participant.identity ? '' : current)
         })
         connectedRoom.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
           setActiveSpeakerIds(speakers.map((speaker) => speaker.identity))
@@ -392,16 +402,6 @@ export function LiveRoom() {
     }
   }
 
-  function addReaction(emoji, sender) {
-    const reaction = { id: `${Date.now()}-${Math.random()}`, emoji, sender }
-    setReactionFeed((current) => [...current.slice(-5), reaction])
-    const timer = window.setTimeout(() => {
-      setReactionFeed((current) => current.filter((item) => item.id !== reaction.id))
-      reactionTimersRef.current.delete(timer)
-    }, 2800)
-    reactionTimersRef.current.add(timer)
-  }
-
   async function publishLiveControl(payload) {
     if (!room) return
     await room.localParticipant.publishData(
@@ -429,7 +429,7 @@ export function LiveRoom() {
   async function sendReaction(emoji) {
     try {
       await publishLiveControl({ type: 'reaction', emoji })
-      addReaction(emoji, user?.name || 'Vous')
+      pushLiveReaction(setReactionFeed, reactionTimersRef, emoji, user?.name || 'Vous')
     } catch (requestError) {
       setError(requestError.message)
     }
