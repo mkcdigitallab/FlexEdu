@@ -104,6 +104,28 @@ describe('LiveSessionService', () => {
     expect(mutePublishedTrack).toHaveBeenCalledWith(session.roomName, 'b6f90e5c-b25a-44b9-9bc5-9a686c49eb64', 'TR_AUDIO_1', true)
   })
 
+  it('lets the session owner grant screen sharing without opening moderation to learners', async () => {
+    const updateParticipant = vi.fn().mockResolvedValue(undefined)
+    const getParticipant = vi.fn().mockResolvedValue({ tracks: [] })
+    const permissionService = new LiveSessionService(repository, () => ({
+      deleteRoom: vi.fn().mockResolvedValue(undefined),
+      getParticipant,
+      updateParticipant,
+    }))
+
+    const result = await permissionService.setScreenSharePermission(
+      session.id,
+      'b6f90e5c-b25a-44b9-9bc5-9a686c49eb64',
+      true,
+      { userId: session.teacherId, role: 'teacher' },
+    )
+
+    expect(result.screen_share_allowed).toBe(true)
+    expect(updateParticipant).toHaveBeenCalledOnce()
+    expect(updateParticipant.mock.calls[0]?.[3]).toMatchObject({ canPublish: true })
+    expect(updateParticipant.mock.calls[0]?.[3]?.canPublishSources).toHaveLength(4)
+  })
+
   it('does not allow a teacher to remove themselves', async () => {
     await expect(
       service.removeParticipant(session.id, session.teacherId, {
@@ -172,8 +194,9 @@ describe('LiveSessionService', () => {
       }),
     )
     const result = await service.createJoinToken(session.id, requester)
-    expect(result.can_publish).toBe(false)
-    expect(readVideoGrant(result.token).canPublish).toBe(false)
+    expect(result.can_publish).toBe(true)
+    expect(readVideoGrant(result.token).canPublish).toBe(true)
+    expect(readVideoGrant(result.token).canPublishSources).toHaveLength(2)
   })
 
   it('creates a waiting-room request only after validating the public invite', async () => {
