@@ -1,4 +1,5 @@
 import { logger } from '../../config/logger.js'
+import type { S3Storage } from '../uploads/s3-storage.js'
 import { AppError, ConflictError, ForbiddenError, ValidationError } from '../../shared/errors.js'
 import { SafeCourseJSON } from './course.model.js'
 import { ICourseRepository,UpdateCourseRecord } from './course.repository.js'
@@ -28,7 +29,7 @@ export interface RequesterContext {
 }
 
 export class CourseService {
-  constructor(private readonly courseRepository: ICourseRepository) {}
+  constructor(private readonly courseRepository: ICourseRepository, private readonly storage?: S3Storage) {}
 
   async list(query: ListCoursesQuery): Promise<ListCoursesResponse> {
     const { page, per_page: perPage, search, level, category, language, price, rating_min, duration_max, teacher_id, sort } = query
@@ -91,7 +92,11 @@ export class CourseService {
     input: CreateCourseBody,
     teacherId: string
   ): Promise<SafeCourseJSON> {
-    if (input.cover_image_key && !input.cover_image_key.startsWith('uploads/' + teacherId + '/')) throw new ForbiddenError('La couverture doit provenir de votre espace de téléversement.')
+    if (input.cover_image_key) {
+      if (!input.cover_image_key.startsWith('uploads/' + teacherId + '/') || !/\\.(jpg|jpeg|png|webp)$/i.test(input.cover_image_key)) throw new ForbiddenError('La couverture doit être une image issue de votre espace de téléversement.')
+      if (!this.storage) throw new ConflictError('Le stockage d’images n’est pas configuré.')
+      await this.storage.verifyImageObject(input.cover_image_key)
+    }
     const slug = input.slug ?? input.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 160)
     const course = await this.courseRepository.create({
       teacherId,
@@ -119,6 +124,16 @@ export class CourseService {
     )
 
     return course.toSafeJSON()
+}
+
+async getCover(id: string, requester?: RequesterContext) {
+  const course = await this.courseRepository.findById(id)
+  if (!course || !course.coverImageKey) throw new AppError(404, 'COURSE_COVER_NOT_FOUND', 'Image de couverture introuvable.')
+  const isOwner = course.teacherId === requester?.userId
+  const isAdmin = requester?.role === 'admin'
+  if (course.status !== 'published' && !isOwner && !isAdmin) throw new AppError(404, 'COURSE_COVER_NOT_FOUND', 'Image de couverture introuvable.')
+  if (!this.storage) throw new ConflictError('Le stockage d’images n’est pas configuré.')
+  return { image_url: await this.storage.presignGet(course.coverImageKey), expires_in: 300 }
 }
 
 async getById(
@@ -185,7 +200,11 @@ async update(
   if (input.slug !== undefined) updates.slug = input.slug
   if (input.language !== undefined) updates.language = input.language
   if (input.cover_image_key !== undefined) {
-    if (input.cover_image_key !== null && !input.cover_image_key.startsWith('uploads/' + requester.userId + '/')) throw new ForbiddenError('La couverture doit provenir de votre espace de téléversement.')
+    if (input.cover_image_key !== null) {
+      if (!input.cover_image_key.startsWith('uploads/' + requester.userId + '/') || !/\\.(jpg|jpeg|png|webp)$/i.test(input.cover_image_key)) throw new ForbiddenError('La couverture doit être une image issue de votre espace de téléversement.')
+      if (!this.storage) throw new ConflictError('Le stockage d’images n’est pas configuré.')
+      await this.storage.verifyImageObject(input.cover_image_key)
+    }
     updates.coverImageKey = input.cover_image_key
   }
   if (input.estimated_duration_minutes !== undefined) updates.estimatedDurationMinutes = input.estimated_duration_minutes
