@@ -172,6 +172,19 @@
             },
             "url": "{{baseUrl}}/api/courses/{{courseId}}/reviews"
           }
+        },
+        {
+          "name": "Image de couverture du cours",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/courses/{{courseId}}/cover"
+          }
         }
       ]
     },
@@ -534,6 +547,37 @@
               "raw": "{\n  \"bio\": \"Formateur en développement web\",\n  \"avatar_key\": null\n}"
             },
             "url": "{{baseUrl}}/api/teachers/me/profile"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tableaux de bord",
+      "item": [
+        {
+          "name": "Dashboard formateur",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/dashboard/teacher"
+          }
+        },
+        {
+          "name": "Dashboard administrateur",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/dashboard/admin"
           }
         }
       ]
