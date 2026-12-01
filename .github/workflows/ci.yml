@@ -52,6 +52,7 @@ jobs:
       - run: npm run validate
       - name: Verify new migrations can roll back and reapply
         run: |
+          npm run db:migrate:undo -- --name 20261203000100-create-certificates.cjs
           npm run db:migrate:undo -- --name 20261202000600-create-course-reviews.cjs
           npm run db:migrate:undo -- --name 20261202000500-create-lesson-resources.cjs
           npm run db:migrate:undo -- --name 20261202000400-add-video-progress-position.cjs
