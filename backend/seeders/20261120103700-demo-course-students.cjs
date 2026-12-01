@@ -28,11 +28,6 @@ const students = [
     name: 'Étudiant Démo 5',
     email: 'course-student-5@cours-alygne.test',
   },
-  {
-    id: '00000000-0000-4000-8000-000000000105',
-    name: 'Étudiant Démo 5',
-    email: 'course-student-5@cours-alygne.test',
-  },
 ]
 
 module.exports = {
