@@ -21,7 +21,7 @@ export interface IQuizRepository extends IQuizGate {
   replaceQuestions(quiz: Quiz, questions: QuizQuestionInput[]): Promise<Quiz>
   delete(quiz: Quiz): Promise<void>
   countAttempts(quizId: string, enrollmentId: string): Promise<number>
-  createAttempt(quizId: string, enrollmentId: string): Promise<QuizAttempt>
+  createAttempt(quizId: string, enrollmentId: string, maxAttempts?: number | null): Promise<QuizAttempt>
   findAttempt(id: string): Promise<QuizAttempt | null>
   listAttempts(quizId: string, enrollmentId: string): Promise<QuizAttempt[]>
   hasPassedQuizForLesson(lessonId: string, enrollmentId: string): Promise<boolean>
@@ -56,7 +56,15 @@ export class QuizRepository implements IQuizRepository {
     return new Set(passed.map((row) => row.quizId)).size === quizzes.length
   }
   countAttempts(quizId: string, enrollmentId: string) { return QuizAttempt.count({ where: { quizId, enrollmentId } }) }
-  createAttempt(quizId: string, enrollmentId: string) { return QuizAttempt.create({ quizId, enrollmentId, startedAt: new Date() }) }
+  async createAttempt(quizId: string, enrollmentId: string, maxAttempts?: number | null) {
+    return sequelize.transaction(async (transaction) => {
+      const quiz = await Quiz.findByPk(quizId, { transaction, lock: transaction.LOCK.UPDATE })
+      if (!quiz) throw new Error('QUIZ_NOT_FOUND')
+      const count = await QuizAttempt.count({ where: { quizId, enrollmentId }, transaction })
+      if (maxAttempts !== null && maxAttempts !== undefined && count >= maxAttempts) throw new Error('MAX_ATTEMPTS_REACHED')
+      return QuizAttempt.create({ quizId, enrollmentId, startedAt: new Date() }, { transaction })
+    })
+  }
   findAttempt(id: string) { return QuizAttempt.findByPk(id, { include: [{ model: Quiz, as: 'quiz', include: includeQuestions }, { model: Enrollment, as: 'enrollment' }] }) }
   listAttempts(quizId: string, enrollmentId: string) { return QuizAttempt.findAll({ where: { quizId, enrollmentId }, order: [['startedAt', 'DESC']] }) }
   async listResults(enrollmentId: string, courseId: string) {
