@@ -50,8 +50,7 @@ export class LessonResourceService {
   async download(resourceId: string, requester: RequesterContext) {
     const resource = await this.resources.findById(resourceId)
     if (!resource) throw new NotFoundError('Ressource introuvable.')
-    const lesson = await this.lessons.findById((await this.resources.list(resource.lessonId))[0]?.courseId ?? '', resource.lessonId)
-    // Lesson ownership is rechecked through the course relation below to avoid trusting a client-supplied course ID.
+    const lesson = await this.resources.findLessonByResourceId(resourceId)
     if (!lesson) throw new NotFoundError('Ressource introuvable.')
     const course = await this.courses.findById(lesson.courseId)
     if (!course) throw new NotFoundError('Cours introuvable.')
