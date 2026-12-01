@@ -5,6 +5,7 @@ const { randomUUID } = require('crypto');
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
+    if (process.env.NODE_ENV === 'production') throw new Error('Les seeders de démonstration sont interdits en production.')
     const [users] = await queryInterface.sequelize.query(
       'SELECT id FROM users LIMIT 1;'
     );
