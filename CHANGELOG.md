@@ -20,6 +20,7 @@
 - Added verifiable completion certificates with idempotent issuance, learner-owned PDF downloads and a public verification endpoint that exposes only learner name, course title, issue date and validity.
 - Added private S3-compatible presigned uploads, MIME/size allow-list, server-side object verification, lesson resource records, owner-controlled deletion and five-minute enrolled-only download URLs.
 - Added owner/admin paginated course student listing with search, enrollment status and aggregated progress.
+- Added public teacher profiles with published course listings, optional presigned avatar URLs, editable biography and owner-scoped avatar keys.
 - Added moderated course reviews (one per enrolled learner), author editing/deletion, admin moderation and SQL-subquery rating aggregates in course JSON.
 - Added idempotent course-completion certificates, private learner downloads as PDF, and public verification by non-guessable code.
 - Added owner/admin module CRUD, atomic module ordering and a curriculum endpoint with duration totals and preview/sequential-access masking.
@@ -50,4 +51,4 @@
 - Course title validation and the database column now allow up to 160 characters. The down migration restores the 64-character limit and may fail if a title longer than 64 characters remains.
 
 ### Not yet delivered
-The full platform scope in `PROMPT_FINALISATION_BACKEND_FLEXEDU.md` remains larger than this pass. Quizzes and quiz-gated progression, discussions, notifications/outbox, advanced catalog metadata/filters (language, price, objectives, full-text search), dashboards, public teacher profiles and avatar/course-cover image workflow, real payment gateways, rich demo course/module/lesson/quiz seed data, Redis-backed rate limiting, exhaustive Express-to-OpenAPI route parity, full Supertest/MySQL workflow coverage and ≥80% coverage remain to implement. New migrations have an automated rollback/reapply check in CI; migration data-backfill tests with populated legacy fixtures remain to add.
+The full platform scope in `PROMPT_FINALISATION_BACKEND_FLEXEDU.md` remains larger than this pass. Quizzes and quiz-gated progression, discussions, notifications/outbox, advanced catalog metadata/filters (language, price, objectives, full-text search), dashboards, course-cover image workflow, real payment gateways, rich demo course/module/lesson/quiz seed data, Redis-backed rate limiting, exhaustive Express-to-OpenAPI route parity, full Supertest/MySQL workflow coverage and ≥80% coverage remain to implement. New migrations have an automated rollback/reapply check in CI; migration data-backfill tests with populated legacy fixtures remain to add.
