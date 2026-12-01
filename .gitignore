@@ -1,5 +1,19 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build output
+dist/
+**/dist/
+dist-ssr/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
 # Logs
-logs
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -7,21 +21,19 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
+# Local/editor files
 *.local
-
-# Editor directories and files
 .vscode/*
 !.vscode/extensions.json
 **/.vscode/codelapse-connection.json
-/backend-socle-auth-node/Reponses.md
-/backend-socle-auth-node/Reponses\ copy.md
-.idea
+.idea/
 .DS_Store
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+
+# Local backend notes
+/backend/Reponses.md
+/backend/Reponses copy.md
