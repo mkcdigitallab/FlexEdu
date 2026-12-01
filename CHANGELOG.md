@@ -8,6 +8,8 @@
 - Admin access to the course listing at `GET /api/courses/mine`, with optional `teacher_id` filter.
 - Logical course archiving at `DELETE /api/courses/:id`, with active-enrollment protection for teachers.
 - Course publication is blocked until at least one lesson is published.
+- Lesson position allocation is serialized by a transaction and protected by a unique `(course_id, position)` index.
+- OpenAPI now documents the LiveKit session, join-request, participant-control and recording routes.
 - Automatic enrollment completion in the same transaction as the final published lesson completion.
 - Optional payment-provider contract and a local mock adapter. No real payment provider is connected; payments remain disabled by default.
 - Backend Docker image, Docker Compose stack and GitHub Actions validation workflow.
