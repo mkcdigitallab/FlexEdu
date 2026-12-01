@@ -89,7 +89,7 @@ export class LiveSessionRepository {
   async listPendingJoinRequests(liveSessionId: string): Promise<LiveJoinRequest[]> {
     return LiveJoinRequest.findAll({
       where: { liveSessionId, status: 'pending' },
-      include: [{ model: User, as: 'user', attributes: ['id', 'name'] }],
+      include: [{ model: User, as: 'user', attributes: ['id', 'name', 'role'] }],
       order: [['createdAt', 'ASC']],
     })
   }
