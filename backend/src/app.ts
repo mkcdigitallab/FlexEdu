@@ -34,7 +34,18 @@ app.set('trust proxy', env.TRUST_PROXY)
 app.use(requestId)
 app.use(pinoHttp({ logger }))
 app.use(helmet())
-app.use(cors({ origin: env.FRONTEND_URL, credentials: true }))
+const corsOrigins = new Set(
+  [env.FRONTEND_URL, ...env.CORS_ORIGINS.split(',')]
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+)
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || corsOrigins.has(origin)) return callback(null, true)
+    return callback(new Error('Origine CORS non autorisée.'))
+  },
+  credentials: true,
+}))
 app.use(express.json({ limit: '1mb' }))
 app.use(express.urlencoded({ extended: false }))
 app.use(
@@ -62,9 +73,11 @@ app.get(
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument))
 app.use('/api/auth', authRouter)
 app.use('/api/users', userRouter)
-app.use('/api/demo', demoRouter)
-app.use('/test/courses', testCourseRouter)
-app.use('/test/courses', testCourseEnrollmentRouter)
+if (env.NODE_ENV !== 'production') {
+  app.use('/api/demo', demoRouter)
+  app.use('/test/courses', testCourseRouter)
+  app.use('/test/courses', testCourseEnrollmentRouter)
+}
 app.use('/api/courses', courseRouter)
 app.use('/api/courses/:courseId/lessons', lessonRouter)
 app.use('/api/enrollments', enrollmentRouter)
