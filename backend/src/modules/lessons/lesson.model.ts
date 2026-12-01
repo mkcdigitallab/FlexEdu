@@ -40,7 +40,7 @@ export class Lesson extends Model<
   declare courseId: ForeignKey<Course['id']>
   declare moduleId: CreationOptional<ForeignKey<CourseModule['id']>>
   declare title: string
-  declare slug: string
+  declare slug: CreationOptional<string>
   declare lessonType: CreationOptional<LessonType>
   declare contentFormat: CreationOptional<'markdown'>
   declare description: CreationOptional<string | null>
