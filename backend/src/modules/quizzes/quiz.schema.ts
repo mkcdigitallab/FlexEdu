@@ -1,0 +1,11 @@
+import { z } from 'zod'
+const questionSchema = z.object({ type: z.enum(['single','multiple','true_false']), prompt: z.string().trim().min(5).max(3000), explanation: z.string().trim().max(3000).nullable().optional(), points: z.number().int().min(1).max(100).default(1), options: z.array(z.object({ label: z.string().trim().min(1).max(500), is_correct: z.boolean() })).min(2).max(6) }).superRefine((q,ctx)=>{const correct=q.options.filter(o=>o.is_correct).length;if(correct<1||q.type!=='multiple'&&correct!==1)ctx.addIssue({code:'custom',path:['options'],message:'Une question simple doit avoir exactement une bonne réponse; une question multiple au moins une.'})})
+export const quizParamsSchema=z.object({quizId:z.string().uuid()})
+export const courseQuizParamsSchema=z.object({courseId:z.string().uuid()})
+export const attemptParamsSchema=z.object({attemptId:z.string().uuid()})
+export const createQuizSchema=z.object({title:z.string().trim().min(3).max(160),module_id:z.string().uuid().nullable().optional(),lesson_id:z.string().uuid().nullable().optional(),passing_score:z.number().int().min(1).max(100).default(70),max_attempts:z.number().int().positive().max(20).nullable().optional(),time_limit_minutes:z.number().int().positive().max(240).nullable().optional(),shuffle_questions:z.boolean().default(false),is_published:z.boolean().default(false),questions:z.array(questionSchema).min(1).max(50)}).refine(v=>!(v.module_id&&v.lesson_id),'Un quiz ne peut être rattaché qu’à un module ou une leçon.')
+export const updateQuizSchema=z.object({title:z.string().trim().min(3).max(160).optional(),passing_score:z.number().int().min(1).max(100).optional(),max_attempts:z.number().int().positive().max(20).nullable().optional(),time_limit_minutes:z.number().int().positive().max(240).nullable().optional(),shuffle_questions:z.boolean().optional(),is_published:z.boolean().optional()}).refine(v=>Object.keys(v).length>0)
+export const replaceQuizQuestionsSchema=z.object({questions:z.array(questionSchema).min(1).max(50)})
+export const submitQuizAttemptSchema=z.object({answers:z.array(z.object({question_id:z.string().uuid(),option_ids:z.array(z.string().uuid()).max(6)})).max(50)})
+export type CreateQuizBody=z.infer<typeof createQuizSchema>
+export type UpdateQuizBody=z.infer<typeof updateQuizSchema>
