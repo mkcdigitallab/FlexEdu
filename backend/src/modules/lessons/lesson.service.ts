@@ -155,6 +155,7 @@ export class LessonService {
       durationMinutes: input.duration_minutes ?? null,
       position: input.position,
       isPublished: input.is_published,
+      isPreview: input.is_preview,
     })
     return lesson.toSafeJSON()
   }
@@ -178,6 +179,7 @@ export class LessonService {
     if (input.duration_minutes !== undefined) updates.durationMinutes = input.duration_minutes
     if (input.position !== undefined) updates.position = input.position
     if (input.is_published !== undefined) updates.isPublished = input.is_published
+    if (input.is_preview !== undefined) updates.isPreview = input.is_preview
 
     const updated = await this.lessons.update(lesson, updates)
     return updated.toSafeJSON()
