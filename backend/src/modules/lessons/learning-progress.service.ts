@@ -4,8 +4,10 @@ import type { IEnrollmentRepository } from '../enrollments/enrollment.repository
 import type { ILessonRepository } from './lesson.repository.js'
 import type { ILessonProgressRepository } from './lesson-progress.repository.js'
 
+export interface IQuizProgressReader { listResults(enrollmentId: string, courseId: string): Promise<Array<{ quiz_id: string; quiz_title: string; lesson_id: string | null; module_id: string | null; score: number | null; passed: boolean | null; submitted_at: Date | null }>> }
+
 export class LearningProgressService {
-  constructor(private readonly courses: ICourseRepository, private readonly enrollments: IEnrollmentRepository, private readonly lessons: ILessonRepository, private readonly progress: ILessonProgressRepository) {}
+  constructor(private readonly courses: ICourseRepository, private readonly enrollments: IEnrollmentRepository, private readonly lessons: ILessonRepository, private readonly progress: ILessonProgressRepository, private readonly quizResults?: IQuizProgressReader) {}
 
   private async getEnrollment(userId: string, courseId: string) {
     const course = await this.courses.findById(courseId)
@@ -45,7 +47,7 @@ export class LearningProgressService {
       estimated_remaining_minutes: lessons.filter((lesson) => !completedIds.has(lesson.id)).reduce((sum, lesson) => sum + (lesson.durationMinutes ?? 0), 0),
       modules: [...modules.values()].map((module) => ({ ...module, progress_percent: module.total_lessons ? Math.round((module.completed_lessons / module.total_lessons) * 100) : 0 })),
       lessons: lessons.map((lesson) => ({ lesson_id: lesson.id, module_id: lesson.moduleId, completed: completedIds.has(lesson.id), last_position_seconds: positions.get(lesson.id) ?? 0 })),
-      quiz_results: [],
+      quiz_results: await this.quizResults?.listResults(enrollment.id, courseId) ?? [],
     }
   }
 
