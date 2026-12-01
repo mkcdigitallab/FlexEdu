@@ -2,6 +2,7 @@ import { AuthAuditEvent } from '../modules/auth/auth-audit-event.model.js'
 import { OneTimeToken } from '../modules/auth/one-time-token.model.js'
 import { RefreshToken } from '../modules/auth/refresh-token.model.js'
 import { Category } from '../modules/categories/category.model.js'
+import { Certificate } from '../modules/certificates/certificate.model.js'
 import { Course } from '../modules/courses/course.model.js'
 import { CourseReview } from '../modules/course-reviews/course-review.model.js'
 import { CourseModule } from '../modules/course-modules/course-module.model.js'
@@ -24,6 +25,7 @@ export function initializeModels(): void {
   OneTimeToken.initModel(sequelize)
   AuthAuditEvent.initModel(sequelize)
   Category.initModel(sequelize)
+  Certificate.initModel(sequelize)
   Course.initModel(sequelize)
   CourseReview.initModel(sequelize)
   CourseModule.initModel(sequelize)
@@ -59,6 +61,13 @@ export function initializeModels(): void {
     onDelete: 'SET NULL',
   })
   AuthAuditEvent.belongsTo(User, { foreignKey: 'userId', as: 'user' })
+
+  Enrollment.hasOne(Certificate, { foreignKey: 'enrollmentId', as: 'certificate', onDelete: 'RESTRICT' })
+  Certificate.belongsTo(Enrollment, { foreignKey: 'enrollmentId', as: 'enrollment' })
+  User.hasMany(Certificate, { foreignKey: 'userId', as: 'certificates', onDelete: 'RESTRICT' })
+  Certificate.belongsTo(User, { foreignKey: 'userId', as: 'user' })
+  Course.hasMany(Certificate, { foreignKey: 'courseId', as: 'certificates', onDelete: 'RESTRICT' })
+  Certificate.belongsTo(Course, { foreignKey: 'courseId', as: 'course' })
 
   User.hasMany(Course, {
     foreignKey: 'teacherId',
@@ -147,6 +156,7 @@ export const Models = {
   OneTimeToken,
   AuthAuditEvent,
   Category,
+  Certificate,
   Course,
   CourseModule,
   CourseReview,
