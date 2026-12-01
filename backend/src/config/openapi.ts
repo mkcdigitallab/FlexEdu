@@ -842,6 +842,8 @@ export const openApiDocument = {
       patch: { ...secured, tags: ['Courses'], operationId: 'updateCategory', summary: 'Modifie une catégorie (admin)', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], requestBody: { required: true, ...json({ type: 'object', properties: { name: { type: 'string' }, slug: { type: 'string' }, description: { type: ['string', 'null'] }, position: { type: 'integer' }, is_active: { type: 'boolean' } } }) }, responses: { '200': { description: 'Catégorie modifiée' }, '403': error('Administrateur requis'), '404': error('Catégorie introuvable'), '409': error('Slug déjà utilisé') } },
       delete: { ...secured, tags: ['Courses'], operationId: 'deleteCategory', summary: 'Supprime une catégorie non utilisée (admin)', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '204': { description: 'Catégorie supprimée' }, '403': error('Administrateur requis'), '404': error('Catégorie introuvable'), '409': error('Catégorie utilisée par des cours') } },
     },
+    '/dashboard/teacher': { get: { ...secured, tags: ['Dashboard'], operationId: 'getTeacherDashboard', summary: 'Statistiques des cours, inscriptions et avis du formateur', responses: { '200': { description: 'Vue synthétique du formateur' }, '403': error('Formateur requis') } } },
+    '/dashboard/admin': { get: { ...secured, tags: ['Dashboard'], operationId: 'getAdminDashboard', summary: 'Statistiques globales de la plateforme (admin)', responses: { '200': { description: 'Vue synthétique de la plateforme' }, '403': error('Administrateur requis') } } },
     '/courses': {
       get: {
         tags: ['Courses'],
