@@ -52,6 +52,13 @@ enrollmentRouter.post(
   asyncHandler(enrollmentController.enroll),
 )
 
+enrollmentRouter.delete(
+  '/:courseId',
+  authorize('learner'),
+  validateParams(courseIdParamsSchema),
+  asyncHandler(enrollmentController.cancel),
+)
+
 enrollmentRouter.get(
   '/me',
   validateQuery(listMyEnrollmentsSchema),
