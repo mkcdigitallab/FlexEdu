@@ -21,6 +21,8 @@ export interface IQuizRepository {
   createAttempt(quizId: string, enrollmentId: string): Promise<QuizAttempt>
   findAttempt(id: string): Promise<QuizAttempt | null>
   listAttempts(quizId: string, enrollmentId: string): Promise<QuizAttempt[]>
+  hasPassedQuizForLesson(lessonId: string, enrollmentId: string): Promise<boolean>
+  hasAttempts(quizId: string): Promise<boolean>
   submitAttempt(attempt: QuizAttempt, answers: Array<{ question_id: string; option_ids: string[] }>): Promise<{ score: number; passed: boolean; results: Array<{ question_id: string; selected_option_ids: string[]; correct_option_ids: string[]; is_correct: boolean; points_awarded: number; explanation: string | null }> }>
 }
 const includeQuestions = [{ model: QuizQuestion, as: 'questions', include: [{ model: QuizOption, as: 'options' }] }]
@@ -40,6 +42,13 @@ export class QuizRepository implements IQuizRepository {
   update(quiz: Quiz, data: Partial<Quiz>) { return quiz.update(data) }
   async replaceQuestions(quiz: Quiz, questions: QuizQuestionInput[]) { return sequelize.transaction(async (transaction) => { await QuizQuestion.destroy({ where: { quizId: quiz.id }, transaction }); await this.insertQuestions(quiz.id, questions, transaction); return (await Quiz.findByPk(quiz.id, { include: includeQuestions, transaction }))! }) }
   async delete(quiz: Quiz) { await quiz.destroy() }
+  async hasAttempts(quizId: string) { return (await QuizAttempt.count({ where: { quizId } })) > 0 }
+  async hasPassedQuizForLesson(lessonId: string, enrollmentId: string): Promise<boolean> {
+    const quizzes = await Quiz.findAll({ where: { lessonId, isPublished: true }, attributes: ['id'] })
+    if (quizzes.length === 0) return true
+    const passed = await QuizAttempt.findAll({ where: { enrollmentId, quizId: { [import('sequelize').Op.in]: quizzes.map((quiz) => quiz.id) }, passed: true }, attributes: ['quizId'], group: ['quizId'], raw: true }) as unknown as Array<{ quizId: string }>
+    return new Set(passed.map((row) => row.quizId)).size === quizzes.length
+  }
   countAttempts(quizId: string, enrollmentId: string) { return QuizAttempt.count({ where: { quizId, enrollmentId } }) }
   createAttempt(quizId: string, enrollmentId: string) { return QuizAttempt.create({ quizId, enrollmentId, startedAt: new Date() }) }
   findAttempt(id: string) { return QuizAttempt.findByPk(id, { include: [{ model: Quiz, as: 'quiz', include: includeQuestions }, { model: Enrollment, as: 'enrollment' }] }) }
