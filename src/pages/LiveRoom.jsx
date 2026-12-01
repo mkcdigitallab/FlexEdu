@@ -144,7 +144,6 @@ export function LiveRoom() {
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [notice, setNotice] = useState('')
   const [moderatingIdentity, setModeratingIdentity] = useState('')
-  const [canPublish, setCanPublish] = useState(false)
   const [revision, setRevision] = useState(0)
   const [loading, setLoading] = useState(true)
   const [connectionAttempt, setConnectionAttempt] = useState(0)
@@ -235,7 +234,6 @@ export function LiveRoom() {
       setError('')
       setRoom(null)
       setSession(null)
-      setCanPublish(false)
       setScreenShareAllowed(false)
       setScreenShareRequestPending(false)
       setScreenShareRequests({})
@@ -268,7 +266,6 @@ export function LiveRoom() {
         const data = response.data
         if (!active) return
         setSession(data.session)
-        setCanPublish(data.can_publish === true)
         setScreenShareAllowed(data.can_share_screen === true)
         connectedRoom = new Room({ adaptiveStream: true, dynacast: true })
         connectedRoom.on(RoomEvent.TrackSubscribed, participantsChanged)
@@ -870,8 +867,7 @@ export function LiveRoom() {
               </div>
 
               <div className="live-stage-footer">
-                {!canPublish && <span className="live-viewer-note">Vous participez en mode écoute.</span>}
-                {canPublish && <span className="live-viewer-note">Vos commandes de participation</span>}
+                <span className="live-viewer-note">Vos commandes de participation</span>
                 <button className="live-fullscreen-button" type="button" onClick={toggleFullscreen} title="Plein écran" aria-label="Afficher la vidéo en plein écran">
                   <LiveIcon name="expand" size={17} />
                 </button>
@@ -908,8 +904,7 @@ export function LiveRoom() {
               </div>
               <div className="live-controls live-meet-controls">
                 <div className="live-control-group">
-                  {canPublish && (
-                    <>
+                  <>
                       <button className={microphoneEnabled ? 'live-control-button is-on' : 'live-control-button'} type="button" disabled={!room} onClick={toggleMicrophone} aria-label={microphoneEnabled ? 'Couper le micro' : 'Activer le micro'}>
                         <span className="live-control-icon"><LiveIcon name={microphoneEnabled ? 'mic' : 'micOff'} /></span>
                         <small>{microphoneEnabled ? 'Micro actif' : 'Micro coupé'}</small>
@@ -929,8 +924,7 @@ export function LiveRoom() {
                           <small>{screenShareRequestPending ? 'Demande envoyée' : 'Demander à partager'}</small>
                         </button>
                       )}
-                    </>
-                  )}
+                  </>
                   {canManage && session?.recording_status !== 'recording' && (
                     <button className="live-control-button" type="button" disabled={!room || busy} onClick={() => updateRecording('start')} aria-label="Démarrer l’enregistrement">
                       <span className="live-control-icon"><LiveIcon name="record" /></span>
