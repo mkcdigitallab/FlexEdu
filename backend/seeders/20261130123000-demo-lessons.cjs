@@ -5,6 +5,7 @@ const { randomUUID } = require('crypto')
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface) {
+    if (process.env.NODE_ENV === 'production') throw new Error('Les seeders de démonstration sont interdits en production.')
     const [courses] = await queryInterface.sequelize.query(
       "SELECT id, title FROM courses WHERE status = 'published' ORDER BY created_at ASC LIMIT 2;",
     )
