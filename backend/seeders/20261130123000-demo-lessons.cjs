@@ -15,12 +15,18 @@ module.exports = {
     const examples = [
       {
         title: 'Comprendre les fondamentaux',
+        slug: 'comprendre-les-fondamentaux',
+        lesson_type: 'text',
+        content_format: 'markdown',
         description: 'Les notions essentielles avant de passer à la pratique.',
         content: '# Objectifs\n\n- Comprendre les concepts clés\n- Identifier les outils nécessaires\n\n## À retenir\n\nPrenez le temps de pratiquer chaque notion.',
         position: 1,
       },
       {
         title: 'Passer à la pratique',
+        slug: 'passer-a-la-pratique',
+        lesson_type: 'text',
+        content_format: 'markdown',
         description: 'Un premier exercice guidé pour appliquer les notions.',
         content: '# Mise en pratique\n\nReproduisez les exemples du cours, puis modifiez-les pour vérifier votre compréhension.',
         position: 2,
