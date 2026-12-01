@@ -1058,6 +1058,7 @@ export const openApiDocument = {
       },
     },
     '/courses/{courseId}/lessons/{lessonId}/duplicate': { post: { ...secured, tags: ['Courses'], operationId: 'duplicateCourseLesson', summary: 'Duplique une leçon en brouillon', parameters: [{ name: 'courseId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }, { name: 'lessonId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '201': { description: 'Copie créée comme brouillon' }, '403': error('Action réservée au propriétaire ou admin'), '404': error('Leçon introuvable') } } },
+    '/courses/{courseId}/lessons/{lessonId}/progress': { post: { ...secured, tags: ['Courses'], operationId: 'saveLessonPlaybackPosition', summary: 'Enregistre la position de reprise de la vidéo', parameters: [{ name: 'courseId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }, { name: 'lessonId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], requestBody: { required: true, ...json({ type: 'object', required: ['last_position_seconds'], properties: { last_position_seconds: { type: 'integer', minimum: 0, maximum: 86400 } } }) }, responses: { '200': { description: 'Position sauvegardée' }, '403': error('Inscription ou accès séquentiel requis'), '404': error('Leçon introuvable') } } },
     '/courses/{courseId}/lessons/{lessonId}/complete': {
       post: {
         ...secured,
@@ -1152,6 +1153,7 @@ export const openApiDocument = {
         },
       },
     },
+    '/enrollments/{courseId}/progress': { get: { ...secured, tags: ['Courses'], operationId: 'getEnrollmentCourseProgress', summary: 'Détail de progression par module et leçon', parameters: [{ name: 'courseId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '200': { description: 'Progression détaillée, reprise et durée restante' }, '401': error('Non authentifié'), '403': error('Inscription active requise'), '404': error('Cours introuvable') } } },
     '/enrollments/{courseId}': {
       post: {
         ...secured,
