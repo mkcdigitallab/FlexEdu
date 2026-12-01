@@ -17,6 +17,7 @@
 - Enriched lessons with unique slugs, lesson types and Markdown format; dangerous HTML elements, event attributes and JavaScript URLs are stripped before persistence.
 - Added atomic lesson ordering and safe draft duplication endpoints.
 - Added detailed enrollment progress by module/lesson, current/next lesson and remaining duration, plus persisted video resume positions with sequential-access checks.
+- Added private S3-compatible presigned uploads, MIME/size allow-list, server-side object verification, lesson resource records and five-minute enrolled-only download URLs.
 - Added owner/admin module CRUD, atomic module ordering and a curriculum endpoint with duration totals and preview/sequential-access masking.
 - Automatic enrollment completion in the same transaction as the final published lesson completion.
 - Optional payment-provider contract and a local mock adapter. No real payment provider is connected; payments remain disabled by default.
