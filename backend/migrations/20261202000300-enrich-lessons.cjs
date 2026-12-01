@@ -7,7 +7,7 @@ module.exports = {
     await queryInterface.addColumn('lessons', 'slug', { type: Sequelize.STRING(180), allowNull: true })
     const [lessons] = await queryInterface.sequelize.query('SELECT id, course_id, title FROM lessons')
     for (const lesson of lessons) {
-      const base = String(lesson.title).normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 150) || 'lecon'
+      const base = String(lesson.title).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 150) || 'lecon'
       await queryInterface.sequelize.query('UPDATE lessons SET slug = :slug WHERE id = :id', { replacements: { slug: base + '-' + String(lesson.id).slice(0, 8), id: lesson.id } })
     }
     await queryInterface.changeColumn('lessons', 'slug', { type: Sequelize.STRING(180), allowNull: false })
