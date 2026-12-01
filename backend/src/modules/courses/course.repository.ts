@@ -1,4 +1,6 @@
-import { literal, Op, WhereOptions } from 'sequelize'
+import { randomUUID } from 'node:crypto'
+import { literal, Op, UniqueConstraintError, WhereOptions } from 'sequelize'
+import { ConflictError } from '../../shared/errors.js'
 import { User } from '../users/user.model.js'
 import { Enrollment } from '../enrollments/enrollment.model.js'
 import { Lesson } from '../lessons/lesson.model.js'
@@ -190,7 +192,11 @@ if (status) {
     const slug = data.category === 'Dev' ? 'dev' : data.category === 'Data' ? 'data' : data.category.toLowerCase()
     const category = await Category.findOne({ where: { slug, isActive: true } })
     if (!category) throw new Error('La catégorie demandée est introuvable ou inactive.')
-    const course = await Course.create({
+    const baseSlug = data.slug || 'formation'
+    let uniqueSlug = baseSlug
+    let suffix = 2
+    while (await Course.findOne({ where: { slug: uniqueSlug } })) uniqueSlug = baseSlug.slice(0, 165) + '-' + suffix++
+    const record = {
       categoryId: category.id,
       teacherId: data.teacherId,
       title: data.title,
@@ -198,7 +204,7 @@ if (status) {
       level: data.level,
       category: slug === 'dev' ? 'Dev' : slug === 'data' ? 'Data' : 'other',
       status: data.status,
-      slug: data.slug,
+      slug: uniqueSlug,
       language: data.language,
       coverImageKey: data.coverImageKey ?? null,
       estimatedDurationMinutes: data.estimatedDurationMinutes ?? null,
@@ -206,7 +212,14 @@ if (status) {
       prerequisites: data.prerequisites ?? null,
       priceCents: data.priceCents,
       currency: data.currency,
-    })
+    }
+    let course: Course
+    try {
+      course = await Course.create(record)
+    } catch (error) {
+      if (!(error instanceof UniqueConstraintError)) throw error
+      course = await Course.create({ ...record, slug: baseSlug.slice(0, 160) + '-' + randomUUID().slice(0, 8) })
+    }
     course.categoryRef = category
     return course
   }
