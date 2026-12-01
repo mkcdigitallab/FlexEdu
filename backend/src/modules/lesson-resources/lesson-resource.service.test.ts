@@ -11,10 +11,10 @@ describe('LessonResourceService', () => {
   it('creates short-lived upload URLs only for allowed MIME types', async () => {
     const storage = { presignPut: vi.fn(async () => 'https://storage.test/put') } as unknown as S3Storage
     const service = new LessonResourceService({} as ILessonResourceRepository, {} as ICourseRepository, {} as ILessonRepository, {} as IEnrollmentRepository, storage)
-    const result = await service.presign({ file_name: 'cours.pdf', mime_type: 'application/pdf', size_bytes: 2048 })
+    const result = await service.presign({ file_name: 'cours.pdf', mime_type: 'application/pdf', size_bytes: 2048 }, { userId: randomUUID(), role: 'teacher' })
     expect(result).toMatchObject({ upload_url: 'https://storage.test/put', mime_type: 'application/pdf', size_bytes: 2048, expires_in: 300 })
     expect(result.file_key).toMatch(/^uploads\\/[a-f0-9-]+\\.pdf$/)
-    await expect(service.presign({ file_name: 'script.exe', mime_type: 'application/x-msdownload', size_bytes: 20 })).rejects.toMatchObject({ status: 400 })
+    await expect(service.presign({ file_name: 'script.exe', mime_type: 'application/x-msdownload', size_bytes: 20 }, { userId: randomUUID(), role: 'teacher' })).rejects.toMatchObject({ status: 400 })
   })
 
   it('verifies the uploaded object before attaching it to the lesson', async () => {
@@ -28,7 +28,7 @@ describe('LessonResourceService', () => {
     const enrollments = {} as IEnrollmentRepository
     const storage = { verifyObject: vi.fn(async () => undefined) } as unknown as S3Storage
     const service = new LessonResourceService(resources, courses, lessons, enrollments, storage)
-    const fileKey = 'uploads/' + randomUUID() + '.pdf'
+    const fileKey = 'uploads/' + teacherId + '/' + randomUUID() + '.pdf'
     await service.create(courseId, lessonId, { title: 'Support PDF', file_key: fileKey, mime_type: 'application/pdf', size_bytes: 2048 }, { userId: teacherId, role: 'teacher' })
     expect(storage.verifyObject).toHaveBeenCalledWith(fileKey, 'application/pdf', 2048)
     expect(resources.create).toHaveBeenCalledWith({ lessonId, title: 'Support PDF', fileKey, mimeType: 'application/pdf', sizeBytes: 2048 })
