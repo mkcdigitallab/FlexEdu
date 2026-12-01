@@ -219,7 +219,7 @@ export class AuthService {
   }
 
   async updateProfile(userId: string, input: { name?: string; bio?: string | null; avatar_key?: string | null }) {
-    if (input.avatar_key !== undefined && input.avatar_key !== null && !input.avatar_key.startsWith('uploads/' + userId + '/')) {
+    if (input.avatar_key !== undefined && input.avatar_key !== null && (!input.avatar_key.startsWith('uploads/' + userId + '/') || !/\.(jpe?g|png|webp)$/i.test(input.avatar_key))) {
       throw new ForbiddenError('La photo de profil doit provenir de votre propre espace de téléversement.')
     }
     const user = this.users.updateProfile
