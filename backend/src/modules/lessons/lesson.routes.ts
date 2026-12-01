@@ -37,7 +37,7 @@ lessonRouter.get(
 
 lessonRouter.post(
   '/:lessonId/complete',
-  authenticate,
+  authorize('learner'),
   validateParams(lessonParamsSchema),
   asyncHandler(controller.complete),
 )
