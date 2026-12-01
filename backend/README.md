@@ -38,6 +38,11 @@ route → validation/middlewares → controller → service → repository → m
 
 Le contrôleur ne porte pas les règles métier. Les repositories concentrent Sequelize. Les services contrôlent les scénarios d’authentification.
 
+## Profils publics des formateurs
+
+- `GET /api/teachers/:id` : profil public d'un formateur actif, biographie, avatar via URL signée courte et liste de cours publiés.
+- `PATCH /api/teachers/me/profile` : formateur connecté avec e-mail vérifié peut modifier son nom, sa biographie et sa clé d'avatar. L'avatar doit provenir de son propre espace d'upload et être une image JPEG, PNG ou WebP de 5 Mio maximum.
+
 ## Certificats de réussite
 
 À la validation de la dernière leçon publiée, l'inscription passe à `completed` dans la même transaction que la progression. Un certificat idempotent est ensuite émis pour cette inscription. Son code aléatoire permet la vérification publique ; le PDF est généré côté serveur sans dépendance externe.
