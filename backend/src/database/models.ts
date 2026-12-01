@@ -1,6 +1,7 @@
 import { AuthAuditEvent } from '../modules/auth/auth-audit-event.model.js'
 import { OneTimeToken } from '../modules/auth/one-time-token.model.js'
 import { RefreshToken } from '../modules/auth/refresh-token.model.js'
+import { Category } from '../modules/categories/category.model.js'
 import { Course } from '../modules/courses/course.model.js'
 import { CourseModule } from '../modules/course-modules/course-module.model.js'
 import { Enrollment } from '../modules/enrollments/enrollment.model.js'
@@ -20,6 +21,7 @@ export function initializeModels(): void {
   RefreshToken.initModel(sequelize)
   OneTimeToken.initModel(sequelize)
   AuthAuditEvent.initModel(sequelize)
+  Category.initModel(sequelize)
   Course.initModel(sequelize)
   CourseModule.initModel(sequelize)
   Enrollment.initModel(sequelize)
@@ -80,6 +82,9 @@ export function initializeModels(): void {
   })
   Enrollment.belongsTo(User, { foreignKey: 'userId', as: 'user' })
 
+  Category.hasMany(Course, { foreignKey: 'categoryId', as: 'courses', onDelete: 'RESTRICT' })
+  Course.belongsTo(Category, { foreignKey: 'categoryId', as: 'categoryRef' })
+
   Course.hasMany(Enrollment, {
     foreignKey: 'courseId',
     as: 'enrollments',
@@ -131,6 +136,7 @@ export const Models = {
   RefreshToken,
   OneTimeToken,
   AuthAuditEvent,
+  Category,
   Course,
   CourseModule,
   Enrollment,
