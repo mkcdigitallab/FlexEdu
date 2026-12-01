@@ -24,7 +24,7 @@ describe('LessonResourceService', () => {
     const course = { id: courseId, teacherId, status: 'published' }
     const lesson = { id: lessonId, courseId, isPublished: true }
     const resource = { id: randomUUID(), toSafeJSON: () => ({ id: randomUUID(), lesson_id: lessonId }) }
-    const resources: ILessonResourceRepository = { create: vi.fn(async () => resource as never), list: vi.fn(), findById: vi.fn(), findLessonByResourceId: vi.fn() }
+    const resources: ILessonResourceRepository = { create: vi.fn(async () => resource as never), list: vi.fn(), findById: vi.fn(), findLessonByResourceId: vi.fn(), delete: vi.fn() }
     const courses = { findById: vi.fn(async () => course) } as unknown as ICourseRepository
     const lessons = { findById: vi.fn(async () => lesson) } as unknown as ILessonRepository
     const enrollments = {} as IEnrollmentRepository
