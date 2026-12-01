@@ -28,6 +28,7 @@ import { liveSessionRouter } from './modules/live-sessions/live-session.routes.j
 import { lessonRouter } from './modules/lessons/lesson.routes.js'
 import { courseCurriculumRouter, courseModuleRouter } from './modules/course-modules/course-module.routes.js'
 import { categoryRouter } from './modules/categories/category.routes.js'
+import { certificateRouter } from './modules/certificates/certificate.routes.js'
 import { lessonResourceRouter, resourceDownloadRouter, uploadRouter } from './modules/lesson-resources/lesson-resource.routes.js'
 import { courseReviewRouter, reviewRouter } from './modules/course-reviews/course-review.routes.js'
 
@@ -79,6 +80,7 @@ app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument))
 app.use('/api/auth', authRouter)
 app.use('/api/users', userRouter)
 app.use('/api/categories', categoryRouter)
+app.use('/api/certificates', certificateRouter)
 app.use('/api/uploads', uploadRouter)
 app.use('/api/courses/:courseId/lessons/:lessonId/resources', lessonResourceRouter)
 app.use('/api/lesson-resources', resourceDownloadRouter)
