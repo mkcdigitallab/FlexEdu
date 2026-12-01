@@ -11,6 +11,12 @@ export interface ListCoursesParams {
   search?: string
   level?: CourseLevel
   category?: CourseCategory
+  language?: string
+  price?: 'free' | 'paid'
+  ratingMin?: number
+  durationMax?: number
+  teacherId?: string
+  sort?: 'popular' | 'newest' | 'rating' | 'title'
 }
 export interface ListTeacherCoursesParams {
   teacherId?: string
@@ -26,6 +32,14 @@ export interface CreateCourseRecord{
   level: CourseLevel
   category: CourseCategory
   status: CourseStatus
+  slug: string
+  language: string
+  coverImageKey?: string | null
+  estimatedDurationMinutes?: number | null
+  learningObjectives: string[]
+  prerequisites?: string | null
+  priceCents: number
+  currency: string
 
 }
 
@@ -51,6 +65,14 @@ export interface UpdateCourseRecord {
   category?: CourseCategory
   status?: CourseStatus
   publishedAt?: Date | null
+  slug?: string
+  language?: string
+  coverImageKey?: string | null
+  estimatedDurationMinutes?: number | null
+  learningObjectives?: string[]
+  prerequisites?: string | null
+  priceCents?: number
+  currency?: string
 }
 
 export class CourseRepository implements ICourseRepository {
@@ -88,6 +110,10 @@ export class CourseRepository implements ICourseRepository {
       status: 'published',
       ...(level ? { level } : {}),
       ...(categoryRecord ? { categoryId: categoryRecord.id } : {}),
+      ...(params.language ? { language: params.language } : {}),
+      ...(params.price === 'free' ? { priceCents: 0 } : params.price === 'paid' ? { priceCents: { [Op.gt]: 0 } } : {}),
+      ...(params.durationMax ? { estimatedDurationMinutes: { [Op.lte]: params.durationMax } } : {}),
+      ...(params.teacherId ? { teacherId: params.teacherId } : {}),
       ...(searchPattern
         ? {
             [Op.or]: [
@@ -97,6 +123,14 @@ export class CourseRepository implements ICourseRepository {
           }
         : {}),
     }
+
+    const ratingFilter = params.ratingMin === undefined ? undefined : literal('(SELECT COALESCE(AVG(rating), 0) FROM course_reviews WHERE course_reviews.course_id = Course.id AND course_reviews.is_approved = 1) >= ' + Number(params.ratingMin))
+    if (ratingFilter) where[Op.and] = [ratingFilter]
+    const order = params.sort === 'popular'
+      ? [[literal('(SELECT COUNT(*) FROM enrollments WHERE enrollments.course_id = Course.id)'), 'DESC'], ['publishedAt', 'DESC']]
+      : params.sort === 'rating'
+        ? [[literal('(SELECT COALESCE(AVG(rating), 0) FROM course_reviews WHERE course_reviews.course_id = Course.id AND course_reviews.is_approved = 1)'), 'DESC'], ['publishedAt', 'DESC']]
+        : params.sort === 'title' ? [['title', 'ASC']] : [['publishedAt', 'DESC'], ['createdAt', 'DESC'], ['id', 'DESC']]
 
     const { rows, count } = await Course.findAndCountAll({
       attributes: { include: [
@@ -114,11 +148,7 @@ export class CourseRepository implements ICourseRepository {
         },
         { model: Category, as: 'categoryRef', attributes: ['id', 'name', 'slug'] },
       ],
-      order: [
-        ['publishedAt', 'DESC'],
-        ['createdAt', 'DESC'],
-        ['id', 'DESC'],
-      ],
+      order: order as never,
     })
 
     return { rows, count }
@@ -168,6 +198,14 @@ if (status) {
       level: data.level,
       category: slug === 'dev' ? 'Dev' : slug === 'data' ? 'Data' : 'other',
       status: data.status,
+      slug: data.slug,
+      language: data.language,
+      coverImageKey: data.coverImageKey ?? null,
+      estimatedDurationMinutes: data.estimatedDurationMinutes ?? null,
+      learningObjectives: data.learningObjectives,
+      prerequisites: data.prerequisites ?? null,
+      priceCents: data.priceCents,
+      currency: data.currency,
     })
     course.categoryRef = category
     return course
