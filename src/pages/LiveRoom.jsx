@@ -80,7 +80,6 @@ function VideoTile({ participant, revision, source = Track.Source.Camera, displa
 
   return (
     <article className={`${source === Track.Source.ScreenShare ? 'live-video-tile live-screen-tile' : 'live-video-tile'}${isSpeaking ? ' is-speaking' : ''}${isPinned ? ' is-pinned' : ''}`}>
-
       {track ? (
         <video ref={videoRef} autoPlay playsInline muted={participant.isLocal} />
       ) : (
