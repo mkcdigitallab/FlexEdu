@@ -1,5 +1,6 @@
 import { sequelize } from '../../database/sequelize.js'
 import { CourseModule } from './course-module.model.js'
+import { Lesson } from '../lessons/lesson.model.js'
 
 export interface CreateCourseModuleRecord { courseId: string; title: string; description?: string | null; position?: number; isPublished: boolean }
 export interface UpdateCourseModuleRecord { title?: string; description?: string | null; position?: number; isPublished?: boolean }
@@ -17,12 +18,20 @@ export class CourseModuleRepository implements ICourseModuleRepository {
   async create(data: CreateCourseModuleRecord): Promise<CourseModule> {
     return sequelize.transaction(async (transaction) => {
       await CourseModule.findOne({ where: { courseId: data.courseId }, transaction, lock: transaction.LOCK.UPDATE })
+      if (data.moduleId) {
+        const selectedModule = await CourseModule.findOne({ where: { id: data.moduleId, courseId: data.courseId }, transaction })
+        if (!selectedModule) throw new Error('MODULE_NOT_IN_COURSE')
+      }
       const maximum = await CourseModule.max('position', { where: { courseId: data.courseId }, transaction }) as number | null
       return CourseModule.create({ ...data, position: data.position ?? (maximum ?? 0) + 1 }, { transaction })
     })
   }
   update(module: CourseModule, data: UpdateCourseModuleRecord): Promise<CourseModule> { return module.update(data) }
-  async delete(module: CourseModule): Promise<void> { await module.destroy() }
+  async delete(module: CourseModule): Promise<void> {
+    const count = await Lesson.count({ where: { moduleId: module.id } })
+    if (count > 0) throw new Error('MODULE_NOT_EMPTY')
+    await module.destroy()
+  }
   async reorder(courseId: string, moduleIds: string[]): Promise<CourseModule[]> {
     return sequelize.transaction(async (transaction) => {
       const modules = await CourseModule.findAll({ where: { courseId }, order: [['position', 'ASC']], transaction, lock: transaction.LOCK.UPDATE })
