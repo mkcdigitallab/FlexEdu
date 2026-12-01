@@ -8,6 +8,7 @@ import {
   bulkEnrollStudentsSchema,
   courseIdParamsSchema,
   listMyEnrollmentsSchema,
+  listCourseStudentsSchema,
 } from './enrollment.schema.js'
 import { EnrollmentService } from './enrollment.service.js'
 import { LessonRepository } from '../lessons/lesson.repository.js'
@@ -79,3 +80,7 @@ enrollmentRouter.get(
 )
 
 export { enrollmentRouter }
+
+export const courseStudentRouter = Router({ mergeParams: true })
+courseStudentRouter.use(authenticate, authorize('teacher', 'admin'))
+courseStudentRouter.get('/', validateParams(courseIdParamsSchema), validateQuery(listCourseStudentsSchema), asyncHandler(enrollmentController.students))
