@@ -25,6 +25,7 @@ export const createLessonSchema = z.object({
   duration_minutes: durationMinutesSchema,
   position: z.coerce.number().int().min(1).max(10000).optional(),
   is_published: z.boolean().default(false),
+  is_preview: z.boolean().default(false),
 })
 export type CreateLessonBody = z.infer<typeof createLessonSchema>
 
@@ -37,6 +38,7 @@ export const updateLessonSchema = z.object({
   duration_minutes: durationMinutesSchema,
   position: z.coerce.number().int().min(1).max(10000).optional(),
   is_published: z.boolean().optional(),
+  is_preview: z.boolean().optional(),
 }).refine((data) => Object.keys(data).length > 0, {
   message: 'Au moins un champ doit être fourni pour la mise à jour.',
 })
