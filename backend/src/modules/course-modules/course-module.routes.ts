@@ -5,12 +5,13 @@ import { asyncHandler } from '../../shared/async-handler.js'
 import { CourseRepository } from '../courses/course.repository.js'
 import { EnrollmentRepository } from '../enrollments/enrollment.repository.js'
 import { LessonRepository } from '../lessons/lesson.repository.js'
+import { LessonProgressRepository } from '../lessons/lesson-progress.repository.js'
 import { CourseModuleController } from './course-module.controller.js'
 import { CourseModuleRepository } from './course-module.repository.js'
 import { CourseModuleService } from './course-module.service.js'
 import { courseModuleParamsSchema, createCourseModuleSchema, reorderCourseModulesSchema, updateCourseModuleSchema } from './course-module.schema.js'
 
-const controller = new CourseModuleController(new CourseModuleService(new CourseModuleRepository(), new CourseRepository(), new EnrollmentRepository(), new LessonRepository()))
+const controller = new CourseModuleController(new CourseModuleService(new CourseModuleRepository(), new CourseRepository(), new EnrollmentRepository(), new LessonRepository(), new LessonProgressRepository()))
 export const courseModuleRouter = Router({ mergeParams: true })
 export const courseCurriculumRouter = Router({ mergeParams: true })
 courseModuleRouter.use(optionalAuthenticate)
