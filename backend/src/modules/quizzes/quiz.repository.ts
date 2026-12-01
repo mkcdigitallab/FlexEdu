@@ -85,8 +85,10 @@ export class QuizRepository implements IQuizRepository {
       const quizIndex = lessons.findIndex((lesson) => lesson.id === quiz.lessonId)
       return quizIndex >= 0 && (nextIndex === -1 || quizIndex <= nextIndex)
     }
-    const targetLessons = await Lesson.findAll({ where: { courseId: enrollment.courseId, isPublished: true, ...(quiz.moduleId ? { moduleId: quiz.moduleId } : {}) }, attributes: ['id'] })
-    return targetLessons.length > 0 && targetLessons.every((lesson) => completed.has(lesson.id))
+    const targetLessons = await Lesson.findAll({ where: { courseId: enrollment.courseId, isPublished: true, ...(quiz.moduleId ? { moduleId: quiz.moduleId } : {}) }, attributes: ['id'], order: [['position', 'ASC']] })
+    if (targetLessons.length === 0) return false
+    const incomplete = targetLessons.filter((lesson) => !completed.has(lesson.id))
+    return incomplete.length === 0 || (incomplete.length === 1 && incomplete[0]?.id === targetLessons[targetLessons.length - 1]?.id)
   }
 
   async hasPassedRequiredQuiz(enrollmentId: string, courseId: string, lessonId: string, moduleId: string): Promise<boolean> {
