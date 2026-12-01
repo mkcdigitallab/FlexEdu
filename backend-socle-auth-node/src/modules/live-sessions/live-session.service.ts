@@ -29,9 +29,9 @@ import { LiveSession } from './live-session.model.js'
 
 type RoomServiceClientLike = {
   deleteRoom(roomName: string): Promise<unknown>
-  getParticipant(roomName: string, identity: string): Promise<{ tracks?: Array<{ sid: string }> }>
-  mutePublishedTrack(roomName: string, identity: string, trackSid: string, muted: boolean): Promise<unknown>
-  removeParticipant(
+  getParticipant?(roomName: string, identity: string): Promise<{ tracks?: Array<{ sid: string }> }>
+  mutePublishedTrack?(roomName: string, identity: string, trackSid: string, muted: boolean): Promise<unknown>
+  removeParticipant?(
     roomName: string,
     identity: string,
     options?: { revokeTokenTs?: bigint },
@@ -300,6 +300,9 @@ export class LiveSessionService {
 
     const { apiKey, apiSecret, apiUrl } = this.requireLiveKitConfig()
     const roomService = this.createRoomServiceClient(apiUrl, apiKey, apiSecret)
+    if (!roomService.getParticipant || !roomService.mutePublishedTrack) {
+      throw new AppError(503, 'LIVEKIT_MODERATION_UNAVAILABLE', 'La modération audio LiveKit est indisponible.')
+    }
     const participant = await roomService.getParticipant(session.roomName, identity)
     if (!participant.tracks?.some((track) => track.sid === trackSid)) {
       throw new NotFoundError('Piste audio introuvable pour ce participant.')
@@ -322,7 +325,11 @@ export class LiveSessionService {
     }
 
     const { apiKey, apiSecret, apiUrl } = this.requireLiveKitConfig()
-    await this.createRoomServiceClient(apiUrl, apiKey, apiSecret).removeParticipant(
+    const roomService = this.createRoomServiceClient(apiUrl, apiKey, apiSecret)
+    if (!roomService.removeParticipant) {
+      throw new AppError(503, 'LIVEKIT_MODERATION_UNAVAILABLE', 'La modération LiveKit est indisponible.')
+    }
+    await roomService.removeParticipant(
       session.roomName,
       identity,
       { revokeTokenTs: BigInt(Math.floor(Date.now() / 1000)) },
