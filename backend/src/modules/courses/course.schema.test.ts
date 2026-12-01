@@ -61,6 +61,16 @@ describe('validation de la liste de test des cours', () => {
     }
   })
 
+  it('validates advanced catalogue filters', () => {
+    expect(listCoursesSchema.parse({ language: 'fr', price: 'paid', rating_min: '4.5', duration_max: '180', sort: 'rating' })).toMatchObject({ language: 'fr', price: 'paid', rating_min: 4.5, duration_max: 180, sort: 'rating' })
+    expect(listCoursesSchema.safeParse({ rating_min: '6' }).success).toBe(false)
+  })
+
+  it('validates catalog metadata defaults for new courses', () => {
+    expect(createCourseSchema.parse({ title: 'Cours de test' })).toMatchObject({ language: 'fr', learning_objectives: [], price_cents: 0, currency: 'XOF' })
+    expect(createCourseSchema.safeParse({ title: 'Cours de test', price_cents: -1 }).success).toBe(false)
+  })
+
   it('utilise other par défaut lors de la création et refuse les catégories inconnues', () => {
     expect(createCourseSchema.parse({ title: 'Cours de test' }).category).toBe('other')
     expect(listCoursesSchema.safeParse({ category: '4' }).success).toBe(false)
