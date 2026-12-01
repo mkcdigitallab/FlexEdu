@@ -12227,3 +12227,128 @@ textarea:focus-visible {
     transition-duration: .01ms !important;
   }
 }
+
+/* Choix du mode d'accès aux lives */
+.live-access-options {
+  display: grid;
+  gap: 11px;
+  min-width: 0;
+  margin: 0 0 22px;
+  padding: 0;
+  border: 0;
+}
+.live-access-options legend {
+  margin-bottom: 12px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 750;
+}
+.live-access-option {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 16px 17px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: rgba(255,255,255,.72);
+  cursor: pointer;
+  transition: border-color .2s ease, background .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+.live-access-option:hover {
+  border-color: #aabcf0;
+  transform: translateY(-1px);
+}
+.live-access-option.is-selected {
+  border-color: #7088f0;
+  background: linear-gradient(110deg, rgba(112,136,240,.10), rgba(255,255,255,.92));
+  box-shadow: 0 0 0 2px rgba(112,136,240,.10);
+}
+.live-access-option input {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  margin: 2px 0 0;
+  accent-color: #7088f0;
+}
+.live-access-option-copy {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.live-access-option-copy strong {
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.live-access-option-copy small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.live-access-check {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  margin-left: auto;
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: transparent;
+  font-size: 12px;
+  font-weight: 800;
+}
+.live-access-option.is-selected .live-access-check {
+  border-color: #7088f0;
+  background: #7088f0;
+  color: white;
+}
+.live-access-note {
+  padding: 12px 14px;
+  border-left: 3px solid #7088f0;
+  border-radius: 0 9px 9px 0;
+  background: rgba(112,136,240,.08);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.65;
+}
+.live-access-note strong { color: var(--ink); }
+.live-access-description {
+  max-width: 680px;
+  margin-top: 6px !important;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.65;
+}
+.live-share-link {
+  display: grid;
+  gap: 7px;
+  max-width: 100%;
+  margin-top: 16px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+.live-share-link input {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f8faff;
+  color: var(--ink);
+  font-size: 11px;
+}
+.live-share-link small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.55;
+}
+@media (max-width: 600px) {
+  .live-access-option { padding: 13px 12px; gap: 10px; }
+  .live-access-option-copy strong { font-size: 12px; }
+  .live-access-option-copy small { font-size: 11px; }
+  .live-access-check { width: 19px; height: 19px; }
+}
