@@ -608,6 +608,29 @@ export function LiveRoom() {
   })
    return (
     <>
+      <style>{`
+        .live-meet-page .live-meet-stage .live-video-tile:not(.live-screen-tile) {
+          aspect-ratio: 4 / 3;
+          min-height: 0;
+          overflow: hidden;
+          border-radius: 22px;
+        }
+        .live-meet-page .live-meet-stage .live-video-tile:not(.live-screen-tile) video {
+          width: 100%;
+          height: 100%;
+          min-height: 0;
+          aspect-ratio: 4 / 3;
+          object-fit: cover;
+          border-radius: inherit;
+        }
+        @media (max-width: 600px) {
+          .live-meet-page .live-meet-stage .live-video-tile:not(.live-screen-tile),
+          .live-meet-page .live-meet-stage .live-video-tile:not(.live-screen-tile) video {
+            min-height: 0;
+            aspect-ratio: 4 / 3;
+          }
+        }
+      `}</style>
       <Header />
       <main className="live-room-page live-meet-page">
         <div className="live-room-heading live-meet-heading">
