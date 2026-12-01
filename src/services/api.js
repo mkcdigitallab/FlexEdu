@@ -176,4 +176,9 @@ export const liveSessionsApi = {
         `/live-sessions/${encodeURIComponent(id)}/participants/${encodeURIComponent(identity)}`,
         { method: 'DELETE' },
       ),
+    muteParticipant: (id, identity, trackSid) =>
+      apiRequest(
+        `/live-sessions/${encodeURIComponent(id)}/participants/${encodeURIComponent(identity)}/mute`,
+        { method: 'PATCH', body: JSON.stringify({ track_sid: trackSid }) },
+      ),
 }
