@@ -236,3 +236,6 @@ Le store des limiteurs est en mémoire, ce qui convient à l’atelier et à une
 Avant un déploiement horizontal, utilisez un store partagé comme Redis. Pour une plateforme
 critique, regroupez aussi les mutations multi-tables dans des transactions MySQL et livrez les
 e-mails via une outbox persistante.
+### Données de démonstration
+
+Après les migrations, définissez `SEED_DEFAULT_PASSWORD` (12 caractères minimum), puis lancez `npm run db:seed`. Le seeder `20261204000100-demo-curriculum` ajoute cinq formations francophones, quatre modules et un quiz par module, des leçons Markdown, des ressources PDF fictives explicitement marquées comme telles, des avis et des progressions de démonstration. Les seeders de démonstration refusent de s’exécuter avec `NODE_ENV=production`. N’utilisez pas ces comptes ni ces données en production.
