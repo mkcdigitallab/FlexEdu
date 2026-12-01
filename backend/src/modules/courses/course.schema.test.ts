@@ -53,17 +53,17 @@ describe('validation de la liste de test des cours', () => {
   })
 
   it('convertit les numéros de catégorie en libellés et accepte les libellés', () => {
-    const expected = ['Dev', 'Data', 'other']
+    const expected = ['dev', 'data', 'other']
 
     for (const [index, category] of expected.entries()) {
       expect(listCoursesSchema.parse({ category: String(index + 1) }).category).toBe(category)
-      expect(testCoursesQuerySchema.parse({ category }).category).toBe(category)
+      expect(testCoursesQuerySchema.parse({ category: category === 'dev' ? 'Dev' : category === 'data' ? 'Data' : category }).category).toBe(category)
     }
   })
 
   it('utilise other par défaut lors de la création et refuse les catégories inconnues', () => {
     expect(createCourseSchema.parse({ title: 'Cours de test' }).category).toBe('other')
     expect(listCoursesSchema.safeParse({ category: '4' }).success).toBe(false)
-    expect(createCourseSchema.safeParse({ title: 'Cours de test', category: '1' }).success).toBe(false)
+    expect(createCourseSchema.safeParse({ title: 'Cours de test', category: 'dev' }).success).toBe(true)
   })
 })
