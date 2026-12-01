@@ -20,6 +20,7 @@ export interface SafeLessonJSON {
   module_title: string
   position: number
   is_published: boolean
+  is_preview: boolean
   created_at: Date
   updated_at: Date
 }
@@ -38,6 +39,7 @@ export class Lesson extends Model<
   declare moduleTitle: CreationOptional<string>
   declare position: CreationOptional<number>
   declare isPublished: CreationOptional<boolean>
+  declare isPreview: CreationOptional<boolean>
   declare createdAt: CreationOptional<Date>
   declare updatedAt: CreationOptional<Date>
 
@@ -53,6 +55,7 @@ export class Lesson extends Model<
       module_title: this.moduleTitle,
       position: this.position,
       is_published: this.isPublished,
+      is_preview: this.isPreview,
       created_at: this.createdAt,
       updated_at: this.updatedAt,
     }
@@ -117,6 +120,12 @@ export class Lesson extends Model<
           allowNull: false,
           defaultValue: false,
           field: 'is_published',
+        },
+        isPreview: {
+          type: DataTypes.BOOLEAN,
+          allowNull: false,
+          defaultValue: false,
+          field: 'is_preview',
         },
         createdAt: {
           type: DataTypes.DATE,
