@@ -26,3 +26,6 @@ Wave, Orange Money via un agrégateur (PayDunya/CinetPay) ou Stripe nécessitent
 - des tests contractuels et d'intégration dans un environnement sandbox.
 
 Aucun fournisseur réel n'est encore connecté. Ne présentez pas le mock comme un moyen de paiement disponible pour les utilisateurs.
+## Fondations de données
+
+La migration `20261204000200-create-payment-foundation.cjs` ajoute les tables `orders`, `payments` et `coupons`, avec clés d’idempotence, références fournisseur et identifiants d’événement uniques. Les paiements restent désactivés par défaut (`PAYMENTS_ENABLED=false`). Le fournisseur `mock` sert uniquement aux tests et au développement; il ne collecte aucun argent et est refusé en production. Aucun fournisseur Wave, Orange Money, PayDunya, CinetPay ou Stripe n’est encore activé tant que son adaptateur et ses secrets de webhook ne sont pas configurés.
