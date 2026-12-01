@@ -14,6 +14,7 @@ import {
   liveSessionIdSchema,
   muteLiveParticipantSchema,
   requestLiveSessionAccessSchema,
+  screenSharePermissionSchema,
   updateLiveSessionSchema,
 } from './live-session.schema.js'
 import { LiveSessionService } from './live-session.service.js'
@@ -154,6 +155,18 @@ liveSessionRouter.patch(
       response,
       await service.decideJoinRequest(id, requestId, status, requester(request)),
     )
+  }),
+)
+
+liveSessionRouter.patch(
+  '/:id/participants/:identity/screen-share',
+  authorize('teacher', 'admin'),
+  validateParams(liveParticipantParamsSchema),
+  validateBody(screenSharePermissionSchema),
+  asyncHandler(async (request, response) => {
+    const { id, identity } = request.validated?.params as typeof liveParticipantParamsSchema._output
+    const { allowed } = request.validated?.body as typeof screenSharePermissionSchema._output
+    sendSuccess(response, await service.setScreenSharePermission(id, identity, allowed, requester(request)))
   }),
 )
 
