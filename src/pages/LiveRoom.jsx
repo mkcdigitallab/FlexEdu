@@ -445,6 +445,20 @@ export function LiveRoom() {
     }
   }
 
+  async function muteParticipant(identity, trackSid) {
+    setModeratingIdentity(identity)
+    setError('')
+    try {
+      await liveSessionsApi.muteParticipant(id, identity, trackSid)
+      setNotice('Le micro du participant a été coupé.')
+      window.setTimeout(() => setNotice(''), 2600)
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setModeratingIdentity('')
+    }
+  }
+
   async function removeParticipant(identity) {
     setModeratingIdentity(identity)
     setError('')
@@ -775,7 +789,12 @@ export function LiveRoom() {
                         <div className="live-person-actions">
                           <button type="button" onClick={() => setPinnedIdentity((current) => current === participant.identity ? '' : participant.identity)}>{pinnedIdentity === participant.identity ? 'Désépingler' : 'Épingler'}</button>
                           {canManage && !participant.isLocal && (
-                            <button className="is-danger" type="button" disabled={moderatingIdentity === participant.identity} onClick={() => removeParticipant(participant.identity)}>{moderatingIdentity === participant.identity ? 'Retrait…' : 'Retirer'}</button>
+                            <>
+                              {participant.getTrackPublication(Track.Source.Microphone)?.trackSid && !participant.getTrackPublication(Track.Source.Microphone)?.isMuted && (
+                                <button type="button" disabled={moderatingIdentity === participant.identity} onClick={() => muteParticipant(participant.identity, participant.getTrackPublication(Track.Source.Microphone).trackSid)}>Couper le micro</button>
+                              )}
+                              <button className="is-danger" type="button" disabled={moderatingIdentity === participant.identity} onClick={() => removeParticipant(participant.identity)}>{moderatingIdentity === participant.identity ? 'Action…' : 'Retirer'}</button>
+                            </>
                           )}
                         </div>
                       </article>
