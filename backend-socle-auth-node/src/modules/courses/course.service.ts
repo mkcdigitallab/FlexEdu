@@ -24,6 +24,7 @@ export interface ListCoursesResponse {
 export interface RequesterContext {
   userId: string
   role: string
+  name?: string
 }
 
 export class CourseService {
