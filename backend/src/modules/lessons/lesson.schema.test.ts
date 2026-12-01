@@ -19,6 +19,15 @@ describe('lesson schemas', () => {
     }).success).toBe(false)
   })
 
+  it('applique les métadonnées Markdown par défaut', () => {
+    expect(createLessonSchema.parse({ title: 'Une leçon', content: '## Texte' })).toMatchObject({ lesson_type: 'text', content_format: 'markdown' })
+  })
+
+  it('valide les types de leçons et les slugs', () => {
+    expect(createLessonSchema.safeParse({ title: 'Une leçon', content: 'Texte', lesson_type: 'audio' }).success).toBe(false)
+    expect(updateLessonSchema.safeParse({ slug: 'Slug invalide' }).success).toBe(false)
+  })
+
   it('refuse une mise à jour vide', () => {
     expect(updateLessonSchema.safeParse({}).success).toBe(false)
   })
