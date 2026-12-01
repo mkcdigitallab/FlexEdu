@@ -16,8 +16,6 @@ module.exports = {
     await queryInterface.addIndex('course_reviews', ['course_id', 'is_approved', 'rating'], { name: 'course_reviews_course_approved_rating_idx' })
   },
   async down(queryInterface) {
-    await queryInterface.removeIndex('course_reviews', 'course_reviews_course_approved_rating_idx')
-    await queryInterface.removeConstraint('course_reviews', 'course_reviews_course_user_uq')
     await queryInterface.dropTable('course_reviews')
   },
 }
