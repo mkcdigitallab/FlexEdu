@@ -196,7 +196,7 @@ export function LiveRoom() {
           return
         }
         if (content?.type === 'screen_share_decision') {
-          if (content.targetIdentity === room?.localParticipant?.identity) {
+          if (content.targetIdentity === user?.id) {
             setScreenShareRequestPending(false)
             setScreenShareAllowed(content.allowed === true)
             setNotice(content.allowed ? 'Le professeur a autorisé votre partage d’écran.' : 'Le professeur a refusé votre demande de partage.')
@@ -448,7 +448,7 @@ export function LiveRoom() {
   }
 
   async function toggleScreenShare() {
-    if (!room || !canPublish) return
+    if (!room || (!canManage && !screenShareAllowed)) return
     const enabled = !screenShareEnabled
     try {
       await room.localParticipant.setScreenShareEnabled(enabled)
