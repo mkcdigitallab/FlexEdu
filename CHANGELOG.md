@@ -24,7 +24,7 @@
 - Added moderated course reviews (one per enrolled learner), author editing/deletion, admin moderation and SQL-subquery rating aggregates in course JSON.
 - Added idempotent course-completion certificates, private learner downloads as PDF, and public verification by non-guessable code.
 - Added public teacher profiles with short-lived avatar URLs and a verified-teacher self-service profile/biography/avatar update flow.
-- Added teacher and admin dashboards with grouped course, enrollment, user, review and live-session counts.
+- Added teacher and admin dashboards with grouped course, enrollment, user, review and live-session counts, exposed at `/api/teacher/stats` and `/api/admin/stats` (legacy `/api/dashboard/*` aliases retained).
 - Added quiz authoring, ordered questions/options, server-side scoring, attempt limits, shuffled learner questions, answer-key privacy, and lesson/module quiz gates.
 - Added a French demo curriculum seeder with five courses, four modules and one five-question quiz per module, 60+ lessons, preview lessons, sample progress, reviews, a demo certificate and clearly marked fictitious S3 resources.
 - Added reversible orders, payments and coupons tables as the persistence foundation for future payment adapters.
