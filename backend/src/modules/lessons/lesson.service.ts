@@ -166,6 +166,7 @@ export class LessonService {
       courseId,
       title: input.title,
       moduleTitle: input.module_title,
+      moduleId: input.module_id,
       description: input.description ?? null,
       content: input.content,
       videoUrl: input.video_url ?? null,
@@ -190,6 +191,7 @@ export class LessonService {
     const updates: UpdateLessonRecord = {}
     if (input.title !== undefined) updates.title = input.title
     if (input.module_title !== undefined) updates.moduleTitle = input.module_title
+    if (input.module_id !== undefined) updates.moduleId = input.module_id
     if (input.description !== undefined) updates.description = input.description
     if (input.content !== undefined) updates.content = input.content
     if (input.video_url !== undefined) updates.videoUrl = input.video_url
