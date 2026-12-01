@@ -1,9 +1,9 @@
 {
-  "name": "cours-alygne-auth-backend",
+  "name": "flexedu-backend",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Socle pédagogique d'authentification Node.js, TypeScript, Express et MySQL",
+  "description": "API backend de la plateforme e-learning FlexEdu",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
