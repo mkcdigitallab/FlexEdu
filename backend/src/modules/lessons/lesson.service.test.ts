@@ -159,6 +159,20 @@ describe('LessonService access and listing', () => {
     expect(f.lessons.listByCourse).toHaveBeenCalledWith(f.course.id, false)
   })
 
+  it('sanitizes dangerous HTML and javascript URLs before persistence', async () => {
+    const f = fixtures()
+    await f.service.create(f.course.id, {
+      title: 'Leçon sûre',
+      content: '<script>alert(1)</script><img src="x" onerror="alert(1)"><a href="javascript:alert(1)">lien</a>',
+      is_published: false,
+      is_preview: false,
+    }, { userId: f.course.teacherId, role: 'teacher' })
+    const saved = vi.mocked(f.lessons.create).mock.calls[0]?.[0]
+    expect(saved?.content).not.toContain('<script>')
+    expect(saved?.content).not.toContain('onerror')
+    expect(saved?.content).not.toContain('javascript:')
+  })
+
   it('blocks another teacher from managing lessons', async () => {
     const f = fixtures()
     await expect(f.service.create(f.course.id, {
