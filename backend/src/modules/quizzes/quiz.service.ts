@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto'
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../shared/errors.js'
 import type { RequesterContext } from '../courses/course.service.js'
 import type { ICourseRepository } from '../courses/course.repository.js'
@@ -8,7 +9,14 @@ import type { CreateQuizBody, UpdateQuizBody } from './quiz.schema.js'
 
 function safeQuiz(quiz: Quiz, includeAnswers: boolean) {
   const plain = quiz.get({ plain: true }) as Quiz & { questions?: Array<Record<string, unknown>> }
-  return { ...plain, questions: (plain.questions ?? []).map((question) => ({ ...question, options: ((question.options as Array<Record<string, unknown>> | undefined) ?? []).map((option) => { const { isCorrect, is_correct, ...safe } = option; return includeAnswers ? { ...safe, is_correct: isCorrect ?? is_correct } : safe }) })) }
+  const questions = [...(plain.questions ?? [])]
+  if (!includeAnswers && plain.shuffleQuestions) {
+    for (let index = questions.length - 1; index > 0; index--) {
+      const target = randomInt(index + 1)
+      ;[questions[index], questions[target]] = [questions[target]!, questions[index]!]
+    }
+  }
+  return { ...plain, questions: questions.map((question) => ({ ...question, options: ((question.options as Array<Record<string, unknown>> | undefined) ?? []).map((option) => { const { isCorrect, is_correct, ...safe } = option; return includeAnswers ? { ...safe, is_correct: isCorrect ?? is_correct } : safe }) })) }
 }
 
 export class QuizService {
