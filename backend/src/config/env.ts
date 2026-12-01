@@ -61,6 +61,8 @@ const envSchema = z.object({
   LIVEKIT_S3_SECRET_KEY: optionalString,
   LIVEKIT_S3_ENDPOINT: optionalString,
   AUTH_EXPOSE_DEBUG_TOKENS: booleanString,
+  PAYMENTS_ENABLED: booleanString,
+  PAYMENT_PROVIDER: z.enum(['mock', 'wave', 'orange_money', 'paydunya', 'cinetpay', 'stripe']).default('mock'),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(600),
 })
@@ -89,6 +91,9 @@ export function assertSafeProductionConfiguration(): void {
   }
   if (env.AUTH_EXPOSE_DEBUG_TOKENS) {
     throw new Error('AUTH_EXPOSE_DEBUG_TOKENS doit être false en production.')
+  }
+  if (env.PAYMENTS_ENABLED && env.PAYMENT_PROVIDER === 'mock') {
+    throw new Error('Le fournisseur de paiement mock est interdit en production.')
   }
   if (env.MAIL_DRIVER !== 'smtp') {
     throw new Error('MAIL_DRIVER=smtp est obligatoire en production.')
