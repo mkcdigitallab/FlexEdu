@@ -1,4 +1,4 @@
-import { Op, WhereOptions } from 'sequelize'
+import { literal, Op, WhereOptions } from 'sequelize'
 import { User } from '../users/user.model.js'
 import { Enrollment } from '../enrollments/enrollment.model.js'
 import { Lesson } from '../lessons/lesson.model.js'
@@ -99,6 +99,10 @@ export class CourseRepository implements ICourseRepository {
     }
 
     const { rows, count } = await Course.findAndCountAll({
+      attributes: { include: [
+        [literal('(SELECT COALESCE(AVG(rating), 0) FROM course_reviews WHERE course_reviews.course_id = courses.id AND course_reviews.is_approved = 1)'), 'ratingAverage'],
+        [literal('(SELECT COUNT(*) FROM course_reviews WHERE course_reviews.course_id = courses.id AND course_reviews.is_approved = 1)'), 'ratingCount'],
+      ] },
       where,
       limit,
       offset,
@@ -132,6 +136,10 @@ if (status) {
 }
 
     const { rows, count } = await Course.findAndCountAll({
+      attributes: { include: [
+        [literal('(SELECT COALESCE(AVG(rating), 0) FROM course_reviews WHERE course_reviews.course_id = courses.id AND course_reviews.is_approved = 1)'), 'ratingAverage'],
+        [literal('(SELECT COUNT(*) FROM course_reviews WHERE course_reviews.course_id = courses.id AND course_reviews.is_approved = 1)'), 'ratingCount'],
+      ] },
       where,
       limit,
       offset,
@@ -167,6 +175,10 @@ if (status) {
 
   async findById(id: string): Promise<Course | null> {
   return Course.findByPk(id, {
+    attributes: { include: [
+        [literal('(SELECT COALESCE(AVG(rating), 0) FROM course_reviews WHERE course_reviews.course_id = courses.id AND course_reviews.is_approved = 1)'), 'ratingAverage'],
+        [literal('(SELECT COUNT(*) FROM course_reviews WHERE course_reviews.course_id = courses.id AND course_reviews.is_approved = 1)'), 'ratingCount'],
+      ] },
     include: [
       { model: User, as: 'teacher', attributes: ['id', 'name'] },
       { model: Category, as: 'categoryRef', attributes: ['id', 'name', 'slug'] },
