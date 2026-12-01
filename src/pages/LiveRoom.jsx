@@ -391,12 +391,9 @@ export function LiveRoom() {
     : []
   const videoTiles = participants.flatMap((participant) => {
     const screenTrack = participant.getTrackPublication(Track.Source.ScreenShare)?.track
-    const cameraTrack = participant.getTrackPublication(Track.Source.Camera)?.track
     return [
       ...(screenTrack ? [{ participant, source: Track.Source.ScreenShare }] : []),
-      ...(cameraTrack
-        ? [{ participant, source: Track.Source.Camera }]
-        : [{ participant, source: Track.Source.Camera }]),
+      { participant, source: Track.Source.Camera },
     ]
   })
    return (
