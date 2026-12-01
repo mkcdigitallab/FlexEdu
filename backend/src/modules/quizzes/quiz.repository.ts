@@ -1,0 +1,81 @@
+import { sequelize } from '../../database/sequelize.js'
+import { CourseModule } from '../course-modules/course-module.model.js'
+import { Lesson } from '../lessons/lesson.model.js'
+import { Enrollment } from '../enrollments/enrollment.model.js'
+import { Quiz } from './quiz.model.js'
+import { QuizQuestion } from './quiz-question.model.js'
+import { QuizOption } from './quiz-option.model.js'
+import { QuizAttempt } from './quiz-attempt.model.js'
+import { QuizAttemptAnswer } from './quiz-attempt-answer.model.js'
+
+export interface QuizQuestionInput { type: 'single' | 'multiple' | 'true_false'; prompt: string; explanation?: string | null; points: number; options: Array<{ label: string; is_correct: boolean }> }
+export interface QuizInput { title: string; module_id?: string | null; lesson_id?: string | null; passing_score: number; max_attempts?: number | null; time_limit_minutes?: number | null; shuffle_questions: boolean; is_published: boolean; questions: QuizQuestionInput[] }
+export interface IQuizRepository {
+  create(courseId: string, input: QuizInput): Promise<Quiz>
+  list(courseId: string, publishedOnly: boolean): Promise<Quiz[]>
+  findById(id: string): Promise<Quiz | null>
+  update(quiz: Quiz, data: Partial<Quiz>): Promise<Quiz>
+  replaceQuestions(quiz: Quiz, questions: QuizQuestionInput[]): Promise<Quiz>
+  delete(quiz: Quiz): Promise<void>
+  countAttempts(quizId: string, enrollmentId: string): Promise<number>
+  createAttempt(quizId: string, enrollmentId: string): Promise<QuizAttempt>
+  findAttempt(id: string): Promise<QuizAttempt | null>
+  listAttempts(quizId: string, enrollmentId: string): Promise<QuizAttempt[]>
+  submitAttempt(attempt: QuizAttempt, answers: Array<{ question_id: string; option_ids: string[] }>): Promise<{ score: number; passed: boolean; results: Array<{ question_id: string; selected_option_ids: string[]; correct_option_ids: string[]; is_correct: boolean; points_awarded: number; explanation: string | null }> }>
+}
+const includeQuestions = [{ model: QuizQuestion, as: 'questions', include: [{ model: QuizOption, as: 'options' }] }]
+export class QuizRepository implements IQuizRepository {
+  async create(courseId: string, input: QuizInput): Promise<Quiz> {
+    return sequelize.transaction(async (transaction) => {
+      if (input.module_id && !(await CourseModule.findOne({ where: { id: input.module_id, courseId }, transaction }))) throw new Error('MODULE_NOT_IN_COURSE')
+      if (input.lesson_id && !(await Lesson.findOne({ where: { id: input.lesson_id, courseId }, transaction }))) throw new Error('LESSON_NOT_IN_COURSE')
+      if (input.module_id && input.lesson_id) throw new Error('QUIZ_TARGET_CONFLICT')
+      const quiz = await Quiz.create({ courseId, moduleId: input.module_id ?? null, lessonId: input.lesson_id ?? null, title: input.title, passingScore: input.passing_score, maxAttempts: input.max_attempts ?? null, timeLimitMinutes: input.time_limit_minutes ?? null, shuffleQuestions: input.shuffle_questions, isPublished: input.is_published }, { transaction })
+      await this.insertQuestions(quiz.id, input.questions, transaction)
+      return (await Quiz.findByPk(quiz.id, { include: includeQuestions, transaction }))!
+    })
+  }
+  list(courseId: string, publishedOnly: boolean) { return Quiz.findAll({ where: { courseId, ...(publishedOnly ? { isPublished: true } : {}) }, include: includeQuestions, order: [['createdAt', 'ASC']] }) }
+  findById(id: string) { return Quiz.findByPk(id, { include: includeQuestions }) }
+  update(quiz: Quiz, data: Partial<Quiz>) { return quiz.update(data) }
+  async replaceQuestions(quiz: Quiz, questions: QuizQuestionInput[]) { return sequelize.transaction(async (transaction) => { await QuizQuestion.destroy({ where: { quizId: quiz.id }, transaction }); await this.insertQuestions(quiz.id, questions, transaction); return (await Quiz.findByPk(quiz.id, { include: includeQuestions, transaction }))! }) }
+  async delete(quiz: Quiz) { await quiz.destroy() }
+  countAttempts(quizId: string, enrollmentId: string) { return QuizAttempt.count({ where: { quizId, enrollmentId } }) }
+  createAttempt(quizId: string, enrollmentId: string) { return QuizAttempt.create({ quizId, enrollmentId, startedAt: new Date() }) }
+  findAttempt(id: string) { return QuizAttempt.findByPk(id, { include: [{ model: Quiz, as: 'quiz', include: includeQuestions }, { model: Enrollment, as: 'enrollment' }] }) }
+  listAttempts(quizId: string, enrollmentId: string) { return QuizAttempt.findAll({ where: { quizId, enrollmentId }, order: [['startedAt', 'DESC']] }) }
+  async submitAttempt(attempt: QuizAttempt, answers: Array<{ question_id: string; option_ids: string[] }>) {
+    return sequelize.transaction(async (transaction) => {
+      const locked = await QuizAttempt.findByPk(attempt.id, { transaction, lock: transaction.LOCK.UPDATE, include: [{ model: Quiz, as: 'quiz', include: includeQuestions }] })
+      if (!locked || locked.submittedAt || !locked.quiz) throw new Error('ATTEMPT_ALREADY_SUBMITTED')
+      const questions = (locked.quiz as Quiz & { questions?: Array<QuizQuestion & { options?: QuizOption[] }> }).questions ?? []
+      const answerMap = new Map(answers.map((answer) => [answer.question_id, answer.option_ids]))
+      if (answerMap.size !== answers.length || answers.some((answer) => !questions.some((question) => question.id === answer.question_id))) throw new Error('INVALID_ANSWERS')
+      let totalPoints = 0, awardedPoints = 0
+      const results = []
+      for (const question of questions) {
+        totalPoints += question.points
+        const selected = [...new Set(answerMap.get(question.id) ?? [])].sort()
+        const options = question.options ?? []
+        if (selected.some((id) => !options.some((option) => option.id === id))) throw new Error('INVALID_ANSWERS')
+        const correct = options.filter((option) => option.isCorrect).map((option) => option.id).sort()
+        const isCorrect = selected.length === correct.length && selected.every((id, index) => id === correct[index])
+        const pointsAwarded = isCorrect ? question.points : 0
+        awardedPoints += pointsAwarded
+        results.push({ question_id: question.id, selected_option_ids: selected, correct_option_ids: correct, is_correct: isCorrect, points_awarded: pointsAwarded, explanation: question.explanation ?? null })
+        await QuizAttemptAnswer.create({ attemptId: locked.id, questionId: question.id, selectedOptionIds: selected, isCorrect, pointsAwarded }, { transaction })
+      }
+      const score = totalPoints ? Math.round((awardedPoints / totalPoints) * 100) : 0
+      const passed = score >= locked.quiz.passingScore
+      await locked.update({ score, passed, submittedAt: new Date() }, { transaction })
+      return { score, passed, results }
+    })
+  }
+  private async insertQuestions(quizId: string, questions: QuizQuestionInput[], transaction: import('sequelize').Transaction) {
+    for (let index = 0; index < questions.length; index++) {
+      const input = questions[index]!
+      const question = await QuizQuestion.create({ quizId, type: input.type, prompt: input.prompt, explanation: input.explanation ?? null, points: input.points, position: index + 1 }, { transaction })
+      await QuizOption.bulkCreate(input.options.map((option, optionIndex) => ({ questionId: question.id, label: option.label, isCorrect: option.is_correct, position: optionIndex + 1 })), { transaction })
+    }
+  }
+}
