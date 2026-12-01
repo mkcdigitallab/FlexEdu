@@ -16,8 +16,13 @@ const durationMinutesSchema = z.preprocess(
   z.number().int().min(1).max(1000).nullable().optional(),
 )
 
+export const lessonTypeSchema = z.enum(['video', 'text', 'document', 'quiz', 'external_link'])
+
 export const createLessonSchema = z.object({
   title: z.string().trim().min(3).max(160),
+  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(180).optional(),
+  lesson_type: lessonTypeSchema.default('text'),
+  content_format: z.literal('markdown').default('markdown'),
   module_title: z.string().trim().min(1).max(120).default('Module 1'),
   module_id: z.string().uuid().optional(),
   description: z.string().trim().max(500).nullable().optional(),
