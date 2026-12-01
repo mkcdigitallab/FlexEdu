@@ -196,7 +196,8 @@ export const openApiDocument = {
           },
         ],
       },
-            CourseModule: {
+            Category: { type: 'object', required: ['id', 'name', 'slug', 'position', 'is_active'], properties: { id: { type: 'string', format: 'uuid' }, name: { type: 'string', maxLength: 80 }, slug: { type: 'string', maxLength: 80 }, description: { type: ['string', 'null'] }, position: { type: 'integer' }, is_active: { type: 'boolean' } } },
+      CourseModule: {
         type: 'object', required: ['id', 'course_id', 'title', 'position', 'is_published'],
         properties: { id: { type: 'string', format: 'uuid' }, course_id: { type: 'string', format: 'uuid' }, title: { type: 'string', maxLength: 120 }, description: { type: ['string', 'null'] }, position: { type: 'integer', minimum: 1 }, is_published: { type: 'boolean' }, created_at: { type: 'string', format: 'date-time' }, updated_at: { type: 'string', format: 'date-time' } },
       },
@@ -754,7 +755,16 @@ export const openApiDocument = {
         responses: { '200': { description: 'Autorisé' }, '403': error('Rôle insuffisant') },
       },
     },
-       '/courses': {
+       '/categories': {
+      get: { tags: ['Courses'], operationId: 'listCategories', summary: 'Liste les catégories actives du catalogue', responses: { '200': { description: 'Catégories actives', ...json({ type: 'object', properties: { success: { type: 'boolean' }, data: { type: 'array', items: { $ref: '#/components/schemas/Category' } } } }) } } },
+      post: { ...secured, tags: ['Courses'], operationId: 'createCategory', summary: 'Crée une catégorie (admin)', requestBody: { required: true, ...json({ type: 'object', required: ['name', 'slug'], properties: { name: { type: 'string' }, slug: { type: 'string' }, description: { type: ['string', 'null'] }, position: { type: 'integer' }, is_active: { type: 'boolean' } } }) }, responses: { '201': { description: 'Catégorie créée' }, '401': error('Non authentifié'), '403': error('Administrateur requis'), '409': error('Slug déjà utilisé') } },
+    },
+    '/categories/admin': { get: { ...secured, tags: ['Courses'], operationId: 'listAllCategories', summary: 'Liste toutes les catégories (admin)', responses: { '200': { description: 'Toutes les catégories' }, '403': error('Administrateur requis') } } },
+    '/categories/{id}': {
+      patch: { ...secured, tags: ['Courses'], operationId: 'updateCategory', summary: 'Modifie une catégorie (admin)', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], requestBody: { required: true, ...json({ type: 'object', properties: { name: { type: 'string' }, slug: { type: 'string' }, description: { type: ['string', 'null'] }, position: { type: 'integer' }, is_active: { type: 'boolean' } } }) }, responses: { '200': { description: 'Catégorie modifiée' }, '403': error('Administrateur requis'), '404': error('Catégorie introuvable'), '409': error('Slug déjà utilisé') } },
+      delete: { ...secured, tags: ['Courses'], operationId: 'deleteCategory', summary: 'Supprime une catégorie non utilisée (admin)', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }], responses: { '204': { description: 'Catégorie supprimée' }, '403': error('Administrateur requis'), '404': error('Catégorie introuvable'), '409': error('Catégorie utilisée par des cours') } },
+    },
+    '/courses': {
       get: {
         tags: ['Courses'],
         operationId: 'listCourses',
