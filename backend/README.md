@@ -38,6 +38,13 @@ route → validation/middlewares → controller → service → repository → m
 
 Le contrôleur ne porte pas les règles métier. Les repositories concentrent Sequelize. Les services contrôlent les scénarios d’authentification.
 
+## Progression et reprise vidéo
+
+La migration `20261202000400-add-video-progress-position.cjs` ajoute `last_position_seconds` à `lesson_progress`.
+
+- `GET /api/enrollments/:courseId/progress` : progression détaillée, leçon courante/prochaine, avancement par module et durée restante.
+- `POST /api/courses/:courseId/lessons/:lessonId/progress` avec `last_position_seconds` : sauvegarde la reprise pour l'apprenant inscrit. Les leçons verrouillées ne peuvent pas recevoir de progression.
+
 ## Métadonnées et gestion des leçons
 
 La migration `20261202000300-enrich-lessons.cjs` ajoute un slug unique par cours, un type (`video`, `text`, `document`, `quiz`, `external_link`) et le format Markdown. Le contenu est assaini côté serveur avant stockage pour retirer les éléments HTML actifs, les gestionnaires d'événements et les URL JavaScript.
