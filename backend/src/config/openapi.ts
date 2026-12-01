@@ -1024,6 +1024,20 @@ export const openApiDocument = {
           '409': error('Déjà inscrit à ce cours'),
         },
       },
+      delete: {
+        ...secured,
+        tags: ['Courses'],
+        operationId: 'cancelEnrollment',
+        summary: 'Annule une inscription sans supprimer son historique',
+        parameters: [{ name: 'courseId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        responses: {
+          '200': { description: 'Inscription annulée', ...json({ type: 'object', properties: { success: { type: 'boolean', const: true }, data: { $ref: '#/components/schemas/Enrollment' } } }) },
+          '401': error('Non authentifié'),
+          '403': error('Réservé aux apprenants'),
+          '404': error('Inscription introuvable'),
+          '409': error('Une formation terminée ne peut pas être annulée'),
+        },
+      },
     },
     '/test/courses/{courseId}/enrolers': {
       post: {
@@ -1032,9 +1046,7 @@ export const openApiDocument = {
         operationId: 'bulkEnrollCourseStudents',
         summary: 'Ajoute plusieurs étudiants à un cours (route de test historique)',
         deprecated: true,
-        description: 'Route historique réservée aux environnements hors production. Utiliser POST /courses/{courseId}/enrollments/bulk.',
-        description:
-          'Accessible à un administrateur pour tout cours ou au professeur propriétaire du cours.',
+        description: 'Route historique réservée aux environnements hors production. Utiliser POST /courses/{courseId}/enrollments/bulk. Accessible à un administrateur ou au professeur propriétaire du cours.',
         parameters: [
           {
             in: 'path',
