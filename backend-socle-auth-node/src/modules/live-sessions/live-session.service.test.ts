@@ -196,6 +196,18 @@ describe('LiveSessionService', () => {
     expect(grant.canPublishData).toBe(true)
   })
 
+  it('includes the authenticated display name and role in the LiveKit participant token', async () => {
+    const result = await service.createJoinToken(session.id, {
+      userId: session.teacherId,
+      name: 'Awa Ndiaye',
+      role: 'teacher',
+    })
+
+    const payload = JSON.parse(Buffer.from(result.token.split('.')[1], 'base64url').toString())
+    expect(payload.name).toBe('Awa Ndiaye')
+    expect(JSON.parse(payload.metadata)).toEqual({ role: 'teacher' })
+  })
+
   it('issues a course teacher token with publish permission', async () => {
     const result = await service.createJoinToken(session.id, {
       userId: session.teacherId,
