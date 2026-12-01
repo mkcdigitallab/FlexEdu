@@ -7,6 +7,9 @@ export interface CreateLessonRecord {
   courseId: string
   moduleId?: string
   title: string
+  slug?: string
+  lessonType?: 'video' | 'text' | 'document' | 'quiz' | 'external_link'
+  contentFormat?: 'markdown'
   moduleTitle?: string
   description?: string | null
   content: string
@@ -20,6 +23,9 @@ export interface CreateLessonRecord {
 export interface UpdateLessonRecord {
   moduleId?: string
   title?: string
+  slug?: string
+  lessonType?: 'video' | 'text' | 'document' | 'quiz' | 'external_link'
+  contentFormat?: 'markdown'
   moduleTitle?: string
   description?: string | null
   content?: string
@@ -70,13 +76,17 @@ export class LessonRepository implements ILessonRepository {
         }
         moduleId = module.id
       }
+      const baseSlug = (data.slug ?? data.title.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 150)) || 'lecon'
+      let slug = baseSlug
+      let suffix = 2
+      while (await Lesson.findOne({ where: { courseId: data.courseId, slug }, transaction })) { slug = baseSlug + '-' + suffix++; }
       const maximum = await Lesson.max('position', {
         where: { courseId: data.courseId },
         transaction,
       }) as number | null
       const position = data.position ?? (maximum ?? 0) + 1
 
-      return Lesson.create({ ...data, moduleId, position }, { transaction })
+      return Lesson.create({ ...data, moduleId, slug, position }, { transaction })
     })
   }
 
