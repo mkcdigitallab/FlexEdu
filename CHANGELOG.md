@@ -16,6 +16,7 @@
 - Normalized course categories into a `categories` table, backfilled `courses.category_id`, exposed public listing and admin CRUD, and kept legacy category values as accepted input aliases.
 - Enriched lessons with unique slugs, lesson types and Markdown format; dangerous HTML elements, event attributes and JavaScript URLs are stripped before persistence.
 - Added atomic lesson ordering and safe draft duplication endpoints.
+- Added detailed enrollment progress by module/lesson, current/next lesson and remaining duration, plus persisted video resume positions with sequential-access checks.
 - Added owner/admin module CRUD, atomic module ordering and a curriculum endpoint with duration totals and preview/sequential-access masking.
 - Automatic enrollment completion in the same transaction as the final published lesson completion.
 - Optional payment-provider contract and a local mock adapter. No real payment provider is connected; payments remain disabled by default.
