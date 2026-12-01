@@ -91,6 +91,12 @@ export class CourseController {
       next(error)
     }
   }
+  cover = async (request: Request, response: Response) => {
+    const { id } = request.validated!.params as CourseIdParams
+    const requester = request.auth ? { userId: request.auth.userId, role: request.auth.role } : undefined
+    return sendSuccess(response, await this.courseService.getCover(id, requester))
+  }
+
   show = async (
   request: Request,
   response: Response,
