@@ -32,6 +32,7 @@ import { categoryRouter } from './modules/categories/category.routes.js'
 import { certificateRouter } from './modules/certificates/certificate.routes.js'
 import { lessonResourceRouter, resourceDownloadRouter, uploadRouter } from './modules/lesson-resources/lesson-resource.routes.js'
 import { courseReviewRouter, reviewRouter } from './modules/course-reviews/course-review.routes.js'
+import { courseQuizRouter, quizRouter, quizAttemptRouter } from './modules/quizzes/quiz.routes.js'
 
 initializeModels()
 
@@ -87,6 +88,9 @@ app.use('/api/uploads', uploadRouter)
 app.use('/api/courses/:courseId/lessons/:lessonId/resources', lessonResourceRouter)
 app.use('/api/lesson-resources', resourceDownloadRouter)
 app.use('/api/courses/:courseId/reviews', courseReviewRouter)
+app.use('/api/courses/:courseId/quizzes', courseQuizRouter)
+app.use('/api/quizzes', quizRouter)
+app.use('/api/quiz-attempts', quizAttemptRouter)
 app.use('/api/reviews', reviewRouter)
 if (env.NODE_ENV !== 'production') {
   app.use('/api/demo', demoRouter)
