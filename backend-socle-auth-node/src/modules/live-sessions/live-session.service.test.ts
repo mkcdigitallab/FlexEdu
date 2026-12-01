@@ -53,8 +53,9 @@ describe('LiveSessionService', () => {
       'public-invite-token',
     )
 
-    expect(result.can_publish).toBe(false)
-    expect(readVideoGrant(result.token).canPublish).toBe(false)
+    expect(result.can_publish).toBe(true)
+    expect(readVideoGrant(result.token).canPublish).toBe(true)
+    expect(readVideoGrant(result.token).canPublishSources).toHaveLength(2)
   })
 
   it('allows the session owner to remove a participant and revoke their LiveKit token', async () => {
@@ -234,7 +235,7 @@ describe('LiveSessionService', () => {
     return payload.video
   }
 
-  it('issues a learner token without publish permission', async () => {
+  it('issues a learner token with microphone and camera permission only', async () => {
     vi.spyOn(repository, 'hasActiveEnrollment').mockResolvedValue(
       Object.assign(Object.create(Enrollment.prototype), { id: 'enrollment-1' }),
     )
@@ -245,8 +246,9 @@ describe('LiveSessionService', () => {
     })
 
     const grant = readVideoGrant(result.token)
-    expect(result.can_publish).toBe(false)
-    expect(grant.canPublish).toBe(false)
+    expect(result.can_publish).toBe(true)
+    expect(grant.canPublish).toBe(true)
+    expect(grant.canPublishSources).toHaveLength(2)
     expect(grant.canSubscribe).toBe(true)
     expect(grant.canPublishData).toBe(true)
   })
