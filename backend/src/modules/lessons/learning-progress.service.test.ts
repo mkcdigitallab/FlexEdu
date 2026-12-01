@@ -21,15 +21,15 @@ function setup() {
   const enrollments: IEnrollmentRepository = { findByUserAndCourse: vi.fn(async () => enrollment), create: vi.fn(), createManyForCourse: vi.fn(), listByUser: vi.fn() }
   const lessonRepository: ILessonRepository = { listByCourse: vi.fn(async () => lessons), findById: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() }
   const progress: ILessonProgressRepository = { listCompletedLessonIds: vi.fn(async () => []), markCompleted: vi.fn(), getPositions: vi.fn(async () => new Map([[firstLesson.id, 45]])), savePosition: vi.fn(async () => undefined) }
-  return { userId, courseId, lessons, progress, service: new LearningProgressService(courses, enrollments, lessonRepository, progress) }
+  return { userId, courseId, lessons, firstLesson, secondLesson, progress, service: new LearningProgressService(courses, enrollments, lessonRepository, progress) }
 }
 describe('LearningProgressService', () => {
   it('returns course, module and resume progress summaries', async () => {
     const f = setup()
     const result = await f.service.getCourseProgress(f.userId, f.courseId)
-    expect(result).toMatchObject({ progress_percent: 0, completed_lessons: 0, total_lessons: 2, current_lesson_id: f.lessons[0].id, next_lesson_id: f.secondLesson.id, estimated_remaining_minutes: 20 })
-    expect(result.lessons[0].last_position_seconds).toBe(45)
-    expect(result.modules[0].module_title).toBe('Module 1')
+    expect(result).toMatchObject({ progress_percent: 0, completed_lessons: 0, total_lessons: 2, current_lesson_id: f.firstLesson.id, next_lesson_id: f.secondLesson.id, estimated_remaining_minutes: 20 })
+    expect(result.lessons[0]?.last_position_seconds).toBe(45)
+    expect(result.modules[0]?.module_title).toBe('Module 1')
   })
   it('saves playback position for the next unlocked lesson', async () => {
     const f = setup()
@@ -39,6 +39,6 @@ describe('LearningProgressService', () => {
   })
   it('rejects playback updates beyond the sequentially unlocked lesson', async () => {
     const f = setup()
-    await expect(f.service.savePosition(f.userId, f.courseId, f.lessons[1].id, 20)).rejects.toMatchObject({ status: 403 })
+    await expect(f.service.savePosition(f.userId, f.courseId, f.secondLesson.id, 20)).rejects.toMatchObject({ status: 403 })
   })
 })
