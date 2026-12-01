@@ -52,6 +52,14 @@
     {
       "key": "certificateCode",
       "value": ""
+    },
+    {
+      "key": "teacherId",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
     }
   ],
   "item": [
@@ -456,6 +464,39 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/certificates/verify/{{certificateCode}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profils publics et personnels",
+      "item": [
+        {
+          "name": "Consulter le profil public d'un formateur",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/teachers/{{teacherId}}"
+          }
+        },
+        {
+          "name": "Modifier mon profil (nom, bio, avatar)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Awa Diop\",\n  \"bio\": \"Formatrice en développement web\",\n  \"avatar_key\": \"uploads/{{userId}}/avatar.webp\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/profile"
           }
         }
       ]
