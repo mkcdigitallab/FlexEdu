@@ -220,7 +220,7 @@ export const openApiDocument = {
       },
       Lesson: {
         type: 'object',
-        required: ['id', 'course_id', 'title', 'content', 'module_title', 'position', 'is_published'],
+        required: ['id', 'course_id', 'title', 'content', 'module_title', 'position', 'is_published', 'is_preview'],
         properties: {
           id: { type: 'string', format: 'uuid' },
           course_id: { type: 'string', format: 'uuid' },
@@ -266,6 +266,7 @@ export const openApiDocument = {
           duration_minutes: { type: ['integer', 'null'], minimum: 1, maximum: 1000 },
           position: { type: 'integer', minimum: 1, maximum: 10000 },
           is_published: { type: 'boolean' },
+          is_preview: { type: 'boolean' },
         },
       },
       LiveSessionCreateInput: {
@@ -949,7 +950,7 @@ export const openApiDocument = {
     },
     '/courses/{courseId}/lessons': {
       get: {
-        ...secured,
+        security: [{ bearerAuth: [] }, {}],
         tags: ['Courses'],
         operationId: 'listCourseLessons',
         summary: 'Liste les leçons publiées et les aperçus gratuits d’un cours',
@@ -980,7 +981,7 @@ export const openApiDocument = {
     },
     '/courses/{courseId}/lessons/{lessonId}': {
       get: {
-        ...secured,
+        security: [{ bearerAuth: [] }, {}],
         tags: ['Courses'],
         operationId: 'getCourseLesson',
         summary: 'Affiche une leçon accessible',
