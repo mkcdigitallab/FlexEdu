@@ -1,5 +1,5 @@
 import { logger } from '../../config/logger.js'
-import { AppError } from '../../shared/errors.js'
+import { AppError, ConflictError, ForbiddenError, ValidationError } from '../../shared/errors.js'
 import { SafeCourseJSON } from './course.model.js'
 import { ICourseRepository,UpdateCourseRecord } from './course.repository.js'
 import {
@@ -124,6 +124,20 @@ async getById(
   }
 
   return course.toSafeJSON()
+}
+
+async archive(id: string, requester: RequesterContext): Promise<SafeCourseJSON> {
+  const course = await this.courseRepository.findById(id)
+  if (!course) throw new AppError(404, 'COURSE_NOT_FOUND', 'Cours introuvable.')
+  const isAdmin = requester.role === 'admin'
+  if (!isAdmin && (requester.role !== 'teacher' || course.teacherId !== requester.userId)) {
+    throw new ForbiddenError('Vous ne pouvez archiver que vos propres cours.')
+  }
+  const activeEnrollments = await this.courseRepository.countActiveEnrollments?.(id) ?? 0
+  if (activeEnrollments > 0 && !isAdmin) {
+    throw new ConflictError('Ce cours possède des inscriptions actives et ne peut pas être archivé.')
+  }
+  return (await this.courseRepository.update(course, { status: 'archived' })).toSafeJSON()
 }
 
 async update(
