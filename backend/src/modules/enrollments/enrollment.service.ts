@@ -6,7 +6,7 @@ import { ICourseRepository } from '../courses/course.repository.js'
 import { PaginationMeta } from '../courses/course.service.js'
 import { SafeEnrollmentJSON } from './enrollment.model.js'
 import { IEnrollmentRepository } from './enrollment.repository.js'
-import { BulkEnrollStudentsInput, ListMyEnrollmentsQuery } from './enrollment.schema.js'
+import { BulkEnrollStudentsInput, ListCourseStudentsQuery, ListMyEnrollmentsQuery } from './enrollment.schema.js'
 
 export interface ListEnrollmentsResponse {
   items: SafeEnrollmentJSON[]
@@ -134,6 +134,21 @@ export class EnrollmentService {
       }
       throw error
     }
+  }
+
+  async listStudents(courseId: string, requester: RequesterContext, query: ListCourseStudentsQuery): Promise<ListEnrollmentsResponse> {
+    const course = await this.courseRepository.findById(courseId)
+    if (!course) throw new NotFoundError('Cours introuvable.')
+    if (requester.role !== 'admin' && !(requester.role === 'teacher' && requester.userId === course.teacherId)) throw new ForbiddenError('Seul le formateur propriétaire ou un administrateur peut consulter les étudiants.')
+    if (!this.enrollmentRepository.listStudents) throw new ConflictError('La liste des étudiants n’est pas disponible.')
+    const { page, per_page: perPage, status, search } = query
+    const { rows, count } = await this.enrollmentRepository.listStudents({ courseId, page, perPage, status, search })
+    const progressByEnrollment = await this.enrollmentRepository.getProgressForEnrollments?.(rows)
+    const items = rows.map((enrollment) => {
+      const progress = progressByEnrollment?.get(enrollment.id)
+      return { ...enrollment.toSafeJSON(), progress_percent: progress?.progressPercent ?? 0, completed_lessons: progress?.completedLessons ?? 0, total_lessons: progress?.totalLessons ?? 0, last_lesson_id: progress?.lastLessonId ?? null }
+    })
+    return { items, pagination: { page, per_page: perPage, total: count, total_pages: Math.ceil(count / perPage) } }
   }
 
   async listMine(
