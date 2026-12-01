@@ -38,6 +38,17 @@ route → validation/middlewares → controller → service → repository → m
 
 Le contrôleur ne porte pas les règles métier. Les repositories concentrent Sequelize. Les services contrôlent les scénarios d’authentification.
 
+## Ressources de leçon et stockage S3
+
+La migration `20261202000500-create-lesson-resources.cjs` crée les métadonnées des ressources. Les fichiers restent privés dans un bucket S3 compatible ; l'API ne stocke jamais les octets.
+
+1. Le formateur/admin appelle `POST /api/uploads/presign` avec `file_name`, `mime_type` et `size_bytes`.
+2. Le client envoie le fichier avec PUT à `upload_url`, en conservant les en-têtes `Content-Type` et `Content-Length` retournés.
+3. Le client enregistre la ressource via `POST /api/courses/:courseId/lessons/:lessonId/resources`. Le backend vérifie l'objet avec `HeadObject` avant insertion.
+4. Un apprenant inscrit demande `GET /api/lesson-resources/:resourceId/download` et reçoit une URL valable cinq minutes.
+
+Les types autorisés sont PDF, JPEG, PNG, WebP, TXT, DOCX, PPTX et XLSX. La limite est configurable par `UPLOAD_MAX_BYTES` (10 Mio par défaut, 100 Mio maximum). Variables : `UPLOAD_S3_BUCKET`, `UPLOAD_S3_REGION`, `UPLOAD_S3_ACCESS_KEY`, `UPLOAD_S3_SECRET_KEY`, `UPLOAD_S3_ENDPOINT`.
+
 ## Progression et reprise vidéo
 
 La migration `20261202000400-add-video-progress-position.cjs` ajoute `last_position_seconds` à `lesson_progress`.
