@@ -2,7 +2,6 @@ import type { Request, Response } from 'express'
 import { sendSuccess } from '../../shared/api-response.js'
 import type { RequesterContext } from '../courses/course.service.js'
 import type { CourseReviewService } from './course-review.service.js'
-import type { listReviewModerationSchema } from './course-review.schema.js'
 export class CourseReviewController {
   constructor(private readonly service: CourseReviewService) {}
   private requester(req: Request): RequesterContext { return { userId: req.auth!.userId, role: req.auth!.role } }
