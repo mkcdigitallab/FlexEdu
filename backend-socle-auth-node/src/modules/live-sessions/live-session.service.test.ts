@@ -57,6 +57,36 @@ describe('LiveSessionService', () => {
     expect(readVideoGrant(result.token).canPublish).toBe(false)
   })
 
+  it('allows the session owner to remove a participant and revoke their LiveKit token', async () => {
+    const removeParticipant = vi.fn().mockResolvedValue(undefined)
+    const moderatedService = new LiveSessionService(repository, () => ({
+      deleteRoom: vi.fn().mockResolvedValue(undefined),
+      removeParticipant,
+    }))
+
+    const result = await moderatedService.removeParticipant(
+      session.id,
+      'b6f90e5c-b25a-44b9-9bc5-9a686c49eb64',
+      { userId: session.teacherId, role: 'teacher', name: 'Awa Ndiaye' },
+    )
+
+    expect(result.removed).toBe(true)
+    expect(removeParticipant).toHaveBeenCalledWith(
+      session.roomName,
+      'b6f90e5c-b25a-44b9-9bc5-9a686c49eb64',
+      expect.objectContaining({ revokeTokenTs: expect.any(BigInt) }),
+    )
+  })
+
+  it('does not allow a teacher to remove themselves', async () => {
+    await expect(
+      service.removeParticipant(session.id, session.teacherId, {
+        userId: session.teacherId,
+        role: 'teacher',
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenError)
+  })
+
   it('creates a hashed public invitation link for the owning teacher', async () => {
     session.accessMode = 'public'
     vi.spyOn(session, 'save').mockResolvedValue(session)
