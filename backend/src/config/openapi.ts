@@ -375,6 +375,8 @@ export const openApiDocument = {
           description: { type: ['string', 'null'], maxLength: 5000 },
           level: { type: 'string', enum: ['beginner', 'intermediate', 'advanced'] },
           category: { type: 'string', example: 'dev' },
+          rating_average: { type: 'number', minimum: 0, maximum: 5 },
+          rating_count: { type: 'integer', minimum: 0 },
           status: { type: 'string', enum: ['draft', 'published', 'archived'] },
         },
       },
