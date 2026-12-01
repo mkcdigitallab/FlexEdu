@@ -34,9 +34,20 @@ module.exports = {
       )
       if (existing.length) continue
 
+      const [modules] = await queryInterface.sequelize.query(
+        'SELECT id FROM course_modules WHERE course_id = :courseId AND title = :title LIMIT 1;',
+        { replacements: { courseId: course.id, title: 'Module 1' } },
+      )
+      let moduleId = modules[0]?.id
+      if (!moduleId) {
+        moduleId = randomUUID()
+        await queryInterface.bulkInsert('course_modules', [{ id: moduleId, course_id: course.id, title: 'Module 1', description: null, position: 1, is_published: true, created_at: now, updated_at: now }])
+      }
       await queryInterface.bulkInsert('lessons', examples.map((lesson) => ({
         id: randomUUID(),
         course_id: course.id,
+        module_id: moduleId,
+        module_title: 'Module 1',
         ...lesson,
         content: lesson.content,
         video_url: null,
