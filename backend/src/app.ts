@@ -25,6 +25,7 @@ import {
 } from './modules/enrollments/enrollment.routes.js'
 import { liveSessionRouter } from './modules/live-sessions/live-session.routes.js'
 import { lessonRouter } from './modules/lessons/lesson.routes.js'
+import { courseModuleRouter } from './modules/course-modules/course-module.routes.js'
 
 initializeModels()
 
@@ -80,6 +81,7 @@ if (env.NODE_ENV !== 'production') {
 }
 app.use('/api/courses', courseRouter)
 app.use('/api/courses/:courseId/enrollments', courseBulkEnrollmentRouter)
+app.use('/api/courses/:courseId/modules', courseModuleRouter)
 app.use('/api/courses/:courseId/lessons', lessonRouter)
 app.use('/api/enrollments', enrollmentRouter)
 app.use('/api/live-sessions', liveSessionRouter)
