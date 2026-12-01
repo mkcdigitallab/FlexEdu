@@ -1,0 +1,34 @@
+# Changelog
+
+## Unreleased — backend hardening
+
+### Added
+- Stable bulk enrollment endpoint: `POST /api/courses/:courseId/enrollments/bulk`.
+- Soft cancellation of an active enrollment and reactivation when the learner enrolls again.
+- Admin access to the course listing at `GET /api/courses/mine`, with optional `teacher_id` filter.
+- Automatic enrollment completion in the same transaction as the final published lesson completion.
+- Optional payment-provider contract and a local mock adapter. No real payment provider is connected; payments remain disabled by default.
+- Backend Docker image, Docker Compose stack and GitHub Actions validation workflow.
+- Reversible migration expanding course titles to 160 characters.
+
+### Security and reliability
+- LiveKit track source constants aligned with the installed SDK.
+- Demo/test routes are mounted only outside production.
+- Demo user seeding is blocked in production and requires `SEED_DEFAULT_PASSWORD` (12 characters minimum).
+- CORS supports comma-separated allowed origins through `CORS_ORIGINS`.
+- Verified email is required to create a course and enroll in a course.
+- Concurrent duplicate enrollments are translated into a conflict response.
+
+### Environment variables
+- `CORS_ORIGINS`: additional allowed frontend origins, comma-separated.
+- `SEED_DEFAULT_PASSWORD`: required to seed demo users outside production.
+- `PAYMENTS_ENABLED`: defaults to `false`.
+- `PAYMENT_PROVIDER`: defaults to `mock`; mock is forbidden when payments are enabled in production.
+
+### Breaking changes
+- The default database names are now `flexedu` and `flexedu_test`. Existing deployments are **not renamed automatically**. Keep the existing `DB_NAME` / `DB_TEST_NAME` values in their environment to continue using existing databases; plan any database rename separately with a backup and explicit operational migration.
+- The historical bulk-enrollment endpoint `POST /test/courses/:courseId/enrolers` is deprecated and is unavailable in production. Use `POST /api/courses/:courseId/enrollments/bulk`.
+- Course title validation and the database column now allow up to 160 characters. The down migration restores the 64-character limit and may fail if a title longer than 64 characters remains.
+
+### Not yet delivered
+The full platform scope in `PROMPT_FINALISATION_BACKEND_FLEXEDU.md` remains larger than this hardening pass. Categories as a table, course modules, lesson resources/uploads, quizzes, detailed progress endpoints, certificates, reviews, discussions, notifications/outbox, advanced catalog filters, dashboards, public teacher profiles, real payment gateways, rich demo content, complete OpenAPI route coverage, migration/integration/coverage suites, and Redis-backed rate limiting still require implementation and validation.
