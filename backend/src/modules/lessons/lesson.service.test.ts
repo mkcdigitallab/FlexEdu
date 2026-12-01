@@ -163,6 +163,9 @@ describe('LessonService access and listing', () => {
     const f = fixtures()
     await f.service.create(f.course.id, {
       title: 'Leçon sûre',
+      lesson_type: 'text',
+      content_format: 'markdown',
+      module_title: 'Module 1',
       content: '<script>alert(1)</script><img src="x" onerror="alert(1)"><a href="javascript:alert(1)">lien</a>',
       is_published: false,
       is_preview: false,
@@ -176,7 +179,7 @@ describe('LessonService access and listing', () => {
   it('blocks another teacher from managing lessons', async () => {
     const f = fixtures()
     await expect(f.service.create(f.course.id, {
-      title: 'Nouvelle leçon', module_title: 'Module 1', content: 'Contenu', is_published: false, is_preview: false,
+      title: 'Nouvelle leçon', lesson_type: 'text', content_format: 'markdown', module_title: 'Module 1', content: 'Contenu', is_published: false, is_preview: false,
     }, { userId: randomUUID(), role: 'teacher' })).rejects.toMatchObject({ status: 403 })
   })
 })
