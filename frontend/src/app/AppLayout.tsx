@@ -1,5 +1,5 @@
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom'
-import { Orbit, ArrowUpRight, Menu, LogOut, LayoutDashboard, Settings, BookOpen, GraduationCap, Users, RadioTower, Award, ShieldCheck, X } from 'lucide-react'
+import { Orbit, ArrowUpRight, Menu, LogOut, LayoutDashboard, Settings, BookOpen, RadioTower, Award, X } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '../features/auth/AuthContext'
 import { ThemeToggle } from '../components/ThemeToggle'
