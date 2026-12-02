@@ -10,6 +10,10 @@ import { sendSuccess } from '../../shared/api-response.js'
 import { CourseRepository } from '../courses/course.repository.js'
 import type { RequesterContext } from '../courses/course.service.js'
 import { EnrollmentRepository } from '../enrollments/enrollment.repository.js'
+import { LessonRepository } from '../lessons/lesson.repository.js'
+import { LessonProgressRepository } from '../lessons/lesson-progress.repository.js'
+import { CertificateRepository } from '../certificates/certificate.repository.js'
+import { CertificateService } from '../certificates/certificate.service.js'
 import {
   createQuizSchema,
   quizCourseParamsSchema,
@@ -24,6 +28,9 @@ const service = new QuizService(
   new QuizRepository(),
   new CourseRepository(),
   new EnrollmentRepository(),
+  new LessonRepository(),
+  new LessonProgressRepository(),
+  new CertificateService(new CertificateRepository()),
 )
 
 export const quizRouter = Router()
