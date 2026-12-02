@@ -12,6 +12,7 @@ import { ResetPasswordPage } from '../features/auth/ResetPasswordPage'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { MyCoursesPage } from '../features/enrollments/MyCoursesPage'
 import { CoursePlayerPage } from '../features/player/CoursePlayerPage'
+import { ProfilePage } from '../features/profile/ProfilePage'
 import { TeacherDashboard } from '../features/teacher/TeacherDashboard'
 import { TeacherLivesPage } from '../features/teacher/TeacherLivesPage'
 import { CreateCoursePage } from '../features/teacher/CreateCoursePage'
@@ -22,7 +23,7 @@ import { ForbiddenPage } from '../features/public/ForbiddenPage'
 import { NotFoundPage } from '../features/public/NotFoundPage'
 export const router=createBrowserRouter([{path:'/',element:<AppLayout/>,errorElement:<NotFoundPage/>,children:[
  {index:true,element:<HomePage/>},{path:'courses',element:<CoursesPage/>},{path:'courses/:courseId',element:<CourseDetailPage/>},{path:'login',element:<LoginPage/>},{path:'register',element:<RegisterPage/>},{path:'verify-email',element:<VerificationPage/>},{path:'forgot-password',element:<ForgotPasswordPage/>},{path:'reset-password',element:<ResetPasswordPage/>},{path:'403',element:<ForbiddenPage/>},
- {element:<RequireAuth/>,children:[{path:'dashboard',element:<DashboardPage/>},{path:'my-courses',element:<MyCoursesPage/>},{path:'learn/:courseId',element:<CoursePlayerPage/>},{path:'live/:id',element:<LiveRoomPage/>}]},
+ {element:<RequireAuth/>,children:[{path:'dashboard',element:<DashboardPage/>},{path:'my-courses',element:<MyCoursesPage/>},{path:'learn/:courseId',element:<CoursePlayerPage/>},{path:'settings',element:<ProfilePage/>},{path:'live/:id',element:<LiveRoomPage/>}]},
  {element:<RequireAuth roles={['teacher','admin']}/>,children:[{path:'teacher',element:<TeacherDashboard/>},{path:'teacher/courses/new',element:<CreateCoursePage/>},{path:'teacher/courses/:courseId',element:<CourseBuilderPage/>},{path:'teacher/lives',element:<TeacherLivesPage/>}]},
  {element:<RequireAuth roles={['admin']}/>,children:[{path:'admin',element:<AdminDashboard/>}]},
  {path:'*',element:<NotFoundPage/>}
