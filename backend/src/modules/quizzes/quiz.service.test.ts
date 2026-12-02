@@ -9,6 +9,7 @@ import { QuizService } from './quiz.service.js'
 import type { Enrollment } from '../enrollments/enrollment.model.js'
 import type { Course } from '../courses/course.model.js'
 import type { ILessonRepository } from '../lessons/lesson.repository.js'
+import type { Lesson } from '../lessons/lesson.model.js'
 import type { ILessonProgressRepository } from '../lessons/lesson-progress.repository.js'
 import type { CertificateService } from '../certificates/certificate.service.js'
 
@@ -86,8 +87,8 @@ describe('QuizService', () => {
     lessonRepository = {
       listByCourse: vi.fn(async () => []),
       findById: vi.fn(async () => null),
-      create: vi.fn(),
-      update: vi.fn(),
+      create: vi.fn(async () => ({ id: randomUUID() } as Lesson)),
+      update: vi.fn(async () => ({ id: randomUUID() } as Lesson)),
       delete: vi.fn(async () => undefined),
     }
     lessonProgressRepository = {
