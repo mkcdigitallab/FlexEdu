@@ -91,7 +91,12 @@ async function readLocalEvents(liveSessionId: string): Promise<EngagementEnvelop
 
   return [...events.values()]
     .sort((left, right) => left.ts.localeCompare(right.ts))
-    .map(({ key: _key, liveSessionId: _liveSessionId, ...event }) => event)
+    .map((stored) => {
+      const event = { ...stored }
+      delete (event as Partial<StoredEvent>).key
+      delete (event as Partial<StoredEvent>).liveSessionId
+      return event as EngagementEnvelope
+    })
 }
 
 function buildLocalReport(events: EngagementEnvelope[]): LocalReport {
