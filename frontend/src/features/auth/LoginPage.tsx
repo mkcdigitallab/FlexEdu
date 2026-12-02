@@ -1,4 +1,5 @@
-import { FormEvent, useState } from 'react'
+import { useState } from 'react'
+import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Orbit, Eye, EyeOff } from 'lucide-react'
 import { apiRequest, tokenStore } from '../../lib/api/client'
