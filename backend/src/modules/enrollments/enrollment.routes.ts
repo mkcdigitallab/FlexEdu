@@ -22,6 +22,16 @@ export const enrollmentController = new EnrollmentController(enrollmentService)
 
 const enrollmentRouter = Router()
 export const testCourseEnrollmentRouter = Router()
+export const courseEnrollmentRouter = Router()
+
+courseEnrollmentRouter.post(
+  '/:courseId/enrollments/bulk',
+  authenticate,
+  authorize('teacher', 'admin'),
+  validateParams(courseIdParamsSchema),
+  validateBody(bulkEnrollStudentsSchema),
+  asyncHandler(enrollmentController.enrollMany),
+)
 
 testCourseEnrollmentRouter.post(
   '/:courseId/enrolers',
@@ -40,6 +50,13 @@ enrollmentRouter.post(
   requireVerifiedEmail,
   validateParams(courseIdParamsSchema),
   asyncHandler(enrollmentController.enroll),
+)
+
+enrollmentRouter.delete(
+  '/:courseId',
+  authorize('learner'),
+  validateParams(courseIdParamsSchema),
+  asyncHandler(enrollmentController.cancel),
 )
 
 enrollmentRouter.get(
