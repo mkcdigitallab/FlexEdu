@@ -25,8 +25,7 @@ describe('CertificateService', () => {
 
   beforeEach(() => {
     repository = {
-      findByCourseAndUser: vi.fn(async () => null),
-      create: vi.fn(async () => certificate),
+      findOrCreate: vi.fn(async () => certificate),
       listByUser: vi.fn(async () => [certificate]),
       findById: vi.fn(async () => certificate),
     }
@@ -35,7 +34,7 @@ describe('CertificateService', () => {
 
   it('délivre un seul certificat par formation et apprenant', async () => {
     await expect(service.issueIfAbsent(userId, courseId, attemptId)).resolves.toBe(certificate)
-    expect(repository.create).toHaveBeenCalledWith(expect.objectContaining({
+    expect(repository.findOrCreate).toHaveBeenCalledWith(expect.objectContaining({
       userId,
       courseId,
       quizAttemptId: attemptId,
