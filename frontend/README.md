@@ -30,4 +30,4 @@ npm run build
 - `VITE_AUTH_MODE` : `body` pour le refresh token géré par le backend actuel, `cookie` pour une future session par cookie httpOnly.
 - `VITE_API_MODE` : `real` ou `mock`.
 
-Aucune clé LiveKit ou clé privée ne doit être ajoutée à une variable `VITE_*`. Le service worker met uniquement en cache les assets statiques ; aucune réponse d'API authentifiée n'est mise en cache.
+Définissez `SITE_URL` dans l'environnement de production pour générer le sitemap avec le bon domaine. Aucune clé LiveKit ou clé privée ne doit être ajoutée à une variable `VITE_*`. Le service worker met uniquement en cache les assets statiques ; aucune réponse d'API authentifiée n'est mise en cache.
