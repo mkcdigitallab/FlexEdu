@@ -26,6 +26,6 @@ L'enregistrement est déclenché manuellement par un professeur ou un administra
 
 ## Conservation
 
-Quand les routes de rapport backend ne sont pas disponibles, les événements sont stockés dans IndexedDB sur l'appareil du professeur, avec une copie mémoire pendant la session. Ils ne sont pas synchronisés avec un autre appareil. L'export local est un CSV. Effacer les données du navigateur supprime cette copie locale.
+Les événements d'engagement sont maintenant enregistrés côté serveur pour la séance, sans identité d'apprenant dans les événements. Si l'API est indisponible, le navigateur utilise IndexedDB sur l'appareil du professeur, avec une copie mémoire pendant la session. Cette copie locale n'est pas synchronisée entre appareils et peut être supprimée en effaçant les données du navigateur.
 
-La durée de conservation serveur, l'export des données personnelles et leur suppression devront être définis avec les futures routes backend avant d'activer une persistance centralisée.
+La durée de conservation serveur et la procédure de suppression doivent encore être définies. L'export CSV reste local jusqu'à l'ajout de la route d'export backend.
