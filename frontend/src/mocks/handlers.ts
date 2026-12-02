@@ -6,7 +6,8 @@ const courses=[
  {id:'orbit-js-02',title:'JavaScript en pratique',description:'Manipuler les données, les événements et les API avec méthode.',level:'intermediate',category:'Dev',status:'published',teacher:{id:'teacher-02',name:'Fatou Sarr'}},
  {id:'orbit-ui-03',title:'Concevoir des interfaces accessibles',description:'Construire des expériences inclusives et adaptées au mobile.',level:'beginner',category:'other',status:'published',teacher:{id:'teacher-03',name:'Aminata Ba'}},
 ]
-let mockJoinStatus='pending'\nlet mockLives:Array<{id:string;title:string;starts_at:string;status:string;access_mode:string;course_id?:string}>=[]\nconst lessons=[
+let mockJoinStatus='pending'\nlet mockLives:Array<{id:string;title:string;starts_at:string;status:string;access_mode:string;course_id?:string}>=[]
+const lessons=[
  {id:'lesson-01',course_id:'orbit-web-01',title:'Comprendre le navigateur',description:'Le rôle du navigateur et du serveur.',content:'## Objectifs\n\n- Comprendre la requête HTTP.\n- Identifier le navigateur et le serveur.\n\nLe navigateur envoie une requête et reçoit une réponse.',video_url:null,duration_minutes:12,module_title:'Découvrir le web',position:1,is_published:true,is_completed:false,is_locked:false},
  {id:'lesson-02',course_id:'orbit-web-01',title:'HTML et structure',description:'Organiser le contenu d’une page.',content:'## Une page bien structurée\n\nHTML donne du sens au contenu. Utilisez des titres hiérarchiques, des sections et des liens explicites.',video_url:null,duration_minutes:18,module_title:'Découvrir le web',position:2,is_published:true,is_completed:false,is_locked:false},
 ]
@@ -50,7 +51,8 @@ export const handlers=[
  http.post(`${API_BASE}/live-sessions/:id/recording/stop`,()=>envelope({status:'stopped'})),
  http.post(`${API_BASE}/live-sessions/:id/end`,({params})=>{mockLives=mockLives.map(live=>live.id===String(params.id)?{...live,status:'ended'}:live);return envelope({status:'ended'})}),
  http.patch(`${API_BASE}/live-sessions/:id/participants/:identity/mute`,()=>envelope({muted:true})),
- http.delete(`${API_BASE}/live-sessions/:id/participants/:identity`,()=>envelope({removed:true})),\n http.delete(`${API_BASE}/live-sessions/:id`,({params})=>{mockLives=mockLives.map(live=>live.id===String(params.id)?{...live,status:'cancelled'}:live);return envelope({status:'cancelled'})}),
+ http.delete(`${API_BASE}/live-sessions/:id/participants/:identity`,()=>envelope({removed:true})),
+ http.delete(`${API_BASE}/live-sessions/:id`,({params})=>{mockLives=mockLives.map(live=>live.id===String(params.id)?{...live,status:'cancelled'}:live);return envelope({status:'cancelled'})}),
  http.patch(`${API_BASE}/live-sessions/:id/participants/:identity/screen-share`,()=>envelope({allowed:true})),
  http.post(`${API_BASE}/live-sessions/:id/requests`,()=>{mockJoinStatus='pending';return envelope({status:'pending'})}),
  http.get(`${API_BASE}/live-sessions/:id/requests/mine`,()=>envelope({status:mockJoinStatus})),
