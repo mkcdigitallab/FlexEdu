@@ -8,5 +8,5 @@ export async function getLiveEngagementReport(liveSessionId:string){
  return apiRequest('/live-sessions/'+liveSessionId+'/engagement/report')
 }
 export async function exportLiveEngagementReport(liveSessionId:string){
- return apiRequest<Blob>('/live-sessions/'+liveSessionId+'/engagement/export')
+ return apiRequest<{download_url:string}>('/live-sessions/'+liveSessionId+'/engagement/export')
 }
