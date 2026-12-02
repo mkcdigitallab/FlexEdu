@@ -34,10 +34,9 @@ const requester = (request: Parameters<typeof authenticate>[0]): RequesterContex
   name: request.auth!.name,
 })
 
-quizRouter.use(authenticate)
-
 quizRouter.get(
   '/courses/:courseId/quizzes',
+  authenticate,
   validateParams(quizCourseParamsSchema),
   asyncHandler(async (request, response) => {
     const { courseId } = request.validated?.params as typeof quizCourseParamsSchema._output
@@ -47,6 +46,7 @@ quizRouter.get(
 
 quizRouter.post(
   '/courses/:courseId/quizzes',
+  authenticate,
   authorize('teacher', 'admin'),
   requireVerifiedEmail,
   validateParams(quizCourseParamsSchema),
@@ -60,6 +60,7 @@ quizRouter.post(
 
 quizRouter.get(
   '/quizzes/:quizId',
+  authenticate,
   validateParams(quizIdParamsSchema),
   asyncHandler(async (request, response) => {
     const { quizId } = request.validated?.params as typeof quizIdParamsSchema._output
@@ -69,6 +70,7 @@ quizRouter.get(
 
 quizRouter.patch(
   '/quizzes/:quizId',
+  authenticate,
   authorize('teacher', 'admin'),
   requireVerifiedEmail,
   validateParams(quizIdParamsSchema),
@@ -82,6 +84,7 @@ quizRouter.patch(
 
 quizRouter.post(
   '/quizzes/:quizId/attempts',
+  authenticate,
   authorize('learner'),
   requireVerifiedEmail,
   validateParams(quizIdParamsSchema),
@@ -95,6 +98,7 @@ quizRouter.post(
 
 quizRouter.get(
   '/quizzes/:quizId/attempts/me',
+  authenticate,
   authorize('learner'),
   validateParams(quizIdParamsSchema),
   asyncHandler(async (request, response) => {
