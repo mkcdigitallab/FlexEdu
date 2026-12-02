@@ -72,10 +72,10 @@ describe('QuizService', () => {
     }
     enrollmentRepository = {
       findByUserAndCourse: vi.fn(async () => ({ status: 'active' } as Enrollment)),
-      create: vi.fn(),
-      updateStatus: vi.fn(),
-      createManyForCourse: vi.fn(),
-      listByUser: vi.fn(),
+      create: vi.fn(async () => ({ id: randomUUID() } as Enrollment)),
+      updateStatus: vi.fn(async () => null),
+      createManyForCourse: vi.fn(async () => ({ status: 'created' as const, count: 0 })),
+      listByUser: vi.fn(async () => ({ rows: [], count: 0 })),
     }
     service = new QuizService(quizRepository, courseRepository, enrollmentRepository)
   })
