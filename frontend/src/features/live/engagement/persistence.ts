@@ -161,16 +161,16 @@ function buildLocalReport(events: EngagementEnvelope[]): LocalReport {
 export async function persistEngagementEvent(
   liveSessionId: string,
   event: EngagementEnvelope,
-): Promise<boolean> {
+): Promise<'remote' | 'local'> {
   try {
     await apiRequest('/live-sessions/' + liveSessionId + '/engagement/events', {
       method: 'POST',
       body: event,
     })
-    return true
+    return 'remote'
   } catch {
     await saveLocalEvent(liveSessionId, event)
-    return true
+    return 'local'
   }
 }
 
