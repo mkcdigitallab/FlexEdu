@@ -7,7 +7,7 @@ export default defineConfig({
   react(),
   tailwindcss(),
   VitePWA({
-   registerType:'autoUpdate',
+   registerType:'prompt',\n   injectRegister:false,
    includeAssets:['favicon.svg','icon.svg','robots.txt'],
    manifest:{
     name:'FlexEdu — Apprendre autrement',
