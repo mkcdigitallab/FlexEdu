@@ -70,11 +70,18 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       if (response.status === 401 && options.auth !== false && options.retryAuth !== false && !retry) {
         if (await refreshAccessToken()) return execute(true)
         tokenStore.clear()
+        window.dispatchEvent(new CustomEvent('flexedu:session-expired', { detail: { code: 'SESSION_EXPIRED', message: 'Votre session a expiré. Reconnectez-vous.' } }))
       }
       if (response.status === 204) return { success: true, data: undefined as T }
       const payload = await response.json().catch(() => ({}))
       if (!response.ok || payload.success === false) {
-        throw new ApiError(response.status, payload.error ?? payload, 'Une erreur est survenue.')
+        const errorPayload = payload.error ?? payload
+        const apiError = new ApiError(response.status, { ...errorPayload, request_id: errorPayload.request_id ?? payload.request_id }, 'Une erreur est survenue.')
+        if (apiError.code === 'ACCOUNT_DISABLED' || apiError.code === 'SESSION_REVOKED') {
+          tokenStore.clear()
+          window.dispatchEvent(new CustomEvent('flexedu:session-expired', { detail: { code: apiError.code, message: apiError.message } }))
+        }
+        throw apiError
       }
       return payload as ApiEnvelope<T>
     } catch (error) {

@@ -20,7 +20,7 @@ function saveSession(payload: AuthPayload) {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(true)\n  const [authNotice, setAuthNotice] = useState<string | null>(null)
 
   const refreshUser = useCallback(async () => {
     if (!tokenStore.getRefresh()) { setLoading(false); return }
@@ -33,11 +33,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void refreshUser()
-    const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('flexedu-auth') : null
+    const onSessionExpired = (event: Event) => {\n      const detail = (event as CustomEvent<{ message?: string }>).detail\n      tokenStore.clear()\n      setUser(null)\n      setAuthNotice(detail?.message || 'Votre session a expiré. Reconnectez-vous.')\n    }\n    window.addEventListener('flexedu:session-expired', onSessionExpired)\n    const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('flexedu-auth') : null
     channel?.addEventListener('message', event => {
       if (event.data === 'signed-out') { tokenStore.clear(); setUser(null) }
     })
-    return () => channel?.close()
+    return () => { channel?.close(); window.removeEventListener('flexedu:session-expired', onSessionExpired) }
   }, [refreshUser])
 
   const signIn = useCallback(async (email: string, password: string) => {
@@ -69,7 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const value = useMemo(() => ({ user, loading, signIn, signUp, signOut, refreshUser }), [user, loading, signIn, signUp, signOut, refreshUser])
+  const value = useMemo(() => ({ user, loading, authNotice, signIn, signUp, signOut, refreshUser }), [user, loading, authNotice, signIn, signUp, signOut, refreshUser])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
