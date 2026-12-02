@@ -14,6 +14,9 @@ const questionSchema = z.object({
   explanation: z.string().max(1000).nullable().optional(),
 }).strict().superRefine((question, context) => {
   const correctCount = question.options.filter((option) => option.is_correct).length
+  if (question.type === 'true_false' && question.options.length !== 2) {
+    context.addIssue({ code: 'custom', path: ['options'], message: 'Une question vrai/faux doit proposer exactement deux choix.' })
+  }
   if (correctCount === 0 || (question.type !== 'multiple_choice' && correctCount !== 1)) {
     context.addIssue({
       code: 'custom',
