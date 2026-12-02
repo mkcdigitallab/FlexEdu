@@ -3,6 +3,7 @@ import { OneTimeToken } from '../modules/auth/one-time-token.model.js'
 import { RefreshToken } from '../modules/auth/refresh-token.model.js'
 import { Course } from '../modules/courses/course.model.js'
 import { Enrollment } from '../modules/enrollments/enrollment.model.js'
+import { LiveEngagementEvent } from '../modules/live-sessions/live-engagement-event.model.js'
 import { LiveJoinRequest } from '../modules/live-sessions/live-join-request.model.js'
 import { LiveSession } from '../modules/live-sessions/live-session.model.js'
 import { Lesson } from '../modules/lessons/lesson.model.js'
@@ -23,6 +24,7 @@ export function initializeModels(): void {
   Enrollment.initModel(sequelize)
   LiveSession.initModel(sequelize)
   LiveJoinRequest.initModel(sequelize)
+  LiveEngagementEvent.initModel(sequelize)
   Lesson.initModel(sequelize)
   LessonProgress.initModel(sequelize)
 
@@ -97,6 +99,8 @@ export function initializeModels(): void {
     onDelete: 'CASCADE',
   })
   LiveJoinRequest.belongsTo(LiveSession, { foreignKey: 'liveSessionId', as: 'liveSession' })
+  LiveSession.hasMany(LiveEngagementEvent, { foreignKey: 'liveSessionId', as: 'engagementEvents', onDelete: 'CASCADE' })
+  LiveEngagementEvent.belongsTo(LiveSession, { foreignKey: 'liveSessionId', as: 'liveSession' })
   User.hasMany(LiveJoinRequest, {
     foreignKey: 'userId',
     as: 'liveJoinRequests',
@@ -129,6 +133,7 @@ export const Models = {
   Enrollment,
   LiveSession,
   LiveJoinRequest,
+  LiveEngagementEvent,
   Lesson,
   LessonProgress,
 }
