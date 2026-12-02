@@ -68,6 +68,7 @@ Les commandes de build et de démarrage doivent être exécutées depuis le rép
 
 - Cours, leçons, inscriptions et suivi des leçons.
 - Évaluations : création par le formateur, questions à choix unique ou multiples, correction côté serveur et historique des tentatives.
+- Certificats : délivrance après réussite d’une évaluation et validation de toutes les leçons publiées du parcours ; vérification publique par identifiant.
 - Classes LiveKit : contrôle des appareils, demande d'autorisation pour le partage d'écran et événements d'engagement agrégés.
 - Rapports d'engagement : persistance serveur et fallback local IndexedDB/CSV lorsque l'API est indisponible.
 
