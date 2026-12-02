@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Room, RoomEvent, type RemoteParticipant } from 'livekit-client'
 import { Activity, Hand, MessageCircle, Pause, Radio, Sparkles } from 'lucide-react'
-import { createEngagementEnvelope, engagementTopics, parseEngagementEnvelope } from './protocol'
-import { persistEngagementEvent } from './persistence'
+import { createEngagementEnvelope, engagementTopics, parseEngagementEnvelope } from './engagement/protocol'
+import { persistEngagementEvent } from './engagement/persistence'
 
 type Probe={challengeId:string;kind:string;prompt:string;options:{id:string;label:string}[];correctAnswer:string;deadline:string}
 type Poll={pollId:string;question:string;options:{id:string;label:string}[]}
