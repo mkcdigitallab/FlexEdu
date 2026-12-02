@@ -1,0 +1,9 @@
+import { useQuery } from 'react-query'
+import { Link, useParams } from 'react-router-dom'
+import { ArrowUpRight, Award, ClipboardCheck } from 'lucide-react'
+import { apiRequest } from '../../lib/api/client'
+type Quiz={id:string;title:string;description:string|null;question_count:number;passing_score:number;attempts_count:number;best_score:number|null}
+export function QuizListPage(){
+ const {courseId=''}=useParams();const query=useQuery({queryKey:['course-quizzes',courseId],queryFn:()=>apiRequest<Quiz[]>('/courses/'+courseId+'/quizzes')});const quizzes=query.data?.data??[]
+ return <section className="page-wrap catalog-page"><div className="eyebrow"><ClipboardCheck size={15}/> Évaluations</div><h1>Vérifiez vos acquis.</h1><p className="page-lead">Des évaluations courtes pour mesurer ce que vous avez retenu.</p>{query.isLoading&&<p>Chargement des évaluations…</p>}{query.isError&&<div className="state-card">Les évaluations ne sont pas disponibles pour le moment.</div>}{!query.isLoading&&!quizzes.length&&<div className="state-card"><ClipboardCheck/><strong>Aucune évaluation publiée.</strong><p>Votre formateur ajoutera bientôt des exercices.</p></div>}<div className="quiz-grid">{quizzes.map(quiz=><article className="feature-card" key={quiz.id}><span className="feature-icon"><Award/></span><div className="course-meta"><span>{quiz.question_count} questions</span><span>Réussite : {quiz.passing_score}%</span></div><h3>{quiz.title}</h3><p>{quiz.description||'Testez vos connaissances sur ce parcours.'}</p><div className="quiz-card-footer"><span>{quiz.best_score===null?'Pas encore tenté':'Meilleur score : '+quiz.best_score+'%'}</span><Link className="button button-primary" to={'/quizzes/'+quiz.id}>Commencer <ArrowUpRight size={16}/></Link></div></article>)}</div><Link className="button button-quiet" to={'/learn/'+courseId}>Retour au cours</Link></section>
+}

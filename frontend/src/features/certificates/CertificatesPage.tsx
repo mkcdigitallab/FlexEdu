@@ -1,0 +1,9 @@
+import { useQuery } from '@tanstack/react-query'
+import { Award, Download, ShieldCheck } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { apiRequest } from '../../lib/api/client'
+type Certificate={id:string;course_title:string;issued_at:string;verification_code:string;download_url:string|null}
+export function CertificatesPage(){
+ const query=useQuery({queryKey:['certificates'],queryFn:()=>apiRequest<Certificate[]>('/certificates/me')});const items=query.data?.data??[]
+ return <section className="page-wrap catalog-page"><div className="eyebrow"><Award size={15}/> Vos réussites</div><h1>Vos certificats.</h1><p className="page-lead">Retrouvez les parcours que vous avez validés et partagez vos acquis.</p>{query.isLoading&&<p>Chargement…</p>}{query.isError&&<div className="state-card">Impossible de charger vos certificats.</div>}{!query.isLoading&&!items.length&&<div className="state-card"><Award/><strong>Votre premier certificat vous attend.</strong><p>Terminez un parcours et validez son évaluation finale.</p><Link to="/my-courses" className="button button-primary">Voir mes cours</Link></div>}<div className="certificate-grid">{items.map(certificate=><article className="certificate-card" key={certificate.id}><div className="certificate-seal"><Award size={30}/></div><div className="eyebrow">Certificat FlexEdu</div><h2>{certificate.course_title}</h2><p>Délivré le {new Date(certificate.issued_at).toLocaleDateString('fr-FR')}</p><div className="certificate-actions"><Link to={'/certificates/'+certificate.id+'/verify'}><ShieldCheck size={16}/> Vérifier</Link>{certificate.download_url&&<a href={certificate.download_url} target="_blank" rel="noopener noreferrer"><Download size={16}/> Télécharger</a>}</div></article>)}</div></section>
+}

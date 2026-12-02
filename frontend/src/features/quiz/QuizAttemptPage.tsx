@@ -1,0 +1,20 @@
+import { useState } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { Link, useParams } from 'react-router-dom'
+import { ArrowLeft, CircleHelp, Trophy } from 'lucide-react'
+import { apiRequest } from '../../lib/api/client'
+type Option={id:string;label:string}
+type Question={id:string;prompt:string;type:'single_choice'|'multiple_choice'|'true_false';options:Option[]}
+type Quiz={id:string;title:string;description:string|null;passing_score:number;questions:Question[]}
+type Result={attempt_id:string;score:number;passed:boolean;correct_answers:number;total_questions:number;feedback:string|null}
+export function QuizAttemptPage(){
+ const {quizId=''}=useParams();const [answers,setAnswers]=useState<Record<string,string[]>>({});const [result,setResult]=useState<Result|null>(null);const [error,setError]=useState('')
+ const query=useQuery({queryKey:['quiz',quizId],queryFn:()=>apiRequest<Quiz>('/quizzes/'+quizId)});const quiz=query.data?.data
+ const mutation=useMutation({mutationFn:()=>apiRequest<Result>('/quizzes/'+quizId+'/attempts',{method:'POST',body:{answers}}),onSuccess:response=>setResult(response.data)})
+ function toggle(question:Question,optionId:string,checked:boolean){setAnswers(current=>{const selected=current[question.id]??[];if(question.type!=='multiple_choice')return{...current,[question.id]:[optionId]};return{...current,[question.id]:checked?[...selected,optionId]:selected.filter(id=>id!==optionId)}})}
+ function submit(){setError('');if(!quiz)return;if(quiz.questions.some(question=>!(answers[question.id]?.length))){setError('Répondez à toutes les questions avant de valider.');return}mutation.mutate()}
+ if(query.isLoading)return <section className="page-wrap catalog-page"><p>Préparation de l’évaluation…</p></section>
+ if(query.isError||!quiz)return <section className="page-wrap state-page"><h1>Évaluation introuvable.</h1><Link to="/courses" className="button button-primary">Retour au catalogue</Link></section>
+ if(result)return <section className="page-wrap quiz-result"><span className="feature-icon"><Trophy/></span><div className="eyebrow">Résultat de l’évaluation</div><h1>{result.passed?'Bien joué !':'Continuez vos efforts.'}</h1><div className="score-ring"><strong>{result.score}%</strong><span>Votre score</span></div><p>{result.correct_answers} bonne(s) réponse(s) sur {result.total_questions}.</p><p>{result.feedback|| (result.passed?'Vous avez atteint le seuil de réussite.':'Relisez les leçons puis retentez votre chance.')}</p><Link className="button button-primary" to="/certificates">Voir mes certificats</Link><Link className="button button-quiet" to={'/quizzes/'+quizId}>Recommencer</Link></section>
+ return <section className="page-wrap catalog-page quiz-page"><Link to="/courses" className="eyebrow"><ArrowLeft size={15}/> Quitter l’évaluation</Link><div className="quiz-intro"><div className="eyebrow"><CircleHelp size={15}/> Évaluation · {quiz.questions.length} questions</div><h1>{quiz.title}</h1><p className="page-lead">{quiz.description||'Prenez le temps de lire chaque question et choisissez votre réponse.'}</p><span className="status-pill">Seuil de réussite : {quiz.passing_score}%</span></div><div className="quiz-questions">{quiz.questions.map((question,index)=><fieldset className="question-card" key={question.id}><legend><span>Question {index+1}</span>{question.prompt}</legend><div className="answer-options">{question.options.map(option=><label className="answer-option" key={option.id}><input type={question.type==='multiple_choice'?'checkbox':'radio'} name={question.id} checked={(answers[question.id]??[]).includes(option.id)} onChange={event=>toggle(question,option.id,event.target.checked)}/><span>{option.label}</span></label>)}</div></fieldset>)}</div>{error&&<p className="form-message" role="alert">{error}</p>}{mutation.isError&&<p className="form-message" role="alert">{mutation.error instanceof Error?mutation.error.message:'Impossible de valider les réponses.'}</p>}<button className="button button-primary" onClick={submit} disabled={mutation.isPending}>{mutation.isPending?'Correction…':'Valider mes réponses'}</button></section>
+}
