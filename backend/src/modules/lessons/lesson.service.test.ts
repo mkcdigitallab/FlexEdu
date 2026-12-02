@@ -43,7 +43,7 @@ function fixtures(status: 'published' | 'draft' = 'published') {
     findByUserAndCourse: vi.fn(async () => Enrollment.build({
       id: randomUUID(), userId: randomUUID(), courseId: course.id, status: 'active',
     })),
-    create: vi.fn(), createManyForCourse: vi.fn(), listByUser: vi.fn(),
+    create: vi.fn(), updateStatus: vi.fn(), createManyForCourse: vi.fn(), listByUser: vi.fn(),
   }
   const secondLesson = Lesson.build({
     id: randomUUID(),
