@@ -2,7 +2,8 @@ import { NavLink, Outlet, Link } from 'react-router-dom'
 import { Orbit, ArrowUpRight, Menu, LogOut, LayoutDashboard, Settings } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '../features/auth/AuthContext'
-import { ThemeToggle } from '../components/ThemeToggle'\nimport { PWAUpdatePrompt } from '../components/PWAUpdatePrompt'
+import { ThemeToggle } from '../components/ThemeToggle'
+import { PWAUpdatePrompt } from '../components/PWAUpdatePrompt'
 export function AppLayout() {
  const [menuOpen,setMenuOpen]=useState(false);const {user,signOut}=useAuth()
  const dashboardPath=user?.role==='teacher'?'/teacher':user?.role==='admin'?'/admin':'/dashboard'
