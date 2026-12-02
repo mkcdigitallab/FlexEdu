@@ -1,0 +1,35 @@
+import { http, HttpResponse } from 'msw'
+const API_BASE=(import.meta.env.VITE_API_URL||'http://localhost:3000/api').replace(/\/$/,'')
+const demoUser={id:'demo-learner-01',name:'Awa Ndiaye',email:'awa@example.com',role:'learner' as const,is_active:true,email_verified:true,email_verified_at:new Date().toISOString()}
+const courses=[
+ {id:'orbit-web-01',title:'Les fondamentaux du développement web',description:'Comprendre le web, structurer une page et construire ses premières interfaces.',level:'beginner',category:'Développement',status:'published',teacher:{id:'teacher-01',name:'Mamadou Fall'}},
+ {id:'orbit-js-02',title:'JavaScript en pratique',description:'Manipuler les données, les événements et les API avec méthode.',level:'intermediate',category:'JavaScript',status:'published',teacher:{id:'teacher-02',name:'Fatou Sarr'}},
+ {id:'orbit-ui-03',title:'Concevoir des interfaces accessibles',description:'Construire des expériences inclusives et adaptées au mobile.',level:'beginner',category:'Design',status:'published',teacher:{id:'teacher-03',name:'Aminata Ba'}},
+]
+const lessons=[
+ {id:'lesson-01',course_id:'orbit-web-01',title:'Comprendre le navigateur',description:'Le rôle du navigateur et du serveur.',content:'## Objectifs\n\n- Comprendre la requête HTTP.\n- Identifier le navigateur et le serveur.\n\nLe navigateur envoie une requête et reçoit une réponse.',video_url:null,duration_minutes:12,module_title:'Découvrir le web',position:1,is_published:true,is_completed:false,is_locked:false},
+ {id:'lesson-02',course_id:'orbit-web-01',title:'HTML et structure',description:'Organiser le contenu d’une page.',content:'## Une page bien structurée\n\nHTML donne du sens au contenu. Utilisez des titres hiérarchiques, des sections et des liens explicites.',video_url:null,duration_minutes:18,module_title:'Découvrir le web',position:2,is_published:true,is_completed:false,is_locked:false},
+]
+function envelope<T>(data:T,meta?:Record<string,unknown>){return HttpResponse.json({success:true,data,...(meta?{meta}:{})})}
+function authPayload(){return {user:demoUser,access_token:'mock-access-token',refresh_token:'mock-refresh-token',token_type:'Bearer',expires_in:900,session_id:'mock-session-01'}}
+export const handlers=[
+ http.get(`${API_BASE}/courses`,({request})=>{const url=new URL(request.url);const search=(url.searchParams.get('search')||'').toLowerCase();const level=url.searchParams.get('level');const result=courses.filter(course=>(!search||course.title.toLowerCase().includes(search)||course.description.toLowerCase().includes(search))&&(!level||course.level===level));return envelope(result,{page:1,per_page:24,total:result.length})}),
+ http.get(`${API_BASE}/courses/:courseId`,({params})=>{const course=courses.find(item=>item.id===params.courseId);return course?envelope(course):HttpResponse.json({success:false,error:{code:'NOT_FOUND',message:'Cours introuvable.'}},{status:404})}),
+ http.get(`${API_BASE}/courses/:courseId/lessons`,()=>envelope(lessons)),
+ http.post(`${API_BASE}/courses/:courseId/lessons/:lessonId/complete`,()=>envelope({completed:true,progress_percent:50})),
+ http.post(`${API_BASE}/auth/login`,()=>envelope(authPayload())),
+ http.post(`${API_BASE}/auth/register`,()=>envelope({...authPayload(),user:{...demoUser,email_verified:false},verification_required:true,message:'Consultez votre boîte mail pour vérifier votre adresse.'})),
+ http.post(`${API_BASE}/auth/refresh`,()=>envelope({access_token:'mock-access-token-refreshed',refresh_token:'mock-refresh-token-rotated'})),
+ http.get(`${API_BASE}/auth/me`,()=>envelope(demoUser)),
+ http.post(`${API_BASE}/auth/logout`,()=>envelope({message:'Déconnexion réussie.'})),
+ http.post(`${API_BASE}/auth/logout-all`,()=>envelope({message:'Toutes les sessions ont été déconnectées.'})),
+ http.post(`${API_BASE}/auth/email/verification-notification`,()=>envelope({message:'Un nouveau lien vient d’être envoyé.'})),
+ http.post(`${API_BASE}/auth/email/verify`,()=>envelope({message:'Adresse vérifiée.'})),
+ http.post(`${API_BASE}/auth/forgot-password`,()=>envelope({message:'Si ce compte existe, un lien a été envoyé.'})),
+ http.post(`${API_BASE}/auth/reset-password`,()=>envelope({message:'Mot de passe modifié.'})),
+ http.get(`${API_BASE}/enrollments/me`,()=>envelope([])),
+ http.post(`${API_BASE}/enrollments/:courseId`,({params})=>envelope({id:'mock-enrollment-01',course_id:params.courseId,status:'active'})),
+ http.get(`${API_BASE}/courses/mine`,()=>envelope(courses)),
+ http.get(`${API_BASE}/live-sessions/mine`,()=>envelope([])),
+ http.get(`${API_BASE}/users`,()=>envelope([{id:demoUser.id,name:demoUser.name,email:demoUser.email,role:demoUser.role,is_active:true}])),
+]
