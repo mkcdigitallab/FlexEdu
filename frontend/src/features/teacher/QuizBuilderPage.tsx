@@ -76,7 +76,8 @@ export function QuizBuilderPage() {
   function changeQuestionType(questionId: string, type: QuestionType) {
     setQuestions((current) => current.map((question) => {
       if (question.id !== questionId) return question
-      const options = question.options.map((option, index) => ({
+      const sourceOptions = type === 'true_false' ? question.options.slice(0, 2) : question.options
+      const options = sourceOptions.map((option, index) => ({
         ...option,
         is_correct: index === 0,
       }))
@@ -167,7 +168,7 @@ export function QuizBuilderPage() {
                   {question.options.length > 2 && <button type="button" className="icon-button" aria-label="Supprimer ce choix" onClick={() => removeOption(question.id, option.id)}><Trash2 size={15} /></button>}
                 </div>
               ))}
-              {question.options.length < 6 && <button type="button" className="button button-quiet" onClick={() => addOption(question.id)}><Plus size={15} /> Ajouter un choix</button>}
+              {question.options.length < 6 && question.type !== 'true_false' && <button type="button" className="button button-quiet" onClick={() => addOption(question.id)}><Plus size={15} /> Ajouter un choix</button>}
             </div>
           </fieldset>
         ))}
