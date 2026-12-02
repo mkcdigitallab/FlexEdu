@@ -14,7 +14,7 @@ function envelope<T>(data:T,meta?:Record<string,unknown>){return HttpResponse.js
 function authPayload(){return {user:demoUser,access_token:'mock-access-token',refresh_token:'mock-refresh-token',token_type:'Bearer',expires_in:900,session_id:'mock-session-01'}}
 export const handlers=[
  http.get(`${API_BASE}/courses`,({request})=>{const url=new URL(request.url);const search=(url.searchParams.get('search')||'').toLowerCase();const level=url.searchParams.get('level');const result=courses.filter(course=>(!search||course.title.toLowerCase().includes(search)||course.description.toLowerCase().includes(search))&&(!level||course.level===level));return envelope(result,{page:1,per_page:24,total:result.length})}),
- http.get(`${API_BASE}/courses/:courseId`,({params})=>{const course=courses.find(item=>item.id===params.courseId);return course?envelope(course):HttpResponse.json({success:false,error:{code:'NOT_FOUND',message:'Cours introuvable.'}},{status:404})}),
+ http.get(`${API_BASE}/courses/:courseId`,({params})=>{const courseId=String(params.courseId??'');const course=courses.find(item=>item.id===courseId);return course?envelope(course):HttpResponse.json({success:false,error:{code:'NOT_FOUND',message:'Cours introuvable.'}},{status:404})}),
  http.get(`${API_BASE}/courses/:courseId/lessons`,()=>envelope(lessons)),
  http.post(`${API_BASE}/courses/:courseId/lessons/:lessonId/complete`,()=>envelope({completed:true,progress_percent:50})),
  http.post(`${API_BASE}/auth/login`,()=>envelope(authPayload())),
@@ -28,7 +28,7 @@ export const handlers=[
  http.post(`${API_BASE}/auth/forgot-password`,()=>envelope({message:'Si ce compte existe, un lien a été envoyé.'})),
  http.post(`${API_BASE}/auth/reset-password`,()=>envelope({message:'Mot de passe modifié.'})),
  http.get(`${API_BASE}/enrollments/me`,()=>envelope([])),
- http.post(`${API_BASE}/enrollments/:courseId`,({params})=>envelope({id:'mock-enrollment-01',course_id:params.courseId,status:'active'})),
+ http.post(`${API_BASE}/enrollments/:courseId`,({params})=>envelope({id:'mock-enrollment-01',course_id:String(params.courseId??''),status:'active'})),
  http.get(`${API_BASE}/courses/mine`,()=>envelope(courses)),
  http.get(`${API_BASE}/live-sessions/mine`,()=>envelope([])),
  http.get(`${API_BASE}/users`,()=>envelope([{id:demoUser.id,name:demoUser.name,email:demoUser.email,role:demoUser.role,is_active:true}])),
