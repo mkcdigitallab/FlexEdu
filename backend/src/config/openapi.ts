@@ -32,6 +32,7 @@ export const openApiDocument = {
     { name: 'Users administration' },
     { name: 'Authorization demos' },
     { name: 'Courses',description:'Courses, modules et leçons' },
+    { name: 'Live engagement', description: 'Signaux agrégés et rapports de classe' },
   ],
 
   components: {
@@ -1030,6 +1031,54 @@ export const openApiDocument = {
           '403': error('Rôle insuffisant ou professeur non propriétaire'),
           '404': error('Cours introuvable'),
           '409': error('Au moins un étudiant est déjà inscrit'),
+        },
+      },
+    },
+
+
+    '/live-sessions/{id}/engagement/events': {
+      post: {
+        ...secured,
+        tags: ['Live engagement'],
+        operationId: 'recordLiveEngagementEvent',
+        summary: 'Enregistre un événement d’engagement sans identité d’apprenant',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        requestBody: {
+          required: true,
+          ...json({
+            type: 'object',
+            required: ['v', 'id', 'ts', 'type', 'payload'],
+            properties: {
+              v: { type: 'integer', const: 1 },
+              id: { type: 'string', format: 'uuid' },
+              ts: { type: 'string', format: 'date-time' },
+              type: { type: 'string', enum: ['engagement.presence.start', 'engagement.presence.answer', 'engagement.presence.close', 'engagement.reaction', 'engagement.poll.start', 'engagement.poll.vote', 'engagement.poll.close', 'engagement.hand.raise', 'engagement.hand.lower'] },
+              payload: { type: 'object', additionalProperties: true },
+            },
+          }),
+        },
+        responses: {
+          '201': { description: 'Événement enregistré ou déjà reçu' },
+          '400': error('Enveloppe ou charge utile invalide'),
+          '401': error('Authentification requise'),
+          '403': error('Professeur propriétaire ou administrateur requis'),
+          '404': error('Classe introuvable'),
+          '409': error('La classe n’est plus en direct'),
+        },
+      },
+    },
+    '/live-sessions/{id}/engagement/report': {
+      get: {
+        ...secured,
+        tags: ['Live engagement'],
+        operationId: 'getLiveEngagementReport',
+        summary: 'Retourne un rapport agrégé de la classe',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        responses: {
+          '200': { description: 'Rapport agrégé ; présence individuelle non disponible dans cette version' },
+          '401': error('Authentification requise'),
+          '403': error('Professeur propriétaire ou administrateur requis'),
+          '404': error('Classe introuvable'),
         },
       },
     },
