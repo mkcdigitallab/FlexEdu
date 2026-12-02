@@ -30,6 +30,7 @@ export type BulkEnrollmentResult =
 export interface IEnrollmentRepository {
   findByUserAndCourse(userId: string, courseId: string): Promise<Enrollment | null>
   create(data: CreateEnrollmentRecord): Promise<Enrollment>
+  updateStatus(userId: string, courseId: string, status: EnrollmentStatus): Promise<Enrollment | null>
   createManyForCourse(courseId: string, studentIds: string[]): Promise<BulkEnrollmentResult>
   listByUser(params: ListUserEnrollmentsParams): Promise<ListEnrollmentsResult>
 }
@@ -50,6 +51,13 @@ export class EnrollmentRepository implements IEnrollmentRepository {
       courseId: data.courseId,
       status: data.status ?? 'active',
     })
+  }
+
+  async updateStatus(userId: string, courseId: string, status: EnrollmentStatus): Promise<Enrollment | null> {
+    const enrollment = await this.findByUserAndCourse(userId, courseId)
+    if (!enrollment) return null
+    await enrollment.update({ status, completedAt: status === 'completed' ? new Date() : null })
+    return enrollment
   }
 
   createManyForCourse(
