@@ -18,8 +18,12 @@ import {
   updateLiveSessionSchema,
 } from './live-session.schema.js'
 import { LiveSessionService } from './live-session.service.js'
+import { LiveEngagementRepository } from './live-engagement.repository.js'
+import { LiveEngagementService } from './live-engagement.service.js'
+import { liveEngagementEventSchema } from './live-engagement.schema.js'
 
 const service = new LiveSessionService(new LiveSessionRepository())
+const engagementService = new LiveEngagementService(new LiveEngagementRepository())
 export const liveSessionRouter = Router()
 
 const requester = (request: Parameters<typeof authenticate>[0]): RequesterContext => ({
@@ -29,6 +33,28 @@ const requester = (request: Parameters<typeof authenticate>[0]): RequesterContex
 })
 
 liveSessionRouter.use(authenticate)
+
+liveSessionRouter.post(
+  '/:id/engagement/events',
+  authorize('teacher', 'admin'),
+  validateParams(liveSessionIdSchema),
+  validateBody(liveEngagementEventSchema),
+  asyncHandler(async (request, response) => {
+    const { id } = request.validated?.params as typeof liveSessionIdSchema._output
+    const input = request.validated?.body as typeof liveEngagementEventSchema._output
+    sendSuccess(response, await engagementService.record(id, input, requester(request)), 201)
+  }),
+)
+
+liveSessionRouter.get(
+  '/:id/engagement/report',
+  authorize('teacher', 'admin'),
+  validateParams(liveSessionIdSchema),
+  asyncHandler(async (request, response) => {
+    const { id } = request.validated?.params as typeof liveSessionIdSchema._output
+    sendSuccess(response, await engagementService.report(id, requester(request)))
+  }),
+)
 
 liveSessionRouter.get(
   '/mine',
