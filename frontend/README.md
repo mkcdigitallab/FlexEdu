@@ -1,6 +1,6 @@
 # FlexEdu — Frontend
 
-Application React 19 + TypeScript + Vite. Le frontend consomme l'API Express située dans ../backend.
+Application React 19 + TypeScript strict + Vite SWC. Le frontend consomme l'API Express située dans `../backend`.
 
 ## Installation
 
@@ -9,6 +9,11 @@ cp .env.example .env
 npm install
 npm run dev
 ```
+
+## Modes API
+
+- `VITE_API_MODE=real` (défaut) : utilise le backend indiqué par `VITE_API_URL`.
+- `VITE_API_MODE=mock` : active MSW en développement pour les parcours publics, l'authentification de démonstration, les inscriptions et les leçons.
 
 ## Vérification
 
@@ -23,5 +28,6 @@ npm run build
 
 - `VITE_API_URL` : base publique de l'API (défaut : http://localhost:3000/api).
 - `VITE_AUTH_MODE` : `body` pour le refresh token géré par le backend actuel, `cookie` pour une future session par cookie httpOnly.
+- `VITE_API_MODE` : `real` ou `mock`.
 
-Aucune clé LiveKit ou clé privée ne doit être ajoutée à une variable `VITE_*`.
+Aucune clé LiveKit ou clé privée ne doit être ajoutée à une variable `VITE_*`. Le service worker met uniquement en cache les assets statiques ; aucune réponse d'API authentifiée n'est mise en cache.
