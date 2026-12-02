@@ -16,19 +16,19 @@ const challenges=[
 export function LiveEngagementPanel({room,liveSessionId,isTeacher,enabled,participantCount}:Props){
  const [probe,setProbe]=useState<Probe|null>(null);const probeRef=useRef<Probe|null>(null);const [responses,setResponses]=useState(0);const [correct,setCorrect]=useState(0);const [probeIndex,setProbeIndex]=useState(0)
  const [poll,setPoll]=useState<Poll|null>(null);const [pollCounts,setPollCounts]=useState<Record<string,number>>({});const [reactionCounts,setReactionCounts]=useState<Record<string,number>>({});const [raisedHands,setRaisedHands]=useState<string[]>([]);const [handRaised,setHandRaised]=useState(false);const [selected,setSelected]=useState('')
- const timer=useRef<number|null>(null)
+ const timer=useRef<number|null>(null);const seenEventIds=useRef(new Set<string>())
  async function send(type:string,payload:Record<string,unknown>,topic:string){const event=createEngagementEnvelope(type,payload);await room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(event)),{reliable:true,topic});if(isTeacher)void persistEngagementEvent(liveSessionId,event)}
  function closeProbe(){if(timer.current!==null)window.clearTimeout(timer.current);timer.current=null;void send('engagement.presence.close',{challengeId:probeRef.current?.challengeId||''},engagementTopics.presence);probeRef.current=null;setProbe(null)}
- useEffect(()=>{const onData=(bytes:Uint8Array,participant?:RemoteParticipant,_kind?:unknown,topic?:string)=>{if(!topic?.startsWith('engagement.'))return;const event=parseEngagementEnvelope(bytes);if(!event)return;const payload=event.payload
-  if(event.type==='engagement.presence.start'&&!isTeacher&&enabled){const next={challengeId:String(payload.challengeId),kind:String(payload.kind),prompt:String(payload.prompt),options:Array.isArray(payload.options)?payload.options as Probe['options']:[],correctAnswer:'',deadline:String(payload.deadline)};probeRef.current=next;setProbe(next);setSelected('')}
-  if(event.type==='engagement.presence.answer'&&isTeacher&&payload.challengeId===probeRef.current?.challengeId){setResponses(value=>value+1);if(payload.answer===probeRef.current?.correctAnswer)setCorrect(value=>value+1)}
-  if(event.type==='engagement.presence.close'){probeRef.current=null;setProbe(null)}
-  if(event.type==='engagement.reaction'&&isTeacher){const key=String(payload.value);setReactionCounts(current=>({...current,[key]:(current[key]||0)+1}))}
-  if(event.type==='engagement.poll.start'&&!isTeacher&&enabled){setPoll({pollId:String(payload.pollId),question:String(payload.question),options:Array.isArray(payload.options)?payload.options as Poll['options']:[]})}
-  if(event.type==='engagement.poll.vote'&&isTeacher){const key=String(payload.optionId);setPollCounts(current=>({...current,[key]:(current[key]||0)+1}))}
-  if(event.type==='engagement.poll.close'){setPoll(null)}
-  if(event.type==='engagement.hand.raise'&&isTeacher&&participant){const name=participant.name||participant.identity;setRaisedHands(current=>current.includes(name)?current:[...current,name])}
-  if(event.type==='engagement.hand.lower'&&isTeacher&&participant){const name=participant.name||participant.identity;setRaisedHands(current=>current.filter(item=>item!==name))}
+ useEffect(()=>{const onData=(bytes:Uint8Array,participant?:RemoteParticipant,_kind?:unknown,topic?:string)=>{if(!topic?.startsWith('engagement.'))return;const event=parseEngagementEnvelope(bytes);if(!event)return;const payload=event.payload;const senderRole=participant?.metadata?JSON.parse(participant.metadata).role:undefined;if(seenEventIds.current.has(event.id))return;seenEventIds.current.add(event.id);if(seenEventIds.current.size>1000)seenEventIds.current.clear();if(isTeacher&&participant&&senderRole==='learner')void persistEngagementEvent(liveSessionId,event)
+  if(event.type==='engagement.presence.start'&&!isTeacher&&enabled&&(senderRole==='teacher'||senderRole==='admin')){const next={challengeId:String(payload.challengeId),kind:String(payload.kind),prompt:String(payload.prompt),options:Array.isArray(payload.options)?payload.options as Probe['options']:[],correctAnswer:'',deadline:String(payload.deadline)};probeRef.current=next;setProbe(next);setSelected('')}
+  if(event.type==='engagement.presence.answer'&&isTeacher&&senderRole==='learner'&&payload.challengeId===probeRef.current?.challengeId){setResponses(value=>value+1);if(payload.answer===probeRef.current?.correctAnswer)setCorrect(value=>value+1)}
+  if(event.type==='engagement.presence.close'&&(senderRole==='teacher'||senderRole==='admin')){probeRef.current=null;setProbe(null)}
+  if(event.type==='engagement.reaction'&&isTeacher&&senderRole==='learner'){const key=String(payload.value);setReactionCounts(current=>({...current,[key]:(current[key]||0)+1}))}
+  if(event.type==='engagement.poll.start'&&!isTeacher&&enabled&&(senderRole==='teacher'||senderRole==='admin')){setPoll({pollId:String(payload.pollId),question:String(payload.question),options:Array.isArray(payload.options)?payload.options as Poll['options']:[]})}
+  if(event.type==='engagement.poll.vote'&&isTeacher&&senderRole==='learner'){const key=String(payload.optionId);setPollCounts(current=>({...current,[key]:(current[key]||0)+1}))}
+  if(event.type==='engagement.poll.close'&&(senderRole==='teacher'||senderRole==='admin')){setPoll(null)}
+  if(event.type==='engagement.hand.raise'&&isTeacher&&senderRole==='learner'&&participant){const name=participant.name||participant.identity;setRaisedHands(current=>current.includes(name)?current:[...current,name])}
+  if(event.type==='engagement.hand.lower'&&isTeacher&&senderRole==='learner'&&participant){const name=participant.name||participant.identity;setRaisedHands(current=>current.filter(item=>item!==name))}
  }
  room.on(RoomEvent.DataReceived,onData);return()=>{room.off(RoomEvent.DataReceived,onData);if(timer.current!==null)window.clearTimeout(timer.current)}},[room,isTeacher,enabled,liveSessionId])
  if(!enabled)return <div className="engagement-consent-note"><ShieldCheckIcon/> Les signaux d’engagement sont désactivés. Vous pouvez continuer à suivre le cours normalement.</div>
