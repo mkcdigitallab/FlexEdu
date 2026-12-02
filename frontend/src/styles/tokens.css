@@ -1,90 +1,65 @@
 @import "tailwindcss";
 
-/* FlexEdu · Afro-minimalist light design tokens · Tailwind CSS v4 */
+/* FlexEdu — Afro-tech minimal design system */
 @theme {
-  --color-ink: #0A0A0A;
-  --color-sand: #F7F1E5;
-  --color-peach: #F6DFCE;
-  --color-sage: #E6EDE8;
+  --color-ink: #050505;
+  --color-sand: #F9F4EA;
+  --color-peach: #F8DFD4;
+  --color-saffron-pastel: #FDF0D5;
   --color-terracotta: #E87A5D;
-  --color-saffron: #F2B84B;
+  --color-emerald: #2A9D8F;
+  --color-saffron: #F5C249;
   --color-glass: #FFFFFF;
   --font-display: "Space Grotesk", "Inter", sans-serif;
-  --font-sans: "DM Sans", "Inter", sans-serif;
+  --font-sans: "Inter", "DM Sans", sans-serif;
 }
-
 :root {
   color-scheme: light;
-  font-family: "DM Sans", "Inter", sans-serif;
+  font-family: "Inter", "DM Sans", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --ink: #0A0A0A;
-  --ink-soft: #28231E;
-  --ink-muted: #514B43;
-  --bg-0: #F7F1E5;
-  --bg-1: #F6DFCE;
-  --surface-1: rgba(255,255,255,.62);
-  --surface-2: rgba(255,255,255,.82);
-  --surface-3: #FFFFFF;
-  --fg-1: #0A0A0A;
-  --fg-2: #28231E;
-  --fg-3: #514B43;
+  --ink: #050505;
+  --ink-soft: #050505;
+  --ink-muted: #050505;
+  --bg-0: #F9F4EA;
+  --bg-1: #F8DFD4;
+  --bg-2: #FDF0D5;
+  --surface-1: rgba(255,255,255,.60);
+  --surface-2: rgba(255,255,255,.76);
+  --surface-3: rgba(255,255,255,.90);
+  --fg-1: #050505;
+  --fg-2: #050505;
+  --fg-3: #050505;
   --accent: #E87A5D;
-  --accent-strong: #D76548;
-  --accent-soft: rgba(232,122,93,.16);
-  --accent-cyan: #78947F;
+  --accent-strong: #E87A5D;
+  --accent-soft: rgba(232,122,93,.14);
+  --accent-cyan: #2A9D8F;
   --sage: #E6EDE8;
-  --saffron: #F2B84B;
-  --success: #315D43;
-  --warning: #8A5A08;
-  --danger: #9A3429;
-  --border: rgba(10,10,10,.15);
-  --border-strong: rgba(10,10,10,.25);
-  --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 22px;
-  --radius-xl: 28px;
-  --shadow-soft: 0 18px 48px rgba(57,42,27,.08);
-  --shadow-card: 0 10px 30px rgba(57,42,27,.055);
+  --saffron: #F5C249;
+  --success: #2A9D8F;
+  --warning: #F5C249;
+  --danger: #E87A5D;
+  --border: rgba(5,5,5,.42);
+  --border-strong: rgba(5,5,5,.80);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --shadow-soft: 0 12px 32px rgba(5,5,5,.06);
+  --shadow-card: 0 5px 18px rgba(5,5,5,.035);
   --content-width: 1240px;
-  --header-height: 76px;
-  --focus-ring: 0 0 0 3px rgba(232,122,93,.30);
-  background: var(--bg-0);
+  --header-height: 72px;
+  --focus-ring: 0 0 0 3px rgba(232,122,93,.28);
 }
-
-:root[data-theme="dark"],
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg-0: #F7F1E5;
-  --bg-1: #F6DFCE;
-  --surface-1: rgba(255,255,255,.62);
-  --surface-2: rgba(255,255,255,.82);
-  --surface-3: #FFFFFF;
-  --fg-1: #0A0A0A;
-  --fg-2: #28231E;
-  --fg-3: #514B43;
-  --accent: #E87A5D;
-  --accent-strong: #D76548;
-  --accent-soft: rgba(232,122,93,.16);
-  --accent-cyan: #78947F;
-  --success: #315D43;
-  --warning: #8A5A08;
-  --danger: #9A3429;
-  --border: rgba(10,10,10,.15);
-  --border-strong: rgba(10,10,10,.25);
-  --shadow-soft: 0 18px 48px rgba(57,42,27,.08);
-  --shadow-card: 0 10px 30px rgba(57,42,27,.055);
-}
-
+:root[data-theme="dark"], :root[data-theme="light"] { color-scheme: light; }
 * { box-sizing: border-box; }
-html { min-width: 320px; scroll-behavior: smooth; background: #F7F1E5; }
-body { margin: 0; min-width: 320px; min-height: 100vh; background: #F7F1E5; color: #0A0A0A; }
-body, button, input, select, textarea { font-family: "DM Sans", "Inter", sans-serif; }
+html { min-width: 320px; scroll-behavior: smooth; background: var(--bg-0); }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--bg-0); color: var(--ink); }
+body, button, input, select, textarea { font-family: "Inter", "DM Sans", sans-serif; }
 button, input, select, textarea { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
-button { color: #0A0A0A; }
-a { color: #0A0A0A; }
-::selection { background: rgba(242,184,75,.48); color: #0A0A0A; }
+button, a { color: var(--ink); }
+::selection { background: rgba(245,194,73,.48); color: var(--ink); }
 :focus-visible { outline: none; box-shadow: var(--focus-ring); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
