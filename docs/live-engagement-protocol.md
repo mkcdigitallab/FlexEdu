@@ -37,16 +37,16 @@ Les identifiants d'événements reçus sont dédupliqués en mémoire pendant la
 
 L'adaptateur est dans `frontend/src/features/live/engagement/persistence.ts`.
 
-1. Il tente d'abord les routes backend `POST /live-sessions/:id/engagement/events`, `GET /live-sessions/:id/engagement/report` et `GET /live-sessions/:id/engagement/export`.
-2. Si elles sont absentes ou indisponibles, les événements sont conservés en mémoire et dans IndexedDB (`flexedu-live-engagement`).
-3. Le rapport local indique explicitement « Historique local seulement ».
-4. L'export local génère un CSV. Il ne contient pas d'identité d'apprenant.
+1. Les routes backend `POST /live-sessions/:id/engagement/events` et `GET /live-sessions/:id/engagement/report` sont maintenant disponibles. Les événements sont dédupliqués par couple séance/identifiant et stockés sans identité d'apprenant.
+2. Si l'API est absente ou indisponible, les événements sont conservés en mémoire et dans IndexedDB (`flexedu-live-engagement`).
+3. Le rapport serveur fournit les signaux agrégés. La présence individuelle et le taux de réussite ne sont pas encore mesurés ; l'interface masque ces métriques plutôt que d'afficher de faux résultats.
+4. La route serveur d'export n'est pas encore disponible : l'export local génère un CSV sans identité d'apprenant.
 
 Le fallback local n'est pas synchronisé entre appareils et peut être perdu si les données du navigateur sont effacées.
 
 ## Limites connues
 
-- Les routes de persistance et de rapport backend ne sont pas encore implémentées.
+- La route backend d'export CSV n'est pas encore implémentée.
 - Le radar de présence individuel, le calcul fiable des temps de réponse, les défis « maintenir », « code oral » et le score d'attention transparent ne sont pas encore livrés.
 - Les sondages et signaux de rythme sont une première version ; les fenêtres glissantes, anti-spam serveur et agrégations robustes restent à faire.
 - Le rapport local ne prétend pas mesurer la présence globale ni le taux de réussite : ces statistiques restent indisponibles sans données serveur.
