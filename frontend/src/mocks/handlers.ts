@@ -1,24 +1,30 @@
 import { http, HttpResponse } from 'msw'
 const API_BASE=(import.meta.env.VITE_API_URL||'http://localhost:3000/api').replace(/\/$/,'')
 const demoUser={id:'demo-learner-01',name:'Awa Ndiaye',email:'awa@example.com',role:'learner' as const,is_active:true,email_verified:true,email_verified_at:new Date().toISOString()}
-const courses=[
+let courses=[
  {id:'orbit-web-01',title:'Les fondamentaux du développement web',description:'Comprendre le web, structurer une page et construire ses premières interfaces.',level:'beginner',category:'Dev',status:'published',teacher:{id:'teacher-01',name:'Mamadou Fall'}},
  {id:'orbit-js-02',title:'JavaScript en pratique',description:'Manipuler les données, les événements et les API avec méthode.',level:'intermediate',category:'Dev',status:'published',teacher:{id:'teacher-02',name:'Fatou Sarr'}},
  {id:'orbit-ui-03',title:'Concevoir des interfaces accessibles',description:'Construire des expériences inclusives et adaptées au mobile.',level:'beginner',category:'other',status:'published',teacher:{id:'teacher-03',name:'Aminata Ba'}},
 ]
 let mockJoinStatus='pending'
 let mockLives:Array<{id:string;title:string;starts_at:string;status:string;access_mode:string;course_id?:string}>=[]
-const lessons=[
+let lessons=[
  {id:'lesson-01',course_id:'orbit-web-01',title:'Comprendre le navigateur',description:'Le rôle du navigateur et du serveur.',content:'## Objectifs\n\n- Comprendre la requête HTTP.\n- Identifier le navigateur et le serveur.\n\nLe navigateur envoie une requête et reçoit une réponse.',video_url:null,duration_minutes:12,module_title:'Découvrir le web',position:1,is_published:true,is_completed:false,is_locked:false},
  {id:'lesson-02',course_id:'orbit-web-01',title:'HTML et structure',description:'Organiser le contenu d’une page.',content:'## Une page bien structurée\n\nHTML donne du sens au contenu. Utilisez des titres hiérarchiques, des sections et des liens explicites.',video_url:null,duration_minutes:18,module_title:'Découvrir le web',position:2,is_published:true,is_completed:false,is_locked:false},
 ]
 function envelope<T>(data:T,meta?:Record<string,unknown>){return HttpResponse.json({success:true,data,...(meta?{meta}:{})})}
 function authPayload(){return {user:demoUser,access_token:'mock-access-token',refresh_token:'mock-refresh-token',token_type:'Bearer',expires_in:900,session_id:'mock-session-01'}}
 export const handlers=[
+ http.get(`${API_BASE}/courses/mine`,()=>envelope(courses)),
+ http.post(`${API_BASE}/courses`,async({request})=>{const body=await request.json() as {title:string;description:string;level:string;category:string};const course={id:'mock-course-'+(courses.length+1),title:body.title,description:body.description,level:body.level,category:body.category,status:'draft',teacher:{id:demoUser.id,name:demoUser.name}};courses=[...courses,course];return envelope(course)}),
+ http.patch(`${API_BASE}/courses/:courseId`,async({params,request})=>{const body=await request.json() as Record<string,unknown>;courses=courses.map(course=>course.id===String(params.courseId)?{...course,...body}:course);return envelope(courses.find(course=>course.id===String(params.courseId)))}),
  http.get(`${API_BASE}/courses`,({request})=>{const url=new URL(request.url);const search=(url.searchParams.get('search')||'').toLowerCase();const level=url.searchParams.get('level');const category=(url.searchParams.get('category')||'').toLowerCase();const page=Math.max(1,Number(url.searchParams.get('page')||1));const perPage=Math.min(50,Math.max(1,Number(url.searchParams.get('per_page')||12)));const filtered=courses.filter(course=>(!search||course.title.toLowerCase().includes(search)||course.description.toLowerCase().includes(search))&&(!level||course.level===level)&&(!category||course.category.toLowerCase().includes(category)));const result=filtered.slice((page-1)*perPage,page*perPage);return envelope(result,{page,per_page:perPage,total:filtered.length,total_pages:Math.max(1,Math.ceil(filtered.length/perPage))})}),
  http.get(`${API_BASE}/courses/:courseId`,({params})=>{const courseId=String(params.courseId??'');const course=courses.find(item=>item.id===courseId);return course?envelope(course):HttpResponse.json({success:false,error:{code:'NOT_FOUND',message:'Cours introuvable.'}},{status:404})}),
- http.get(`${API_BASE}/courses/:courseId/lessons`,()=>envelope(lessons)),
- http.post(`${API_BASE}/courses/:courseId/lessons/:lessonId/complete`,()=>envelope({completed:true,progress_percent:50})),
+ http.get(`${API_BASE}/courses/:courseId/lessons`,({params})=>envelope(lessons.filter(lesson=>lesson.course_id===String(params.courseId)))),
+ http.post(`${API_BASE}/courses/:courseId/lessons`,async({params,request})=>{const body=await request.json() as Record<string,unknown>;const lesson={id:'mock-lesson-'+(lessons.length+1),course_id:String(params.courseId),title:String(body.title||'Nouvelle leçon'),module_title:String(body.module_title||'Module 1'),description:body.description?String(body.description):null,content:String(body.content||''),video_url:body.video_url?String(body.video_url):null,duration_minutes:Number(body.duration_minutes||10),position:Number(body.position||lessons.length+1),is_published:Boolean(body.is_published),is_completed:false};lessons=[...lessons,lesson];return envelope(lesson)}),
+ http.patch(`${API_BASE}/courses/:courseId/lessons/:lessonId`,async({params,request})=>{const body=await request.json() as Record<string,unknown>;lessons=lessons.map(lesson=>lesson.id===String(params.lessonId)?{...lesson,...body}:lesson);return envelope(lessons.find(lesson=>lesson.id===String(params.lessonId)))}),
+ http.delete(`${API_BASE}/courses/:courseId/lessons/:lessonId`,({params})=>{lessons=lessons.filter(lesson=>lesson.id!==String(params.lessonId));return envelope({deleted:true})}),
+ http.post(`${API_BASE}/courses/:courseId/lessons/:lessonId/complete`,({params})=>{lessons=lessons.map(lesson=>lesson.id===String(params.lessonId)?{...lesson,is_completed:true}:lesson);return envelope({completed:true,progress_percent:50})}),
  http.post(`${API_BASE}/auth/login`,()=>envelope(authPayload())),
  http.post(`${API_BASE}/auth/register`,()=>envelope({...authPayload(),user:{...demoUser,email_verified:false},verification_required:true,message:'Consultez votre boîte mail pour vérifier votre adresse.'})),
  http.post(`${API_BASE}/auth/refresh`,()=>envelope({access_token:'mock-access-token-refreshed',refresh_token:'mock-refresh-token-rotated'})),
@@ -31,7 +37,6 @@ export const handlers=[
  http.post(`${API_BASE}/auth/reset-password`,()=>envelope({message:'Mot de passe modifié.'})),
  http.get(`${API_BASE}/enrollments/me`,()=>envelope([])),
  http.post(`${API_BASE}/enrollments/:courseId`,({params})=>envelope({id:'mock-enrollment-01',course_id:String(params.courseId??''),status:'active'})),
- http.get(`${API_BASE}/courses/mine`,()=>envelope(courses)),
  http.get(`${API_BASE}/courses/:courseId/quizzes`,()=>envelope([{id:'quiz-web-01',title:'Les bases du web',description:'Vérifiez les notions essentielles.',question_count:3,passing_score:70,attempts_count:0,best_score:null}])),
  http.get(`${API_BASE}/quizzes/:quizId`,()=>envelope({id:'quiz-web-01',title:'Les bases du web',description:'Répondez aux questions pour vérifier votre compréhension.',passing_score:70,questions:[{id:'q1',prompt:'Quel protocole est principalement utilisé pour transférer des pages web ?',type:'single_choice',options:[{id:'a',label:'HTTP'},{id:'b',label:'FTP'},{id:'c',label:'SMTP'}]},{id:'q2',prompt:'Quel langage décrit la structure d’une page web ?',type:'single_choice',options:[{id:'a',label:'HTML'},{id:'b',label:'CSS'},{id:'c',label:'SQL'}]},{id:'q3',prompt:'Quels éléments peuvent être présents dans une URL ?',type:'multiple_choice',options:[{id:'a',label:'Un protocole'},{id:'b',label:'Un nom de domaine'},{id:'c',label:'Un chemin'}]}]})),
  http.post(`${API_BASE}/quizzes/:quizId/attempts`,()=>envelope({attempt_id:'mock-attempt-01',score:80,passed:true,correct_answers:2,total_questions:3,feedback:'Bonne compréhension des notions essentielles.'})),
