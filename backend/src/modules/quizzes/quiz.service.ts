@@ -61,6 +61,7 @@ export class QuizService {
         description: quiz.description,
         question_count: quiz.questions.length,
         passing_score: quiz.passingScore,
+        is_published: quiz.isPublished,
         attempts_count: attempts.length,
         best_score: attempts.length ? Math.max(...attempts.map((attempt) => attempt.score)) : null,
       }
