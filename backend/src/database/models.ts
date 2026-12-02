@@ -8,6 +8,8 @@ import { LiveJoinRequest } from '../modules/live-sessions/live-join-request.mode
 import { LiveSession } from '../modules/live-sessions/live-session.model.js'
 import { Lesson } from '../modules/lessons/lesson.model.js'
 import { LessonProgress } from '../modules/lessons/lesson-progress.model.js'
+import { Quiz } from '../modules/quizzes/quiz.model.js'
+import { QuizAttempt } from '../modules/quizzes/quiz-attempt.model.js'
 import { User } from '../modules/users/user.model.js'
 import { sequelize } from './sequelize.js'
 
@@ -27,6 +29,8 @@ export function initializeModels(): void {
   LiveEngagementEvent.initModel(sequelize)
   Lesson.initModel(sequelize)
   LessonProgress.initModel(sequelize)
+  Quiz.initModel(sequelize)
+  QuizAttempt.initModel(sequelize)
 
   // 2. Associations Auth
   User.hasMany(RefreshToken, {
@@ -114,6 +118,13 @@ export function initializeModels(): void {
   Lesson.hasMany(LessonProgress, { foreignKey: 'lessonId', as: 'progress', onDelete: 'CASCADE' })
   LessonProgress.belongsTo(Lesson, { foreignKey: 'lessonId', as: 'lesson' })
 
+  Course.hasMany(Quiz, { foreignKey: 'courseId', as: 'quizzes', onDelete: 'CASCADE' })
+  Quiz.belongsTo(Course, { foreignKey: 'courseId', as: 'course' })
+  Quiz.hasMany(QuizAttempt, { foreignKey: 'quizId', as: 'attempts', onDelete: 'CASCADE' })
+  QuizAttempt.belongsTo(Quiz, { foreignKey: 'quizId', as: 'quiz' })
+  User.hasMany(QuizAttempt, { foreignKey: 'userId', as: 'quizAttempts', onDelete: 'CASCADE' })
+  QuizAttempt.belongsTo(User, { foreignKey: 'userId', as: 'user' })
+
   User.hasMany(LiveSession, {
     foreignKey: 'teacherId',
     as: 'liveSessions',
@@ -136,4 +147,6 @@ export const Models = {
   LiveEngagementEvent,
   Lesson,
   LessonProgress,
+  Quiz,
+  QuizAttempt,
 }
