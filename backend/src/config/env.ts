@@ -27,6 +27,7 @@ const envSchema = z.object({
   APP_URL: z.url().default('http://localhost:3000'),
   APP_VERSION: z.string().default('x.y.z'),
   FRONTEND_URL: z.url().default('http://localhost:5173'),
+  CORS_ORIGINS: z.string().default(''),
   TRUST_PROXY: trustProxy,
   DB_HOST: z.string().default('127.0.0.1'),
   DB_PORT: z.coerce.number().int().positive().default(3306),
