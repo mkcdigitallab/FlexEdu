@@ -257,3 +257,14 @@ a:hover{text-decoration-color:#E87A5D}
 .status-pill{display:inline-flex;align-items:center;width:max-content;padding:5px 9px;border:1px solid rgba(10,10,10,.16)!important;border-radius:999px;font-size:10px;font-weight:800}
 .markdown-content pre,.markdown-content code{background:rgba(242,184,75,.16)!important;color:#0A0A0A!important;border:1px solid rgba(10,10,10,.12)}
 .lesson-video-link,.quiz-shortcut,.completed-label{border:1px solid rgba(10,10,10,.14)!important;border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.72)!important}
+
+/* Ensure legacy dark illustration and live-video overlays also respect the black-on-light contrast rule. */
+.live-screen,.screen-content,.screen-controls span,.live-participant-card,.participant-initials,.live-tile-footer>div span,.prejoin-preview-toggle{
+  border-color:rgba(10,10,10,.17)!important;background:rgba(255,255,255,.78)!important;color:#0A0A0A!important
+}
+.live-screen{box-shadow:0 8px 24px rgba(57,42,27,.06)!important;transform:none}
+.screen-content{background:linear-gradient(135deg,rgba(242,184,75,.3),rgba(230,237,232,.9))!important}
+.screen-controls span{background:#F2B84B!important}
+.live-participant-card{background:linear-gradient(145deg,rgba(255,255,255,.9),rgba(230,237,232,.8))!important}
+.participant-initials{background:#F2B84B!important}
+.prejoin-preview-toggle{border:1px solid rgba(10,10,10,.2)!important;backdrop-filter:blur(12px)}
