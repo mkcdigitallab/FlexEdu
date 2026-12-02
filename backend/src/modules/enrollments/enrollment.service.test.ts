@@ -33,6 +33,7 @@ describe('EnrollmentService.enrollMany', () => {
       create: async () => {
         throw new Error('create ne doit pas être appelé dans ces tests')
       },
+      updateStatus: async () => null,
       createManyForCourse: vi.fn(async () => ({
         status: 'created' as const,
         count: studentIds.length,
@@ -72,6 +73,37 @@ describe('EnrollmentService.enrollMany', () => {
       courseId,
       status: 'active',
     })
+  })
+
+  it('annule une inscription active sans supprimer son historique', async () => {
+    const userId = randomUUID()
+    const active = Enrollment.build({ id: randomUUID(), userId, courseId, status: 'active', completedAt: null })
+    enrollmentRepository.findByUserAndCourse = vi.fn(async () => active)
+    enrollmentRepository.updateStatus = vi.fn(async () => {
+      active.status = 'cancelled'
+      return active
+    })
+
+    await expect(service.cancel(userId, courseId)).resolves.toMatchObject({
+      user_id: userId,
+      course_id: courseId,
+      status: 'cancelled',
+    })
+    expect(enrollmentRepository.updateStatus).toHaveBeenCalledWith(userId, courseId, 'cancelled')
+  })
+
+  it('réactive une inscription précédemment annulée', async () => {
+    const userId = randomUUID()
+    const cancelled = Enrollment.build({ id: randomUUID(), userId, courseId, status: 'cancelled', completedAt: null })
+    enrollmentRepository.findByUserAndCourse = vi.fn(async () => cancelled)
+    enrollmentRepository.updateStatus = vi.fn(async () => {
+      cancelled.status = 'active'
+      return cancelled
+    })
+
+    await expect(service.enroll(userId, courseId)).resolves.toMatchObject({ status: 'active' })
+    expect(enrollmentRepository.updateStatus).toHaveBeenCalledWith(userId, courseId, 'active')
+    expect(enrollmentRepository.create).not.toHaveBeenCalled()
   })
 
   it('refuse une seconde inscription au même cours', async () => {
