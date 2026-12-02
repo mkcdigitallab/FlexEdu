@@ -1,0 +1,2 @@
+import { Link } from 'react-router-dom'
+export function ForbiddenPage() { return <section className="page-wrap state-page"><span className="eyebrow">Accès limité · 403</span><h1>Cette orbite<br /><span className="text-gradient">n'est pas la vôtre.</span></h1><p>Votre compte ne dispose pas des autorisations nécessaires.</p><Link className="button button-primary" to="/">Retour à l'accueil</Link></section> }
