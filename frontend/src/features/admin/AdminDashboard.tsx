@@ -16,6 +16,7 @@ export function AdminDashboard(){
    <article className="bento-card bento-stat bento-gold"><span className="bento-icon"><Users/></span><span className="bento-kicker">COMMUNAUTÉ</span><strong className="stat-number">{users.length.toString().padStart(2,'0')}</strong><h3>Comptes affichés</h3><p>Utilisateurs sur la première page.</p></article>
    <article className="bento-card bento-stat"><span className="bento-icon emerald"><BookOpen/></span><span className="bento-kicker">FORMATIONS</span><strong className="stat-number">01</strong><h3>Catalogue pédagogique</h3><p>Les cours sont gérés par leurs formateurs.</p></article>
    <article className="bento-card bento-stat"><span className="bento-icon emerald"><Activity/></span><span className="bento-kicker">SYSTÈME</span><strong className="stat-number"><Activity size={34}/></strong><h3>Activité & sécurité</h3><p>Les journaux détaillés restent côté API.</p></article>
+   <article className="bento-card bento-stat"><span className="bento-icon"><ShieldCheck/></span><span className="bento-kicker">AUTORISATIONS</span><strong className="stat-number">03</strong><h3>Rôles disponibles</h3><p>Apprenant, formateur et administrateur.</p></article>
   </div>
   <section className="admin-users-panel">
    <div className="panel-heading"><div><div className="eyebrow"><UserCheck size={14}/> GESTION DES ACCÈS</div><h2>Gestion des utilisateurs</h2><p>Administrez les rôles et les accès de votre communauté.</p></div><span className="panel-count">{users.length} affichés</span></div>
