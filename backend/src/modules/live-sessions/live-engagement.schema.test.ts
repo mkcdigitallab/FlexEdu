@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { liveEngagementEventSchema } from './live-engagement.schema'
+import { liveEngagementEventSchema } from './live-engagement.schema.js'
 
 describe('live engagement event schema', () => {
   const base = {
