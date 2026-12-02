@@ -133,6 +133,28 @@ describe('QuizService', () => {
     expect(result.questions[0]?.options[0]).not.toHaveProperty('is_correct')
   })
 
+  it('délivre un certificat après réussite lorsque toutes les leçons publiées sont terminées', async () => {
+    const lessonId = randomUUID()
+    enrollmentRepository.findByUserAndCourse = vi.fn(async () => ({ id: randomUUID(), status: 'active' } as Enrollment))
+    lessonRepository.listByCourse = vi.fn(async () => [{ id: lessonId } as Lesson])
+    lessonProgressRepository.listCompletedLessonIds = vi.fn(async () => [lessonId])
+    certificateService.issueIfAbsent = vi.fn(async () => ({
+      id: randomUUID(),
+      issuedAt: new Date(),
+    } as never))
+
+    const result = await service.submit(quizId, {
+      answers: { q1: ['html'], q2: ['http', 'https'] },
+    }, learner)
+
+    expect(result.certificate).toMatchObject({ id: expect.any(String) })
+    expect(certificateService.issueIfAbsent).toHaveBeenCalledWith(
+      userId,
+      courseId,
+      expect.any(String),
+    )
+  })
+
   it('refuse une tentative sans inscription active', async () => {
     enrollmentRepository.findByUserAndCourse = vi.fn(async () => null)
     await expect(service.submit(quizId, { answers: { q1: ['html'], q2: ['http', 'https'] } }, learner))
