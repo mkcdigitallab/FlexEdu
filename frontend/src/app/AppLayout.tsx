@@ -27,7 +27,7 @@ export function AppLayout() {
       <header className="site-header site-header-glass">
         <Link to="/" className="brand" aria-label="FlexEdu, accueil" onClick={closeMenu}>
           <span className="brand-mark"><Orbit size={22} strokeWidth={1.8} /></span>
-          <span>flex<span className="brand-accent">edu</span><span className="brand-spark">✳</span></span>
+          <span>FlexEdu</span>
         </Link>
 
         <div className="header-context" aria-hidden="true">
@@ -88,7 +88,7 @@ export function AppLayout() {
       <footer className="site-footer">
         <Link to="/" className="brand" aria-label="FlexEdu, accueil">
           <span className="brand-mark"><Orbit size={19} /></span>
-          <span>flex<span className="brand-accent">edu</span></span>
+          <span>FlexEdu</span>
         </Link>
         <p><Sparkles size={13} /> Apprendre, pratiquer, progresser.</p>
         <span>© {new Date().getFullYear()} FlexEdu</span>
