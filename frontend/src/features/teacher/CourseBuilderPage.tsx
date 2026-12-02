@@ -11,9 +11,11 @@ const emptyDraft:Draft={title:'',module_title:'Module 1',content:'',description:
 export function CourseBuilderPage(){
  const {courseId=''}=useParams();const qc=useQueryClient();const [draft,setDraft]=useState<Draft>(emptyDraft);const [editing,setEditing]=useState<string|null>(null)
  const query=useQuery({queryKey:['builder-lessons',courseId],queryFn:()=>apiRequest<Lesson[]>(`/courses/${courseId}/lessons`)})
- const courseQuery=useQuery({queryKey:['teacher-course',courseId],queryFn:()=>apiRequest<Course>(`/courses/${courseId}`)})\n const course=courseQuery.data?.data
+ const courseQuery=useQuery({queryKey:['teacher-course',courseId],queryFn:()=>apiRequest<Course>(`/courses/${courseId}`)})
+ const course=courseQuery.data?.data
  const save=useMutation({mutationFn:()=>editing?apiRequest(`/courses/${courseId}/lessons/${editing}`,{method:'PATCH',body:{...draft,description:draft.description||null,video_url:draft.video_url||null}}):apiRequest(`/courses/${courseId}/lessons`,{method:'POST',body:{...draft,description:draft.description||null}}),onSuccess:()=>{void qc.invalidateQueries({queryKey:['builder-lessons',courseId]});setDraft(emptyDraft);setEditing(null)}})
- const remove=useMutation({mutationFn:(lessonId:string)=>apiRequest(`/courses/${courseId}/lessons/${lessonId}`,{method:'DELETE'}),onSuccess:()=>void qc.invalidateQueries({queryKey:['builder-lessons',courseId]})})\n const publish=useMutation({mutationFn:()=>apiRequest(`/courses/${courseId}`,{method:'PATCH',body:{status:course?.status==='published'?'archived':'published'}}),onSuccess:()=>{void qc.invalidateQueries({queryKey:['teacher-course',courseId]});void qc.invalidateQueries({queryKey:['teacher-courses']})}})
+ const remove=useMutation({mutationFn:(lessonId:string)=>apiRequest(`/courses/${courseId}/lessons/${lessonId}`,{method:'DELETE'}),onSuccess:()=>void qc.invalidateQueries({queryKey:['builder-lessons',courseId]})})
+ const publish=useMutation({mutationFn:()=>apiRequest(`/courses/${courseId}`,{method:'PATCH',body:{status:course?.status==='published'?'archived':'published'}}),onSuccess:()=>{void qc.invalidateQueries({queryKey:['teacher-course',courseId]});void qc.invalidateQueries({queryKey:['teacher-courses']})}})
  function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();save.mutate()}
  function edit(lesson:Lesson){setEditing(lesson.id);setDraft({title:lesson.title,module_title:lesson.module_title,content:lesson.content,description:lesson.description||'',video_url:lesson.video_url||'',duration_minutes:lesson.duration_minutes||10,position:lesson.position,is_published:lesson.is_published})}
  const lessons=query.data?.data??[]
