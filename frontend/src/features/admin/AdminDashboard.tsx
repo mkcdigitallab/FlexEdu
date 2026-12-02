@@ -1,0 +1,8 @@
+import { useQuery } from '@tanstack/react-query'
+import { ShieldCheck, Users, BookOpen, Activity } from 'lucide-react'
+import { apiRequest } from '../../lib/api/client'
+type UserRow={id:string;name:string;email:string;role:string;is_active:boolean}
+export function AdminDashboard(){
+ const query=useQuery({queryKey:['admin-users'],queryFn:()=>apiRequest<UserRow[]>('/users?page=1&per_page=20')});const users=query.data?.data??[]
+ return <section className="page-wrap catalog-page"><div className="eyebrow"><ShieldCheck size={15}/> Administration</div><h1>Vue d'ensemble.</h1><p className="page-lead">Suivez les comptes et l'activité de la plateforme.</p><div className="feature-grid dashboard-grid"><article className="feature-card"><span className="feature-icon"><Users/></span><h3>{users.length} comptes affichés</h3><p>Première page des utilisateurs.</p></article><article className="feature-card"><span className="feature-icon"><BookOpen/></span><h3>Catalogue</h3><p>La modération des cours sera disponible dans l'espace dédié.</p></article><article className="feature-card"><span className="feature-icon"><Activity/></span><h3>Événements sécurité</h3><p>Les journaux détaillés restent côté API.</p></article></div><h2 className="list-title">Utilisateurs récents</h2>{query.isLoading&&<p>Chargement…</p>}{query.isError&&<div className="state-card">Impossible de charger les utilisateurs.</div>}<div className="admin-list">{users.map(person=><div className="admin-row" key={person.id}><div><strong>{person.name}</strong><span>{person.email}</span></div><span className="status-pill">{person.role}</span><span className={person.is_active?'active-state':'inactive-state'}>{person.is_active?'Actif':'Désactivé'}</span></div>)}</div></section>
+}

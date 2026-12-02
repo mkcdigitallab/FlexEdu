@@ -1,0 +1,9 @@
+import { useQuery } from '@tanstack/react-query'
+import { ArrowUpRight, BookOpen } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { apiRequest } from '../../lib/api/client'
+type Enrollment={id:string;status:'active'|'completed'|'cancelled';course:{id:string;title:string;description:string|null;category:string;level:string}}
+export function MyCoursesPage(){
+ const query=useQuery({queryKey:['my-courses'],queryFn:()=>apiRequest<Enrollment[]>('/enrollments/me')});const items=query.data?.data??[]
+ return <section className="page-wrap catalog-page"><div className="eyebrow"><BookOpen size={15}/> Votre bibliothèque</div><h1>Mes cours.</h1><p className="page-lead">Tous vos parcours réunis au même endroit.</p>{query.isLoading&&<div className="course-grid">{[1,2].map(x=><div className="course-skeleton" key={x}/>)}</div>}{query.isError&&<div className="state-card">Impossible de charger vos inscriptions. Réessayez dans un instant.</div>}{!query.isLoading&&!query.isError&&!items.length&&<div className="state-card"><BookOpen/><strong>Votre bibliothèque est encore vide.</strong><p>Explorez le catalogue et choisissez votre prochain parcours.</p><Link className="button button-primary" to="/courses">Explorer les cours</Link></div>}<div className="course-grid">{items.map(item=><article className="course-card" key={item.id}><div className="course-card-art"><span>{item.course.category}</span><BookOpen size={34}/></div><div className="course-card-body"><div className="course-meta"><span>{item.status==='completed'?'Terminé':item.status==='cancelled'?'Annulé':'En cours'}</span><span>{item.course.level}</span></div><h2>{item.course.title}</h2><p>{item.course.description||'Continuez votre apprentissage.'}</p><div className="course-card-bottom"><span>Votre progression</span><Link to={`/courses/${item.course.id}`} aria-label={`Ouvrir ${item.course.title}`}><ArrowUpRight size={18}/></Link></div></div></article>)}</div></section>
+}
