@@ -200,8 +200,8 @@ export class LiveSessionService {
       room: session.roomName,
       canPublish: true,
       canPublishSources: canManage
-        ? [TrackSource.SOURCE_CAMERA, TrackSource.SOURCE_MICROPHONE, TrackSource.SOURCE_SCREENSHARE, TrackSource.SOURCE_SCREENSHARE_AUDIO]
-        : [TrackSource.SOURCE_CAMERA, TrackSource.SOURCE_MICROPHONE],
+        ? [TrackSource.CAMERA, TrackSource.MICROPHONE, TrackSource.SCREEN_SHARE, TrackSource.SCREEN_SHARE_AUDIO]
+        : [TrackSource.CAMERA, TrackSource.MICROPHONE],
       canSubscribe: true,
       canPublishData: true,
     })
@@ -319,8 +319,8 @@ export class LiveSessionService {
     if (participantRole !== 'learner') {
       throw new ForbiddenError('Seuls les apprenants peuvent demander un partage d’écran.')
     }
-    const sources = [TrackSource.SOURCE_CAMERA, TrackSource.SOURCE_MICROPHONE]
-    if (allowed) sources.push(TrackSource.SOURCE_SCREENSHARE, TrackSource.SOURCE_SCREENSHARE_AUDIO)
+    const sources = [TrackSource.CAMERA, TrackSource.MICROPHONE]
+    if (allowed) sources.push(TrackSource.SCREEN_SHARE, TrackSource.SCREEN_SHARE_AUDIO)
     await roomService.updateParticipant(session.roomName, identity, undefined, {
       canPublish: true,
       canPublishSources: sources,
