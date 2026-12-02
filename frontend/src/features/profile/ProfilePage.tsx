@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { KeyRound, Laptop, Mail, ShieldCheck, UserRound, LogOut, Trash2 } from 'lucide-react'
-import { apiRequest, tokenStore } from '../../lib/api/client'
+import { apiRequest } from '../../lib/api/client'
 import { useAuth } from '../auth/AuthContext'
 type Session={session_id:string;ip_address:string|null;user_agent:string|null;last_used_at:string;expires_at:string;is_current:boolean}
 export function ProfilePage(){
