@@ -1,63 +1,64 @@
 @import "tailwindcss";
+@import "./afro-futurist.css";
 
 :root {
   color-scheme: light;
   font-family: "DM Sans", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --bg-0: #f6f4ee;
-  --bg-1: #efece3;
-  --surface-1: rgba(255, 253, 248, .92);
-  --surface-2: #fffefa;
-  --surface-3: #ebe7dc;
-  --fg-1: #253337;
-  --fg-2: #52625f;
-  --fg-3: #798581;
-  --accent: #3e6e62;
-  --accent-strong: #31594f;
-  --accent-soft: rgba(62, 110, 98, .11);
-  --accent-cyan: #51877a;
-  --violet: #81705f;
-  --success: #32755d;
-  --warning: #9c7130;
-  --danger: #b14c52;
-  --border: rgba(51, 66, 61, .13);
-  --border-strong: rgba(51, 66, 61, .21);
+  --bg-0: #FAF8F5;
+  --bg-1: #F2EDE6;
+  --surface-1: rgba(255, 255, 255, .82);
+  --surface-2: #FFFFFF;
+  --surface-3: #EEE7DE;
+  --fg-1: #211D1A;
+  --fg-2: #62564E;
+  --fg-3: #8D8178;
+  --accent: #D95D39;
+  --accent-strong: #B94729;
+  --accent-soft: rgba(217, 93, 57, .11);
+  --accent-cyan: #B97932;
+  --violet: #8065A6;
+  --success: #287A59;
+  --warning: #A66A16;
+  --danger: #B64242;
+  --border: rgba(55, 39, 28, .10);
+  --border-strong: rgba(55, 39, 28, .18);
   --radius-sm: 10px;
   --radius-md: 16px;
   --radius-lg: 22px;
   --radius-xl: 30px;
-  --shadow-soft: 0 22px 70px rgba(50, 58, 48, .09);
-  --shadow-card: 0 14px 42px rgba(50, 58, 48, .07);
-  --content-width: 1180px;
-  --header-height: 76px;
-  --focus-ring: 0 0 0 3px rgba(62, 110, 98, .24);
+  --shadow-soft: 0 24px 72px rgba(49, 34, 23, .10);
+  --shadow-card: 0 12px 36px rgba(49, 34, 23, .065);
+  --content-width: 1240px;
+  --header-height: 78px;
+  --focus-ring: 0 0 0 3px rgba(217, 93, 57, .24);
   background: var(--bg-0);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg-0: #0b1020;
-  --bg-1: #10172b;
-  --surface-1: rgba(22, 31, 54, .78);
-  --surface-2: rgba(29, 40, 67, .92);
-  --surface-3: #202d4a;
-  --fg-1: #f4f6ff;
-  --fg-2: #c0c9df;
-  --fg-3: #8996b5;
-  --accent: #8295f4;
-  --accent-strong: #7088f0;
-  --accent-soft: rgba(112, 136, 240, .16);
-  --accent-cyan: #83d7e8;
-  --violet: #b5a0f5;
-  --success: #82d8b0;
-  --warning: #f0c98b;
-  --danger: #ef929e;
-  --border: rgba(190, 205, 255, .13);
-  --border-strong: rgba(190, 205, 255, .23);
-  --shadow-soft: 0 22px 70px rgba(0, 0, 0, .24);
-  --shadow-card: 0 14px 42px rgba(0, 0, 0, .16);
-  --focus-ring: 0 0 0 3px rgba(130, 149, 244, .38);
+  --bg-0: #0B0F19;
+  --bg-1: #111827;
+  --surface-1: rgba(23, 29, 43, .82);
+  --surface-2: #171D2B;
+  --surface-3: #222B3C;
+  --fg-1: #F7F2EC;
+  --fg-2: #C8BFB5;
+  --fg-3: #91877F;
+  --accent: #F07850;
+  --accent-strong: #E05A2B;
+  --accent-soft: rgba(224, 90, 43, .16);
+  --accent-cyan: #F4A261;
+  --violet: #B6A0D6;
+  --success: #79C6A0;
+  --warning: #F4BD70;
+  --danger: #F18D8D;
+  --border: rgba(242, 225, 207, .10);
+  --border-strong: rgba(242, 225, 207, .18);
+  --shadow-soft: 0 24px 72px rgba(0, 0, 0, .34);
+  --shadow-card: 0 14px 42px rgba(0, 0, 0, .22);
+  --focus-ring: 0 0 0 3px rgba(240, 120, 80, .34);
 }
 
 * { box-sizing: border-box; }
@@ -68,7 +69,7 @@ button, input, select, textarea { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { color: inherit; }
 a { color: inherit; }
-::selection { background: rgba(130, 149, 244, .3); color: var(--fg-1); }
+::selection { background: rgba(217, 93, 57, .24); color: var(--fg-1); }
 :focus-visible { outline: none; box-shadow: var(--focus-ring); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
