@@ -11,11 +11,11 @@ export function ProfilePage(){
  const [name,setName]=useState(user?.name||'');const [email,setEmail]=useState(user?.email||'');const [currentPassword,setCurrentPassword]=useState('');const [password,setPassword]=useState('');const [confirmation,setConfirmation]=useState('');const [message,setMessage]=useState('')
  const sessions=useQuery({queryKey:['sessions'],queryFn:()=>apiRequest<Session[]>('/auth/sessions')})
  const profile=useMutation({mutationFn:()=>apiRequest('/auth/profile',{method:'PATCH',body:{name}}),onSuccess:async()=>{await refreshUser();setMessage('Votre profil a été mis à jour.')}})
- const changeEmail=useMutation({mutationFn:()=>apiRequest('/auth/email/change',{method:'POST',body:{email,current_password:currentPassword}}),onSuccess:async()=>{setMessage('Adresse modifiée. Vérifiez votre nouvelle boîte mail puis reconnectez-vous.');await signOut();navigate('/login')}})
- const changePassword=useMutation({mutationFn:()=>apiRequest('/auth/password',{method:'PATCH',body:{current_password:currentPassword,password,password_confirmation:confirmation}}),onSuccess:async()=>{setMessage('Mot de passe modifié. Reconnectez-vous.');await signOut();navigate('/login')}})
+ const changeEmail=useMutation({mutationFn:()=>apiRequest('/auth/email/change',{method:'POST',body:{email,current_password:currentPassword}}),onSuccess:async()=>{setMessage('Adresse modifiée. Vérifiez votre nouvelle boîte mail puis reconnectez-vous.');try{await signOut()}catch{}navigate('/login')}})
+ const changePassword=useMutation({mutationFn:()=>apiRequest('/auth/password',{method:'PATCH',body:{current_password:currentPassword,password,password_confirmation:confirmation}}),onSuccess:async()=>{setMessage('Mot de passe modifié. Reconnectez-vous.');try{await signOut()}catch{}navigate('/login')}})
  const revoke=useMutation({mutationFn:(sessionId:string)=>apiRequest(`/auth/sessions/${sessionId}`,{method:'DELETE'}),onSuccess:()=>void qc.invalidateQueries({queryKey:['sessions']})})
- const logoutAll=useMutation({mutationFn:()=>apiRequest('/auth/logout-all',{method:'POST'}),onSuccess:async()=>{await signOut();navigate('/login')}})
- const deactivate=useMutation({mutationFn:()=>apiRequest('/auth/account',{method:'DELETE',body:{current_password:currentPassword,confirmation:'DESACTIVER'}}),onSuccess:async()=>{await signOut();navigate('/')}})
+ const logoutAll=useMutation({mutationFn:()=>apiRequest('/auth/logout-all',{method:'POST'}),onSuccess:async()=>{try{await signOut()}catch{}navigate('/login')}})
+ const deactivate=useMutation({mutationFn:()=>apiRequest('/auth/account',{method:'DELETE',body:{current_password:currentPassword,confirmation:'DESACTIVER'}}),onSuccess:async()=>{try{await signOut()}catch{}navigate('/')}})
  function submitProfile(e:FormEvent<HTMLFormElement>){e.preventDefault();setMessage('');profile.mutate()}
  function submitEmail(e:FormEvent<HTMLFormElement>){e.preventDefault();setMessage('');changeEmail.mutate()}
  function submitPassword(e:FormEvent<HTMLFormElement>){e.preventDefault();setMessage('');if(password!==confirmation){setMessage('Les deux mots de passe ne correspondent pas.');return}changePassword.mutate()}
