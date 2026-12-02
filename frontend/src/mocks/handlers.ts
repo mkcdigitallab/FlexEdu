@@ -8,7 +8,7 @@ let courses=[
 ]
 let mockJoinStatus='pending'
 let mockEnrollments:Array<{id:string;status:string;course:typeof courses[number]}>=[]
-let mockUsers=[{id:demoUser.id,name:demoUser.name,email:demoUser.email,role:demoUser.role,is_active:true}]
+let mockUsers:Array<{id:string;name:string;email:string;role:string;is_active:boolean}>=[{id:demoUser.id,name:demoUser.name,email:demoUser.email,role:demoUser.role,is_active:true}]
 let mockLives:Array<{id:string;title:string;starts_at:string;status:string;access_mode:string;course_id?:string}>=[]
 let lessons=[
  {id:'lesson-01',course_id:'orbit-web-01',title:'Comprendre le navigateur',description:'Le rôle du navigateur et du serveur.',content:'## Objectifs\n\n- Comprendre la requête HTTP.\n- Identifier le navigateur et le serveur.\n\nLe navigateur envoie une requête et reçoit une réponse.',video_url:null,duration_minutes:12,module_title:'Découvrir le web',position:1,is_published:true,is_completed:false,is_locked:false},
