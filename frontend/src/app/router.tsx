@@ -19,6 +19,7 @@ import { CertificatesPage } from '../features/certificates/CertificatesPage'
 import { CertificateVerifyPage } from '../features/certificates/CertificateVerifyPage'
 import { TeacherDashboard } from '../features/teacher/TeacherDashboard'
 import { TeacherLivesPage } from '../features/teacher/TeacherLivesPage'
+import { LiveReportPage } from '../features/teacher/LiveReportPage'
 import { CreateCoursePage } from '../features/teacher/CreateCoursePage'
 import { CourseBuilderPage } from '../features/teacher/CourseBuilderPage'
 import { AdminDashboard } from '../features/admin/AdminDashboard'
@@ -28,7 +29,7 @@ import { NotFoundPage } from '../features/public/NotFoundPage'
 export const router=createBrowserRouter([{path:'/',element:<AppLayout/>,errorElement:<NotFoundPage/>,children:[
  {index:true,element:<HomePage/>},{path:'courses',element:<CoursesPage/>},{path:'courses/:courseId',element:<CourseDetailPage/>},{path:'login',element:<LoginPage/>},{path:'register',element:<RegisterPage/>},{path:'verify-email',element:<VerificationPage/>},{path:'forgot-password',element:<ForgotPasswordPage/>},{path:'reset-password',element:<ResetPasswordPage/>},{path:'403',element:<ForbiddenPage/>},{path:'certificates/:certificateId/verify',element:<CertificateVerifyPage/>},
  {element:<RequireAuth/>,children:[{path:'dashboard',element:<DashboardPage/>},{path:'my-courses',element:<MyCoursesPage/>},{path:'learn/:courseId',element:<CoursePlayerPage/>},{path:'learn/:courseId/quizzes',element:<QuizListPage/>},{path:'quizzes/:quizId',element:<QuizAttemptPage/>},{path:'certificates',element:<CertificatesPage/>},{path:'settings',element:<ProfilePage/>},{path:'live/:id',element:<LiveRoomPage/>}]},
- {element:<RequireAuth roles={['teacher','admin']}/>,children:[{path:'teacher',element:<TeacherDashboard/>},{path:'teacher/courses/new',element:<CreateCoursePage/>},{path:'teacher/courses/:courseId',element:<CourseBuilderPage/>},{path:'teacher/lives',element:<TeacherLivesPage/>}]},
+ {element:<RequireAuth roles={['teacher','admin']}/>,children:[{path:'teacher',element:<TeacherDashboard/>},{path:'teacher/courses/new',element:<CreateCoursePage/>},{path:'teacher/courses/:courseId',element:<CourseBuilderPage/>},{path:'teacher/lives',element:<TeacherLivesPage/>},{path:'teacher/lives/:id/report',element:<LiveReportPage/>}]},
  {element:<RequireAuth roles={['admin']}/>,children:[{path:'admin',element:<AdminDashboard/>}]},
  {path:'*',element:<NotFoundPage/>}
 ]}])

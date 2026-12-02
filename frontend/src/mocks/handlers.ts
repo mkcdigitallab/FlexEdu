@@ -54,6 +54,8 @@ export const handlers=[
  http.patch(`${API_BASE}/live-sessions/:id/participants/:identity/screen-share`,()=>envelope({allowed:true})),
  http.post(`${API_BASE}/live-sessions/:id/requests`,()=>envelope({status:'pending'})),
  http.get(`${API_BASE}/live-sessions/:id/requests/mine`,()=>envelope({status:'pending'})),
+ http.get(`${API_BASE}/live-sessions/:id/engagement/report`,()=>envelope({session:{title:'Classe de démonstration',starts_at:new Date().toISOString(),duration_minutes:60},attendance:{joined:18,registered:22,average_presence_percent:86},engagement:{response_rate:78,correct_rate:84,pace:[{label:'Ralentir',count:4},{label:'Rythme adapté',count:12},{label:'Accélérer',count:2}],reactions:[{label:'👍',count:14},{label:'👏',count:9}],polls:[{question:'Le rythme vous convient-il ?',options:[{label:'Oui, je suis',count:12},{label:'Plus lentement',count:4},{label:'Revoir ce point',count:2}]}]},generated_at:new Date().toISOString()})),
+ http.get(`${API_BASE}/live-sessions/:id/engagement/export`,()=>envelope({download_url:'/demo-engagement-report.csv'})),
  http.get(`${API_BASE}/live-sessions/mine`,()=>envelope([])),
  http.get(`${API_BASE}/users`,()=>envelope([{id:demoUser.id,name:demoUser.name,email:demoUser.email,role:demoUser.role,is_active:true}])),
 ]
