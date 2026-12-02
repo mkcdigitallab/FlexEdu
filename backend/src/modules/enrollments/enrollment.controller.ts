@@ -27,6 +27,20 @@ export class EnrollmentController {
     }
   }
 
+  cancel = async (
+    request: Request,
+    response: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const { courseId } = request.validated?.params as CourseIdParams
+      const enrollment = await this.enrollmentService.cancel(request.auth!.userId, courseId)
+      sendSuccess(response, enrollment)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   enrollMany = async (
     request: Request,
     response: Response,
