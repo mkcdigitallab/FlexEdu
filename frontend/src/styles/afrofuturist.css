@@ -1,0 +1,168 @@
+/* Afro-futurist visual layer. This stylesheet only changes presentation; feature markup and behavior remain owned by their pages. */
+:root { --af-pattern: rgba(217, 93, 57, .07); }
+:root[data-theme="dark"] { --af-pattern: rgba(244, 162, 97, .08); }
+
+.app-shell {
+  background:
+    radial-gradient(ellipse at 86% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 34%),
+    radial-gradient(ellipse at 8% 42%, color-mix(in srgb, var(--saffron, #f4a261) 5%, transparent), transparent 36%),
+    var(--bg-0);
+}
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom-color: var(--border);
+  background: color-mix(in srgb, var(--bg-0) 84%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.brand { letter-spacing: -.075em; }
+.brand-mark {
+  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+  border-radius: 14px;
+  color: var(--accent);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 13%, var(--surface-2)), var(--surface-1));
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.brand-accent, .main-nav>a.active, .main-nav>a:hover, .main-nav button:hover { color: var(--accent); }
+.main-nav>a.active:after { background: linear-gradient(90deg, var(--accent), var(--saffron, #f4a261)); }
+.main-nav>a, .main-nav button { transition: color .2s ease, transform .2s ease; }
+.mobile-menu { cursor: pointer; transition: background .2s ease, border-color .2s ease; }
+.mobile-menu:hover { border-color: var(--accent); background: var(--accent-soft); }
+.site-footer { border-top-color: var(--border); }
+
+.eyebrow { color: var(--accent-strong); }
+:root[data-theme="dark"] .eyebrow { color: var(--saffron, #f4a261); }
+.hero h1, .catalog-page>h1, .auth-card h1, .state-page h1, .detail-hero h1,
+.report-heading h1, .quiz-intro h1, .quiz-result h1 {
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 650;
+  letter-spacing: -.06em;
+}
+.text-gradient {
+  background: linear-gradient(105deg, var(--accent-strong), var(--saffron, #f4a261) 88%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.button { border-radius: 13px; font-weight: 700; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease, background .2s ease; }
+.button-primary {
+  color: #fff;
+  background: linear-gradient(120deg, var(--accent-strong), var(--accent));
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.button-primary:hover { box-shadow: 0 15px 34px color-mix(in srgb, var(--accent) 32%, transparent); }
+.button-quiet:hover, .theme-toggle:hover, .language-toggle:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.theme-toggle, .language-toggle { transition: border-color .2s ease, color .2s ease, background .2s ease; }
+
+/* Shared Bento surfaces used by learner, educator, admin and public screens. */
+.feature-card, .state-card, .course-card, .auth-card, .detail-hero, .detail-aside,
+.player-header, .curriculum-panel, .lesson-content, .admin-row, .student-live-section,
+.student-live-card, .question-card, .certificate-card, .editor-card, .builder-list,
+.builder-lesson, .quiz-builder-question, .quiz-builder-options, .prejoin-card,
+.share-link-box, .live-side-panel, .engagement-panel, .probe-card, .live-question,
+.pwa-update, .search-box, .filter-field, .status-pill, .session-row {
+  border-color: var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+.feature-card, .state-card, .course-card, .detail-aside, .player-header,
+.curriculum-panel, .lesson-content, .admin-row, .student-live-section,
+.student-live-card, .question-card, .certificate-card, .editor-card,
+.builder-list, .builder-lesson, .quiz-builder-question, .quiz-builder-options,
+.prejoin-card, .share-link-box, .engagement-panel, .probe-card, .live-question,
+.pwa-update, .search-box, .filter-field {
+  background: color-mix(in srgb, var(--surface-1) 92%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.feature-card, .course-card, .certificate-card, .editor-card, .builder-list,
+.state-card, .student-live-card { transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease; }
+.feature-card:hover, .course-card:hover, .certificate-card:hover, .editor-card:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  box-shadow: 0 20px 46px color-mix(in srgb, var(--fg-1) 10%, transparent);
+}
+.feature-icon, .student-live-icon, .detail-aside-icon, .certificate-seal {
+  background: linear-gradient(145deg, var(--accent-soft), color-mix(in srgb, var(--saffron, #f4a261) 16%, transparent));
+  color: var(--accent-strong);
+}
+.course-card-art {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(circle at 75% 20%, color-mix(in srgb, var(--saffron, #f4a261) 40%, transparent), transparent 35%), linear-gradient(135deg, #34211f, #8b3f2a 58%, #d95d39);
+}
+.course-card-art:after, .hero:after, .live-banner:after, .detail-hero:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .62;
+  background-image: linear-gradient(45deg, transparent 47%, var(--af-pattern) 48%, var(--af-pattern) 49%, transparent 50%), linear-gradient(-45deg, transparent 47%, var(--af-pattern) 48%, var(--af-pattern) 49%, transparent 50%);
+  background-size: 34px 34px;
+  mask-image: linear-gradient(110deg, transparent 8%, #000 100%);
+}
+.hero, .live-banner, .detail-hero { position: relative; isolation: isolate; overflow: hidden; }
+.hero:after, .live-banner:after, .detail-hero:after { z-index: -1; border-radius: inherit; }
+.hero { border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
+.live-banner {
+  background: radial-gradient(ellipse at 90% 10%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 42%), linear-gradient(135deg, var(--surface-1), var(--surface-2));
+}
+.orbit-glow { background: radial-gradient(circle, color-mix(in srgb, var(--accent) 24%, transparent), color-mix(in srgb, var(--saffron, #f4a261) 8%, transparent) 48%, transparent 72%); }
+.orbit-ring { border-color: color-mix(in srgb, var(--accent) 28%, transparent); }
+.orbit-core { color: var(--accent); background: color-mix(in srgb, var(--surface-1) 76%, transparent); backdrop-filter: blur(10px); }
+.orbit-node { color: var(--accent); box-shadow: var(--shadow-card); }
+.orbit-caption { backdrop-filter: blur(14px); }
+
+/* Inputs and data states retain their existing semantic controls. */
+.field-label input, .field-label textarea, .field-label select, .form-control,
+.quiz-builder-option>input, .share-link-box input, .admin-row select,
+.prejoin-device-controls select, .live-device-menu select,
+.question-form textarea, .notes-panel textarea {
+  border-color: var(--border-strong);
+  border-radius: 12px;
+  background-color: var(--surface-2);
+  color: var(--fg-1);
+}
+.field-label input:focus, .field-label textarea:focus, .field-label select:focus,
+.search-box:focus-within, .participant-search:focus-within { border-color: var(--accent); }
+.search-box input, .participant-search input { color: var(--fg-1); }
+.progress-track, .report-track, .probe-progress { background: color-mix(in srgb, var(--accent) 14%, var(--surface-3)); }
+.progress-track i, .report-track i, .probe-progress i {
+  background: linear-gradient(90deg, var(--accent), var(--saffron, #f4a261));
+  border-radius: inherit;
+  transition: width .45s cubic-bezier(.2,.8,.2,1);
+}
+.status-pill, .course-meta, .student-live-status { color: var(--accent-strong); }
+:root[data-theme="dark"] .status-pill, :root[data-theme="dark"] .course-meta,
+:root[data-theme="dark"] .student-live-status { color: var(--saffron, #f4a261); }
+
+/* Keep immersive classrooms legible while carrying the new warm signal color. */
+.live-room-shell {
+  background: radial-gradient(ellipse at 42% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 45%), #0b0f19;
+}
+.live-room-shell:before {
+  background-image: linear-gradient(color-mix(in srgb, var(--saffron, #f4a261) 4%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--saffron, #f4a261) 4%, transparent) 1px, transparent 1px);
+}
+.live-room-status strong, .live-layout-controls button:hover, .live-layout-controls button.active { color: var(--saffron, #f4a261); }
+.live-tile.is-speaking { border-color: color-mix(in srgb, var(--saffron, #f4a261) 70%, transparent); }
+.live-dock { border-color: var(--border-strong); backdrop-filter: blur(18px); }
+.dock-button.is-active { color: var(--saffron, #f4a261); }
+
+.course-skeleton { background: linear-gradient(90deg, var(--surface-1), var(--surface-3), var(--surface-1)); background-size: 200% 100%; }
+@keyframes skeleton { to { background-position: -200% 0; } }
+
+@media (max-width: 920px) {
+  .site-header { background: color-mix(in srgb, var(--bg-0) 90%, transparent); }
+  .main-nav { border-color: var(--border); background: color-mix(in srgb, var(--bg-0) 94%, transparent); backdrop-filter: blur(18px); }
+}
+@media (max-width: 680px) {
+  .hero { border-radius: 0 0 22px 22px; }
+  .feature-card, .course-card, .question-card, .certificate-card, .editor-card { border-radius: 18px; }
+  .main-nav { box-shadow: 0 20px 42px rgba(24, 16, 12, .12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feature-card, .course-card, .certificate-card, .editor-card, .button,
+  .progress-track i, .report-track i, .probe-progress i { transition: none; }
+}
