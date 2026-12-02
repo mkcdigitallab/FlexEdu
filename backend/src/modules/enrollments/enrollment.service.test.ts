@@ -30,9 +30,9 @@ describe('EnrollmentService.enrollMany', () => {
   beforeEach(() => {
     enrollmentRepository = {
       findByUserAndCourse: async () => null,
-      create: async () => {
+      create: vi.fn(async () => {
         throw new Error('create ne doit pas être appelé dans ces tests')
-      },
+      }),
       updateStatus: async () => null,
       createManyForCourse: vi.fn(async () => ({
         status: 'created' as const,
