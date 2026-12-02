@@ -63,3 +63,17 @@ Configurer le répertoire racine de chaque service selon sa partie :
 - Backend : `backend`
 
 Les commandes de build et de démarrage doivent être exécutées depuis le répertoire correspondant.
+
+## Fonctionnalités API
+
+- Cours, leçons, inscriptions et suivi des leçons.
+- Évaluations : création par le formateur, questions à choix unique ou multiples, correction côté serveur et historique des tentatives.
+- Classes LiveKit : contrôle des appareils, demande d'autorisation pour le partage d'écran et événements d'engagement agrégés.
+- Rapports d'engagement : persistance serveur et fallback local IndexedDB/CSV lorsque l'API est indisponible.
+
+Les migrations des nouvelles tables doivent être appliquées avec `npm run db:migrate` depuis `backend/`.
+
+## Documentation technique
+
+- [Protocole d'engagement LiveKit](docs/live-engagement-protocol.md)
+- [Vie privée pendant les classes en direct](docs/privacy-live.md)
