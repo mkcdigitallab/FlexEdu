@@ -237,3 +237,23 @@ a:hover{text-decoration-color:#E87A5D}
  .admin-row .button,.admin-row select{grid-column:1;grid-row:auto}.auth-card{padding:24px 18px}
 }
 @media(prefers-reduced-motion:reduce){.bento-card,.feature-card,.course-card,.button{transition:none}}
+
+/* Fine-grained surfaces used by the learning player, builders, account settings and live room. */
+.live-room-shell{min-height:calc(100vh - 76px);padding:20px;background:rgba(230,237,232,.72)!important}
+.live-room-header,.live-room-layout,.live-stage-heading,.live-side-panel,.chat-panel,.panel-content,.notes-panel,.qa-panel,.chat-messages,.chat-message,.participant-row,.live-video-grid,.live-video-label,.connection-banner,.live-layout-controls,.reaction-dock,.reaction-tray,.live-device-menu,.live-error,.request-row,.participant-search,.participant-actions,.panel-tabs,.panel-disclosure,.recording-disclosure,.leave-dock{
+  color:#0A0A0A!important;border-color:rgba(10,10,10,.15)!important;background:rgba(255,255,255,.72)!important
+}
+.live-room-status,.recording-badge,.privacy-badge,.live-video-quality{padding:6px 9px;border:1px solid rgba(10,10,10,.16);border-radius:999px;background:rgba(242,184,75,.28)!important;color:#0A0A0A!important}
+.connection-banner{border-radius:12px}
+.chat-form,.question-form{display:flex;gap:8px}
+.chat-form input,.question-form input{min-width:0;flex:1}
+.dock-button,.participant-actions button,.icon-button{border:1px solid rgba(10,10,10,.17)!important;border-radius:11px;background:rgba(255,255,255,.72)!important;color:#0A0A0A!important}
+.button-danger{background:#F6DFCE!important;color:#0A0A0A!important;border:1px solid rgba(10,10,10,.22)!important}
+.settings-grid,.sessions-card,.session-row,.security-zone,.share-link-box,.join-requests,.live-admin-row,.builder-layout,.builder-list,.builder-lesson,.builder-quiz,.builder-quizzes,.question-card,.quiz-builder-form,.quiz-builder-heading,.quiz-builder-question,.quiz-builder-options,.quiz-builder-option,.answer-option,.quiz-intro,.quiz-questions,.curriculum-panel,.module-group,.lesson-content,.lesson-actions,.markdown-content,.completed-label,.quiz-shortcut,.status-pill,.publish-toggle,.builder-actions,.builder-empty,.course-builder-toolbar{
+  color:#0A0A0A!important;border-color:rgba(10,10,10,.15)!important;background:rgba(255,255,255,.62)!important
+}
+.settings-grid,.builder-layout,.quiz-builder-form{gap:16px}
+.session-row,.builder-lesson,.builder-quiz,.question-card,.quiz-builder-question,.answer-option{border:1px solid rgba(10,10,10,.14)!important;border-radius:14px;padding:14px}
+.status-pill{display:inline-flex;align-items:center;width:max-content;padding:5px 9px;border:1px solid rgba(10,10,10,.16)!important;border-radius:999px;font-size:10px;font-weight:800}
+.markdown-content pre,.markdown-content code{background:rgba(242,184,75,.16)!important;color:#0A0A0A!important;border:1px solid rgba(10,10,10,.12)}
+.lesson-video-link,.quiz-shortcut,.completed-label{border:1px solid rgba(10,10,10,.14)!important;border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.72)!important}
