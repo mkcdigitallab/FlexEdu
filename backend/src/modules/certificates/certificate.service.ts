@@ -8,9 +8,7 @@ export class CertificateService {
   constructor(private readonly repository: ICertificateRepository) {}
 
   async issueIfAbsent(userId: string, courseId: string, quizAttemptId: string) {
-    const existing = await this.repository.findByCourseAndUser(courseId, userId)
-    if (existing) return existing
-    return this.repository.create({
+    return this.repository.findOrCreate({
       userId,
       courseId,
       quizAttemptId,
