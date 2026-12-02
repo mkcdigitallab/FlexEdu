@@ -1,0 +1,11 @@
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { ArrowRight, Orbit } from 'lucide-react'
+import { apiRequest } from '../../lib/api/client'
+export function ResetPasswordPage(){
+ const location=useLocation();const navigate=useNavigate();const token=new URLSearchParams(location.search).get('token')||''
+ const [password,setPassword]=useState('');const [confirmation,setConfirmation]=useState('');const [message,setMessage]=useState('');const [busy,setBusy]=useState(false)
+ async function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();setMessage('');if(password!==confirmation){setMessage('Les deux mots de passe ne correspondent pas.');return}setBusy(true);try{const result=await apiRequest<{message:string}>('/auth/reset-password',{method:'POST',auth:false,body:{token,password,password_confirmation:confirmation}});setMessage(result.data.message);window.setTimeout(()=>navigate('/login'),1200)}catch(error){setMessage(error instanceof Error?error.message:'Réinitialisation impossible.')}finally{setBusy(false)}}
+ return <section className="auth-wrap page-wrap"><div className="auth-card"><div className="auth-brand"><span className="brand-mark"><Orbit/></span><span>flex<span className="brand-accent">edu</span></span></div><div className="eyebrow">Sécurité du compte</div><h1>Choisissez un<br/><span className="text-gradient">nouveau mot de passe.</span></h1>{!token?<p className="form-message">Le lien de réinitialisation est incomplet.</p>:<form onSubmit={submit}><label className="field-label">Nouveau mot de passe<input type="password" required minLength={8} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password"/></label><label className="field-label">Confirmer le mot de passe<input type="password" required minLength={8} value={confirmation} onChange={e=>setConfirmation(e.target.value)} autoComplete="new-password"/></label><button className="button button-primary auth-submit" disabled={busy}>{busy?'Modification…':'Modifier le mot de passe'} <ArrowRight size={17}/></button>{message&&<p className="form-message" role="status">{message}</p>}</form>}<p className="auth-foot"><Link to="/login">Retour à la connexion</Link></p></div></section>
+}

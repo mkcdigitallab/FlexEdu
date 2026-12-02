@@ -6,6 +6,9 @@ import { CoursesPage } from '../features/catalog/CoursesPage'
 import { CourseDetailPage } from '../features/catalog/CourseDetailPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
+import { VerificationPage } from '../features/auth/VerificationPage'
+import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage'
+import { ResetPasswordPage } from '../features/auth/ResetPasswordPage'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { MyCoursesPage } from '../features/enrollments/MyCoursesPage'
 import { TeacherDashboard } from '../features/teacher/TeacherDashboard'
@@ -14,7 +17,7 @@ import { AdminDashboard } from '../features/admin/AdminDashboard'
 import { ForbiddenPage } from '../features/public/ForbiddenPage'
 import { NotFoundPage } from '../features/public/NotFoundPage'
 export const router=createBrowserRouter([{path:'/',element:<AppLayout/>,errorElement:<NotFoundPage/>,children:[
- {index:true,element:<HomePage/>},{path:'courses',element:<CoursesPage/>},{path:'courses/:courseId',element:<CourseDetailPage/>},{path:'login',element:<LoginPage/>},{path:'register',element:<RegisterPage/>},{path:'403',element:<ForbiddenPage/>},
+ {index:true,element:<HomePage/>},{path:'courses',element:<CoursesPage/>},{path:'courses/:courseId',element:<CourseDetailPage/>},{path:'login',element:<LoginPage/>},{path:'register',element:<RegisterPage/>},{path:'verify-email',element:<VerificationPage/>},{path:'forgot-password',element:<ForgotPasswordPage/>},{path:'reset-password',element:<ResetPasswordPage/>},{path:'403',element:<ForbiddenPage/>},
  {element:<RequireAuth/>,children:[{path:'dashboard',element:<DashboardPage/>},{path:'my-courses',element:<MyCoursesPage/>}]},
  {element:<RequireAuth roles={['teacher','admin']}/>,children:[{path:'teacher',element:<TeacherDashboard/>},{path:'teacher/courses/new',element:<CreateCoursePage/>}]},
  {element:<RequireAuth roles={['admin']}/>,children:[{path:'admin',element:<AdminDashboard/>}]},
