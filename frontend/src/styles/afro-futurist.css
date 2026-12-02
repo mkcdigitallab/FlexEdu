@@ -349,3 +349,6 @@ pre,code{color:#050505!important;background:rgba(255,255,255,.65)!important;bord
  .site-header{padding-inline:16px}
  .site-header .main-nav{top:68px}
 }
+
+/* Lucide icon stroke weight is consistent across all existing screens. */
+body svg{stroke-width:1.5}
