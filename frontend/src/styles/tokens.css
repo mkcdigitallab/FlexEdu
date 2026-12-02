@@ -1,0 +1,34 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+:root {
+  color-scheme: dark;
+  --bg-0: oklch(14% .035 270);
+  --bg-1: oklch(17% .04 270);
+  --surface-1: oklch(21% .045 270 / .82);
+  --surface-2: oklch(25% .05 270 / .9);
+  --fg-1: oklch(96% .012 255);
+  --fg-2: oklch(78% .025 255);
+  --fg-3: oklch(62% .035 255);
+  --accent: oklch(72% .13 270);
+  --accent-bright: oklch(82% .12 205);
+  --violet: oklch(68% .17 295);
+  --success: oklch(77% .15 155);
+  --warning: oklch(82% .14 85);
+  --danger: oklch(67% .2 25);
+  --border: oklch(100% 0 0 / .1);
+  --radius-card: 24px;
+  --shadow-soft: 0 24px 80px oklch(5% .04 270 / .35);
+  font-family: 'DM Sans', sans-serif;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg-0: oklch(97% .012 260);
+  --bg-1: oklch(94% .018 260);
+  --surface-1: oklch(100% 0 0 / .86);
+  --surface-2: oklch(98% .01 260);
+  --fg-1: oklch(22% .035 270);
+  --fg-2: oklch(42% .035 270);
+  --fg-3: oklch(54% .025 270);
+  --border: oklch(30% .04 270 / .12);
+  --shadow-soft: 0 24px 80px oklch(30% .04 270 / .08);
+}
