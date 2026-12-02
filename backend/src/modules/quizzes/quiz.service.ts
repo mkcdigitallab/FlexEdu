@@ -2,6 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { ForbiddenError, NotFoundError } from '../../shared/errors.js'
 import type { ICourseRepository } from '../courses/course.repository.js'
 import type { IEnrollmentRepository } from '../enrollments/enrollment.repository.js'
+import type { Enrollment } from '../enrollments/enrollment.model.js'
+import type { ILessonRepository } from '../lessons/lesson.repository.js'
+import type { ILessonProgressRepository } from '../lessons/lesson-progress.repository.js'
+import type { CertificateService } from '../certificates/certificate.service.js'
 import type { RequesterContext } from '../courses/course.service.js'
 import type { Quiz, QuizQuestionRecord } from './quiz.model.js'
 import type { IQuizRepository } from './quiz.repository.js'
@@ -38,6 +42,9 @@ export class QuizService {
     private readonly quizRepository: IQuizRepository,
     private readonly courseRepository: ICourseRepository,
     private readonly enrollmentRepository: IEnrollmentRepository,
+    private readonly lessonRepository: ILessonRepository,
+    private readonly lessonProgressRepository: ILessonProgressRepository,
+    private readonly certificateService: CertificateService,
   ) {}
 
   async listByCourse(courseId: string, requester: RequesterContext) {
@@ -116,7 +123,8 @@ export class QuizService {
     }
     const quiz = await this.quizRepository.findById(quizId)
     if (!quiz || !quiz.isPublished) throw new NotFoundError('Évaluation introuvable.')
-    await this.assertCourseAccess(quiz.courseId, requester)
+    const access = await this.assertCourseAccess(quiz.courseId, requester)
+    if (!access.enrollment) throw new ForbiddenError('Inscription active requise pour valider cette évaluation.')
 
     const totalQuestions = quiz.questions.length
     const correctAnswers = quiz.questions.filter((question) => {
@@ -135,6 +143,17 @@ export class QuizService {
       correctAnswers,
       totalQuestions,
     })
+    let certificate: Awaited<ReturnType<CertificateService['issueIfAbsent']>> | null = null
+    if (passed) {
+      const publishedLessons = await this.lessonRepository.listByCourse(quiz.courseId, true)
+      if (publishedLessons.length > 0) {
+        const completedLessonIds = await this.lessonProgressRepository.listCompletedLessonIds(access.enrollment.id)
+        const allLessonsCompleted = publishedLessons.every((lesson) => completedLessonIds.includes(lesson.id))
+        if (allLessonsCompleted) {
+          certificate = await this.certificateService.issueIfAbsent(requester.userId, quiz.courseId, attempt.id)
+        }
+      }
+    }
 
     return {
       attempt_id: attempt.id,
@@ -145,6 +164,7 @@ export class QuizService {
       feedback: passed
         ? 'Seuil de réussite atteint. Votre progression est enregistrée.'
         : 'Relisez les notions concernées puis réessayez.',
+      certificate: certificate ? { id: certificate.id, issued_at: certificate.issuedAt } : null,
     }
   }
 
@@ -166,13 +186,13 @@ export class QuizService {
     }))
   }
 
-  private async assertCourseAccess(courseId: string, requester: RequesterContext) {
+  private async assertCourseAccess(courseId: string, requester: RequesterContext): Promise<{ canManage: boolean; enrollment: Enrollment | null }> {
     const course = await this.courseRepository.findById(courseId)
     if (!course) throw new NotFoundError('Formation introuvable.')
 
     const canManage = requester.role === 'admin' ||
       (requester.role === 'teacher' && course.teacherId === requester.userId)
-    if (canManage) return { canManage: true }
+    if (canManage) return { canManage: true, enrollment: null }
 
     if (requester.role !== 'learner') {
       throw new ForbiddenError('Accès réservé aux apprenants inscrits ou à l’équipe pédagogique.')
@@ -182,7 +202,7 @@ export class QuizService {
     if (!enrollment || !['active', 'completed'].includes(enrollment.status)) {
       throw new ForbiddenError('Une inscription active est nécessaire pour accéder à cette évaluation.')
     }
-    return { canManage: false }
+    return { canManage: false, enrollment }
   }
 
   private toManagerJSON(quiz: Quiz) {
