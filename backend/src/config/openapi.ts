@@ -1134,7 +1134,16 @@ export const openApiDocument = {
         parameters: [{ name: 'quizId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
         requestBody: {
           required: true,
-          ...json({ type: 'object', properties: { title: { type: 'string' }, description: { type: ['string', 'null'] }, passing_score: { type: 'integer' }, is_published: { type: 'boolean' }, questions: { type: 'array', items: { type: 'object' } } }),
+          ...json({
+            type: 'object',
+            properties: {
+              title: { type: 'string' },
+              description: { type: ['string', 'null'] },
+              passing_score: { type: 'integer' },
+              is_published: { type: 'boolean' },
+              questions: { type: 'array', items: { type: 'object' } },
+            },
+          }),
         },
         responses: { '200': { description: 'Évaluation mise à jour' }, '400': error('Définition invalide'), '401': error('Authentification requise'), '403': error('Action interdite'), '404': error('Évaluation introuvable') },
       },
@@ -1148,7 +1157,19 @@ export const openApiDocument = {
         parameters: [{ name: 'quizId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
         requestBody: {
           required: true,
-          ...json({ type: 'object', required: ['answers'], properties: { answers: { type: 'object', additionalProperties: { type: 'array', items: { type: 'string' } } } }),
+          ...json({
+            type: 'object',
+            required: ['answers'],
+            properties: {
+              answers: {
+                type: 'object',
+                additionalProperties: {
+                  type: 'array',
+                  items: { type: 'string' },
+                },
+              },
+            },
+          }),
         },
         responses: { '201': { description: 'Score, réussite et nombre de bonnes réponses' }, '400': error('Réponses invalides'), '401': error('Authentification requise'), '403': error('Apprenant inscrit et adresse vérifiée requis'), '404': error('Évaluation introuvable') },
       },
