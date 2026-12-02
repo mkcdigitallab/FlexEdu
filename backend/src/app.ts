@@ -25,6 +25,7 @@ import {
 } from './modules/enrollments/enrollment.routes.js'
 import { liveSessionRouter } from './modules/live-sessions/live-session.routes.js'
 import { lessonRouter } from './modules/lessons/lesson.routes.js'
+import { quizRouter } from './modules/quizzes/quiz.routes.js'
 
 initializeModels()
 
@@ -83,6 +84,7 @@ app.use('/api/courses', courseRouter)
 app.use('/api/courses/:courseId/lessons', lessonRouter)
 app.use('/api/enrollments', enrollmentRouter)
 app.use('/api/courses', courseEnrollmentRouter)
+app.use('/api', quizRouter)
 app.use('/api/live-sessions', liveSessionRouter)
 
 app.use(notFound)
