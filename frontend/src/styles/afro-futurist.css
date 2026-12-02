@@ -508,3 +508,39 @@ body{
  .bento-feature,.bento-live,.bento-compact,.bento-stat,.bento-explore,.teacher-live-tile,.teacher-people{grid-column:span 12!important}
  .admin-row{grid-template-columns:1fr!important}
 }
+
+/* FIX CRITIQUE : laisser transparaître le fond global à travers React. */
+html,body{
+  min-height:100%;
+  background-color:#F9F4EA!important;
+  background-image:
+    linear-gradient(rgba(5,5,5,.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(5,5,5,.04) 1px,transparent 1px),
+    radial-gradient(ellipse at 50% 46%,rgba(245,194,73,.30),transparent 48%),
+    radial-gradient(ellipse at 78% 74%,rgba(232,122,93,.26),transparent 43%),
+    linear-gradient(115deg,#F9F4EA 0%,#F8DFD4 52%,#FDF0D5 100%)!important;
+  background-size:50px 50px,50px 50px,100% 100%,100% 100%,100% 100%!important;
+  background-attachment:fixed!important;
+}
+#root,.app-shell,.public-layout,.public-main,.workspace-layout,.workspace-main{
+  background:transparent!important;
+  background-color:transparent!important;
+}
+.reference-home,.reference-login-wrap{
+  background:transparent!important;
+  background-color:transparent!important;
+}
+.reference-login-card{
+  background:rgba(255,255,255,.42)!important;
+}
+.reference-feature-row article,.bento-card,.admin-users-panel,.course-card{
+  background:rgba(255,255,255,.60)!important;
+  backdrop-filter:blur(18px)!important;
+  -webkit-backdrop-filter:blur(18px)!important;
+}
+.button-primary,.reference-login-card .auth-submit{
+  color:#050505!important;
+  background:#E87A5D!important;
+  border:1px solid #050505!important;
+  box-shadow:none!important;
+}
