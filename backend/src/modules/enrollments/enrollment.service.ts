@@ -29,15 +29,22 @@ export class EnrollmentService {
     const existingEnrollment =
       await this.enrollmentRepository.findByUserAndCourse(userId, courseId)
 
-    if (existingEnrollment) {
+    if (existingEnrollment && existingEnrollment.status !== 'cancelled') {
       throw new ConflictError('Vous êtes déjà inscrit à ce cours.')
     }
 
-    const enrollment = await this.enrollmentRepository.create({
-      userId,
-      courseId,
-      status: 'active',
-    })
+    let enrollment
+    try {
+      enrollment = existingEnrollment
+        ? await this.enrollmentRepository.updateStatus(userId, courseId, 'active')
+        : await this.enrollmentRepository.create({ userId, courseId, status: 'active' })
+    } catch (error) {
+      if (error instanceof UniqueConstraintError) {
+        throw new ConflictError('Vous êtes déjà inscrit à ce cours.')
+      }
+      throw error
+    }
+    if (!enrollment) throw new NotFoundError('Inscription introuvable.')
 
     logger.info(
       {
@@ -49,6 +56,16 @@ export class EnrollmentService {
     )
 
     return enrollment.toSafeJSON()
+  }
+
+  async cancel(userId: string, courseId: string): Promise<SafeEnrollmentJSON> {
+    const enrollment = await this.enrollmentRepository.findByUserAndCourse(userId, courseId)
+    if (!enrollment || enrollment.status !== 'active') {
+      throw new NotFoundError('Aucune inscription active à annuler.')
+    }
+    const updated = await this.enrollmentRepository.updateStatus(userId, courseId, 'cancelled')
+    if (!updated) throw new NotFoundError('Inscription introuvable.')
+    return updated.toSafeJSON()
   }
 
   async enrollMany(
