@@ -43,7 +43,7 @@ export function AppLayout() {
   function closeMenu() { setMenuOpen(false) }
 
   return (
-    <div className="app-shell app-shell-afro">
+    <div className={`app-shell app-shell-afro ${showWorkspace ? 'app-shell-workspace' : 'app-shell-public'}`}>
       <a className="skip-link" href="#main">Aller au contenu</a>
       <header className="site-header site-header-glass">
         <Link to="/" className="brand" aria-label="FlexEdu, accueil" onClick={closeMenu}>
