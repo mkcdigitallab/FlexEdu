@@ -283,7 +283,9 @@ describe('LiveSessionService', () => {
       role: 'teacher',
     })
 
-    const payload = JSON.parse(Buffer.from(result.token.split('.')[1], 'base64url').toString())
+    const encodedPayload = result.token.split('.')[1]
+    expect(encodedPayload).toBeTruthy()
+    const payload = JSON.parse(Buffer.from(encodedPayload ?? '', 'base64url').toString())
     expect(payload.name).toBe('Awa Ndiaye')
     expect(JSON.parse(payload.metadata)).toEqual({ role: 'teacher' })
   })
