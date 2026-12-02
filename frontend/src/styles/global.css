@@ -201,3 +201,17 @@
  .admin-row .button{padding:0 10px;font-size:11px}
 }
 @media(min-width:1500px){.page-wrap{--content-width:1260px}.hero{min-height:680px}}
+
+
+.quiz-builder-form{display:grid;gap:22px}
+.quiz-builder-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:12px;border-top:1px solid var(--border)}
+.quiz-builder-heading h2{margin:0;font-size:1.25rem}
+.quiz-builder-heading p{margin:5px 0 0;color:var(--fg-3);font-size:.9rem}
+.quiz-builder-question{display:grid;gap:16px;min-width:0;padding:20px;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface-1)}
+.quiz-builder-question legend{padding:0 8px;font-weight:750;color:var(--accent)}
+.quiz-builder-options{display:grid;gap:12px;padding:16px;border-radius:var(--radius-md);background:var(--surface-2)}
+.quiz-builder-option{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px}
+.quiz-builder-option>input{width:100%;min-width:0;padding:11px 13px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--bg-1);color:var(--fg-1)}
+.quiz-builder-option label{display:flex;align-items:center;gap:7px;white-space:nowrap;color:var(--fg-2);font-size:.85rem}
+.quiz-builder-option label input{accent-color:var(--accent)}
+@media(max-width:640px){.quiz-builder-heading{align-items:flex-start;flex-direction:column}.quiz-builder-option{grid-template-columns:minmax(0,1fr) auto}.quiz-builder-option label{grid-column:1}.quiz-builder-option .icon-button{grid-column:2;grid-row:1}}
