@@ -2,9 +2,9 @@ import { http, HttpResponse } from 'msw'
 const API_BASE=(import.meta.env.VITE_API_URL||'http://localhost:3000/api').replace(/\/$/,'')
 const demoUser={id:'demo-learner-01',name:'Awa Ndiaye',email:'awa@example.com',role:'learner' as const,is_active:true,email_verified:true,email_verified_at:new Date().toISOString()}
 const courses=[
- {id:'orbit-web-01',title:'Les fondamentaux du développement web',description:'Comprendre le web, structurer une page et construire ses premières interfaces.',level:'beginner',category:'Développement',status:'published',teacher:{id:'teacher-01',name:'Mamadou Fall'}},
- {id:'orbit-js-02',title:'JavaScript en pratique',description:'Manipuler les données, les événements et les API avec méthode.',level:'intermediate',category:'JavaScript',status:'published',teacher:{id:'teacher-02',name:'Fatou Sarr'}},
- {id:'orbit-ui-03',title:'Concevoir des interfaces accessibles',description:'Construire des expériences inclusives et adaptées au mobile.',level:'beginner',category:'Design',status:'published',teacher:{id:'teacher-03',name:'Aminata Ba'}},
+ {id:'orbit-web-01',title:'Les fondamentaux du développement web',description:'Comprendre le web, structurer une page et construire ses premières interfaces.',level:'beginner',category:'Dev',status:'published',teacher:{id:'teacher-01',name:'Mamadou Fall'}},
+ {id:'orbit-js-02',title:'JavaScript en pratique',description:'Manipuler les données, les événements et les API avec méthode.',level:'intermediate',category:'Dev',status:'published',teacher:{id:'teacher-02',name:'Fatou Sarr'}},
+ {id:'orbit-ui-03',title:'Concevoir des interfaces accessibles',description:'Construire des expériences inclusives et adaptées au mobile.',level:'beginner',category:'other',status:'published',teacher:{id:'teacher-03',name:'Aminata Ba'}},
 ]
 const lessons=[
  {id:'lesson-01',course_id:'orbit-web-01',title:'Comprendre le navigateur',description:'Le rôle du navigateur et du serveur.',content:'## Objectifs\n\n- Comprendre la requête HTTP.\n- Identifier le navigateur et le serveur.\n\nLe navigateur envoie une requête et reçoit une réponse.',video_url:null,duration_minutes:12,module_title:'Découvrir le web',position:1,is_published:true,is_completed:false,is_locked:false},
