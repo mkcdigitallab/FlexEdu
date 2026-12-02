@@ -7,6 +7,8 @@ let courses=[
  {id:'orbit-ui-03',title:'Concevoir des interfaces accessibles',description:'Construire des expériences inclusives et adaptées au mobile.',level:'beginner',category:'other',status:'published',teacher:{id:'teacher-03',name:'Aminata Ba'}},
 ]
 let mockJoinStatus='pending'
+let mockEnrollments:Array<{id:string;status:string;course:typeof courses[number]}>=[]
+let mockUsers=[{id:demoUser.id,name:demoUser.name,email:demoUser.email,role:demoUser.role,is_active:true}]
 let mockLives:Array<{id:string;title:string;starts_at:string;status:string;access_mode:string;course_id?:string}>=[]
 let lessons=[
  {id:'lesson-01',course_id:'orbit-web-01',title:'Comprendre le navigateur',description:'Le rôle du navigateur et du serveur.',content:'## Objectifs\n\n- Comprendre la requête HTTP.\n- Identifier le navigateur et le serveur.\n\nLe navigateur envoie une requête et reçoit une réponse.',video_url:null,duration_minutes:12,module_title:'Découvrir le web',position:1,is_published:true,is_completed:false,is_locked:false},
@@ -35,8 +37,8 @@ export const handlers=[
  http.post(`${API_BASE}/auth/email/verify`,()=>envelope({message:'Adresse vérifiée.'})),
  http.post(`${API_BASE}/auth/forgot-password`,()=>envelope({message:'Si ce compte existe, un lien a été envoyé.'})),
  http.post(`${API_BASE}/auth/reset-password`,()=>envelope({message:'Mot de passe modifié.'})),
- http.get(`${API_BASE}/enrollments/me`,()=>envelope([])),
- http.post(`${API_BASE}/enrollments/:courseId`,({params})=>envelope({id:'mock-enrollment-01',course_id:String(params.courseId??''),status:'active'})),
+ http.get(`${API_BASE}/enrollments/me`,()=>envelope(mockEnrollments)),
+ http.post(`${API_BASE}/enrollments/:courseId`,({params})=>{const course=courses.find(item=>item.id===String(params.courseId));if(!course)return HttpResponse.json({success:false,error:{code:'NOT_FOUND',message:'Cours introuvable.'}},{status:404});const enrollment={id:'mock-enrollment-'+(mockEnrollments.length+1),status:'active',course};mockEnrollments=[...mockEnrollments,enrollment];return envelope(enrollment)}),
  http.get(`${API_BASE}/courses/:courseId/quizzes`,()=>envelope([{id:'quiz-web-01',title:'Les bases du web',description:'Vérifiez les notions essentielles.',question_count:3,passing_score:70,attempts_count:0,best_score:null}])),
  http.get(`${API_BASE}/quizzes/:quizId`,()=>envelope({id:'quiz-web-01',title:'Les bases du web',description:'Répondez aux questions pour vérifier votre compréhension.',passing_score:70,questions:[{id:'q1',prompt:'Quel protocole est principalement utilisé pour transférer des pages web ?',type:'single_choice',options:[{id:'a',label:'HTTP'},{id:'b',label:'FTP'},{id:'c',label:'SMTP'}]},{id:'q2',prompt:'Quel langage décrit la structure d’une page web ?',type:'single_choice',options:[{id:'a',label:'HTML'},{id:'b',label:'CSS'},{id:'c',label:'SQL'}]},{id:'q3',prompt:'Quels éléments peuvent être présents dans une URL ?',type:'multiple_choice',options:[{id:'a',label:'Un protocole'},{id:'b',label:'Un nom de domaine'},{id:'c',label:'Un chemin'}]}]})),
  http.post(`${API_BASE}/quizzes/:quizId/attempts`,()=>envelope({attempt_id:'mock-attempt-01',score:80,passed:true,correct_answers:2,total_questions:3,feedback:'Bonne compréhension des notions essentielles.'})),
@@ -65,5 +67,7 @@ export const handlers=[
  http.get(`${API_BASE}/live-sessions/:id/engagement/report`,()=>envelope({session:{title:'Classe de démonstration',starts_at:new Date().toISOString(),duration_minutes:60},attendance:{joined:18,registered:22,average_presence_percent:86},engagement:{response_rate:78,correct_rate:84,pace:[{label:'Ralentir',count:4},{label:'Rythme adapté',count:12},{label:'Accélérer',count:2}],reactions:[{label:'👍',count:14},{label:'👏',count:9}],polls:[{question:'Le rythme vous convient-il ?',options:[{label:'Oui, je suis',count:12},{label:'Plus lentement',count:4},{label:'Revoir ce point',count:2}]}]},generated_at:new Date().toISOString()})),
  http.get(`${API_BASE}/live-sessions/:id/engagement/export`,()=>envelope({download_url:'/demo-engagement-report.csv'})),
  http.get(`${API_BASE}/live-sessions/mine`,()=>envelope(mockLives)),
- http.get(`${API_BASE}/users`,()=>envelope([{id:demoUser.id,name:demoUser.name,email:demoUser.email,role:demoUser.role,is_active:true}])),
+ http.get(`${API_BASE}/users`,()=>envelope(mockUsers)),
+ http.patch(`${API_BASE}/users/:id/role`,async({params,request})=>{const body=await request.json() as {role?:string};mockUsers=mockUsers.map(user=>user.id===String(params.id)?{...user,role:body.role||user.role}:user);return envelope(mockUsers.find(user=>user.id===String(params.id)))}),
+ http.patch(`${API_BASE}/users/:id/active`,async({params,request})=>{const body=await request.json() as {is_active?:boolean};mockUsers=mockUsers.map(user=>user.id===String(params.id)?{...user,is_active:Boolean(body.is_active)}:user);return envelope(mockUsers.find(user=>user.id===String(params.id)))}),
 ]
