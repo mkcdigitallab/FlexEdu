@@ -8,6 +8,9 @@ import type { IQuizRepository } from './quiz.repository.js'
 import { QuizService } from './quiz.service.js'
 import type { Enrollment } from '../enrollments/enrollment.model.js'
 import type { Course } from '../courses/course.model.js'
+import type { ILessonRepository } from '../lessons/lesson.repository.js'
+import type { ILessonProgressRepository } from '../lessons/lesson-progress.repository.js'
+import type { CertificateService } from '../certificates/certificate.service.js'
 
 describe('QuizService', () => {
   const userId = randomUUID()
@@ -49,6 +52,9 @@ describe('QuizService', () => {
   let quizRepository: IQuizRepository
   let courseRepository: ICourseRepository
   let enrollmentRepository: IEnrollmentRepository
+  let lessonRepository: ILessonRepository
+  let lessonProgressRepository: ILessonProgressRepository
+  let certificateService: CertificateService
   let service: QuizService
 
   beforeEach(() => {
@@ -71,13 +77,34 @@ describe('QuizService', () => {
       update: vi.fn(async () => course),
     }
     enrollmentRepository = {
-      findByUserAndCourse: vi.fn(async () => ({ status: 'active' } as Enrollment)),
+      findByUserAndCourse: vi.fn(async () => ({ id: randomUUID(), status: 'active' } as Enrollment)),
       create: vi.fn(async () => ({ id: randomUUID() } as Enrollment)),
       updateStatus: vi.fn(async () => null),
       createManyForCourse: vi.fn(async () => ({ status: 'created' as const, count: 0 })),
       listByUser: vi.fn(async () => ({ rows: [], count: 0 })),
     }
-    service = new QuizService(quizRepository, courseRepository, enrollmentRepository)
+    lessonRepository = {
+      listByCourse: vi.fn(async () => []),
+      findById: vi.fn(async () => null),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(async () => undefined),
+    }
+    lessonProgressRepository = {
+      listCompletedLessonIds: vi.fn(async () => []),
+      markCompleted: vi.fn(async () => undefined),
+    }
+    certificateService = {
+      issueIfAbsent: vi.fn(async () => null),
+    } as unknown as CertificateService
+    service = new QuizService(
+      quizRepository,
+      courseRepository,
+      enrollmentRepository,
+      lessonRepository,
+      lessonProgressRepository,
+      certificateService,
+    )
   })
 
   it('corrige les réponses côté serveur et enregistre la tentative', async () => {
