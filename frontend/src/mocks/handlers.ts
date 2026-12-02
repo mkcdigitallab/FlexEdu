@@ -10,7 +10,8 @@ let mockJoinStatus='pending'
 let mockEnrollments:Array<{id:string;status:string;course:typeof courses[number]}>=[]
 let mockUsers:Array<{id:string;name:string;email:string;role:string;is_active:boolean}>=[{id:demoUser.id,name:demoUser.name,email:demoUser.email,role:demoUser.role,is_active:true}]
 let mockLives:Array<{id:string;title:string;starts_at:string;status:string;access_mode:string;course_id?:string}>=[]
-let lessons=[
+type MockLesson = { id: string; course_id: string; title: string; description: string | null; content: string; video_url: string | null; duration_minutes: number; module_title: string; position: number; is_published: boolean; is_completed: boolean; is_locked: boolean }
+let lessons: MockLesson[]=[
  {id:'lesson-01',course_id:'orbit-web-01',title:'Comprendre le navigateur',description:'Le rôle du navigateur et du serveur.',content:'## Objectifs\n\n- Comprendre la requête HTTP.\n- Identifier le navigateur et le serveur.\n\nLe navigateur envoie une requête et reçoit une réponse.',video_url:null,duration_minutes:12,module_title:'Découvrir le web',position:1,is_published:true,is_completed:false,is_locked:false},
  {id:'lesson-02',course_id:'orbit-web-01',title:'HTML et structure',description:'Organiser le contenu d’une page.',content:'## Une page bien structurée\n\nHTML donne du sens au contenu. Utilisez des titres hiérarchiques, des sections et des liens explicites.',video_url:null,duration_minutes:18,module_title:'Découvrir le web',position:2,is_published:true,is_completed:false,is_locked:false},
 ]
