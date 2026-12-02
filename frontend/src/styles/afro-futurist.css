@@ -268,3 +268,6 @@ a:hover{text-decoration-color:#E87A5D}
 .live-participant-card{background:linear-gradient(145deg,rgba(255,255,255,.9),rgba(230,237,232,.8))!important}
 .participant-initials{background:#F2B84B!important}
 .prejoin-preview-toggle{border:1px solid rgba(10,10,10,.2)!important;backdrop-filter:blur(12px)}
+
+.password-field{border:1px solid rgba(10,10,10,.2)!important;border-radius:11px;background:rgba(255,255,255,.78)!important;color:#0A0A0A!important}
+.password-field input{border:0!important;background:transparent!important;color:#0A0A0A!important}
