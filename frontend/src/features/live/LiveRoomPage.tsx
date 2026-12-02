@@ -9,7 +9,12 @@ import { useAuth } from '../auth/AuthContext'
 type JoinPayload={token:string;server_url:string;can_publish:boolean}
 type LiveMessage={id:string;type:'chat'|'reaction'|'hand';author:string;text:string;createdAt:string}
 type ScreenRequest={identity:string;name:string}
-function AudioOutput({participant}:{participant:Participant}){\n const ref=useRef<HTMLAudioElement>(null);const track=participant.getTrackPublication(Track.Source.Microphone)?.track\n useEffect(()=>{const node=ref.current;if(!track||!node)return;track.attach(node);return()=>{track.detach(node)}},[track])\n return <audio ref={ref} autoPlay muted={participant.isLocal}/>\n}\nfunction MediaTile({participant,source=Track.Source.Camera,revision}:{participant:Participant;source?:Track.Source;revision:number}){
+function AudioOutput({participant}:{participant:Participant}){
+ const ref=useRef<HTMLAudioElement>(null);const track=participant.getTrackPublication(Track.Source.Microphone)?.track
+ useEffect(()=>{const node=ref.current;if(!track||!node)return;track.attach(node);return()=>{track.detach(node)}},[track])
+ return <audio ref={ref} autoPlay muted={participant.isLocal}/>
+}
+function MediaTile({participant,source=Track.Source.Camera,revision}:{participant:Participant;source?:Track.Source;revision:number}){
  const ref=useRef<HTMLVideoElement>(null);const publication=participant.getTrackPublication(source);const track=publication?.track
  useEffect(()=>{const node=ref.current;if(!track||!node)return;track.attach(node);return()=>{track.detach(node)}},[track,revision])
  if(!track)return null
