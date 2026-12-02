@@ -34,6 +34,7 @@ export const openApiDocument = {
     { name: 'Courses',description:'Courses, modules et leçons' },
     { name: 'Live engagement', description: 'Signaux agrégés et rapports de classe' },
     { name: 'Quizzes', description: 'Évaluations, corrections et tentatives' },
+    { name: 'Certificates', description: 'Délivrance et vérification des certificats' },
   ],
 
   components: {
@@ -1182,6 +1183,33 @@ export const openApiDocument = {
         summary: 'Liste les tentatives de l’apprenant connecté',
         parameters: [{ name: 'quizId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
         responses: { '200': { description: 'Historique des tentatives' }, '401': error('Authentification requise'), '403': error('Apprenant inscrit requis'), '404': error('Évaluation introuvable') },
+      },
+    },
+
+
+    '/certificates/me': {
+      get: {
+        ...secured,
+        tags: ['Certificates'],
+        operationId: 'listMyCertificates',
+        summary: 'Liste les certificats de l’apprenant connecté',
+        responses: {
+          '200': { description: 'Certificats obtenus' },
+          '401': error('Authentification requise'),
+          '403': error('Réservé aux apprenants'),
+        },
+      },
+    },
+    '/certificates/{certificateId}/verify': {
+      get: {
+        tags: ['Certificates'],
+        operationId: 'verifyCertificate',
+        summary: 'Vérifie publiquement l’authenticité d’un certificat',
+        parameters: [{ name: 'certificateId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        responses: {
+          '200': { description: 'Résultat de la vérification' },
+          '404': error('Certificat introuvable'),
+        },
       },
     },
 
