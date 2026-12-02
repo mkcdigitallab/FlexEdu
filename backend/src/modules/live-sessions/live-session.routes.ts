@@ -13,6 +13,7 @@ import {
   liveParticipantParamsSchema,
   liveSessionIdSchema,
   muteLiveParticipantSchema,
+  previewLiveSessionSchema,
   requestLiveSessionAccessSchema,
   screenSharePermissionSchema,
   updateLiveSessionSchema,
@@ -60,6 +61,18 @@ liveSessionRouter.get(
   '/mine',
   asyncHandler(async (request, response) => {
     sendSuccess(response, await service.listMine(requester(request)))
+  }),
+)
+
+liveSessionRouter.post(
+  '/:id/preview',
+  validateParams(liveSessionIdSchema),
+  validateBody(previewLiveSessionSchema),
+  asyncHandler(async (request, response) => {
+    const { id } = request.validated?.params as typeof liveSessionIdSchema._output
+    const { invite_token: inviteToken } =
+      request.validated?.body as typeof previewLiveSessionSchema._output
+    sendSuccess(response, await service.getJoinPreview(id, requester(request), inviteToken))
   }),
 )
 

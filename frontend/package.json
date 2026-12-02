@@ -17,6 +17,7 @@
     "predev": "msw init public/ --save",
     "prebuild": "msw init public/ --save && node scripts/generate-sitemap.mjs"
   },
+
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.2.6",
     "@fontsource-variable/space-grotesk": "^5.2.6",
@@ -64,5 +65,10 @@
   },
   "overrides": {
     "electron-to-chromium": "1.5.496"
+  },
+  "msw": {
+    "workerDirectory": [
+      "public"
+    ]
   }
 }

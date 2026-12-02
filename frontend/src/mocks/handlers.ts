@@ -54,6 +54,12 @@ export const handlers=[
  http.delete(`${API_BASE}/auth/account`,()=>envelope({message:'Compte désactivé.'})),
  http.post(`${API_BASE}/live-sessions`,async({request})=>{const body=await request.json() as {title:string;starts_at:string;access_mode:string;course_id:string};const live={id:'mock-live-'+(mockLives.length+1),title:body.title,starts_at:body.starts_at,status:'scheduled',access_mode:body.access_mode,course_id:body.course_id};mockLives=[...mockLives,live];return envelope(live)}),
  http.post(`${API_BASE}/live-sessions/:id/start`,({params})=>{mockLives=mockLives.map(live=>live.id===String(params.id)?{...live,status:'live'}:live);return envelope({status:'live'})}),
+ http.post(`${API_BASE}/live-sessions/:id/token`,({params})=>envelope({
+   token:'mock-livekit-token',
+   server_url:'ws://localhost:7880',
+   can_publish:true,
+   live_session_id:String(params.id),
+ })),
  http.post(`${API_BASE}/live-sessions/:id/share-link`,()=>envelope({invite_token:'mock-invite-token'})),
  http.get(`${API_BASE}/live-sessions/:id/requests`,()=>envelope(mockJoinStatus==='pending'?[{id:'mock-request-01',status:'pending',user_id:'mock-learner-02',user:{name:'Moussa Diop'}}]:[])),
  http.patch(`${API_BASE}/live-sessions/:id/requests/:requestId`,async({request})=>{const body=await request.json() as {status?:string};mockJoinStatus=body.status||'accepted';return envelope({status:mockJoinStatus})}),

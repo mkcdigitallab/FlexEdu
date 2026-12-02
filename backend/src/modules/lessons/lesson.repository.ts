@@ -10,6 +10,7 @@ export interface CreateLessonRecord {
   durationMinutes?: number | null
   position?: number
   isPublished: boolean
+  isPreview?: boolean
 }
 
 export interface UpdateLessonRecord {
@@ -21,6 +22,7 @@ export interface UpdateLessonRecord {
   durationMinutes?: number | null
   position?: number
   isPublished?: boolean
+  isPreview?: boolean
 }
 
 export interface ILessonRepository {

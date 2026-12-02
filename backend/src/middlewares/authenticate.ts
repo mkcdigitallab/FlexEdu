@@ -1,4 +1,5 @@
 import type { RequestHandler } from 'express'
+import { env } from '../config/env.js'
 import { RefreshTokenRepository } from '../modules/auth/refresh-token.repository.js'
 import { UserRepository } from '../modules/users/user.repository.js'
 import type { UserRole } from '../modules/users/user.model.js'
@@ -73,7 +74,7 @@ export function authorize(...roles: UserRole[]): RequestHandler {
 
 export const requireVerifiedEmail: RequestHandler = (request, _response, next) => {
   if (!request.auth) return next(new UnauthorizedError())
-  if (!request.auth.emailVerifiedAt) {
+  if (env.EMAIL_VERIFICATION_REQUIRED && !request.auth.emailVerifiedAt) {
     return next(
       new ForbiddenError(
         'Vérifiez votre adresse email avant de continuer.',

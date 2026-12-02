@@ -59,6 +59,41 @@ export class LiveSessionService {
     return sessions.map((session) => session.toSafeJSON())
   }
 
+  async getJoinPreview(id: string, requester: RequesterContext, inviteToken?: string) {
+    const session = await this.getSession(id)
+    const canManage =
+      requester.role === 'admin' ||
+      (requester.role === 'teacher' && session.teacherId === requester.userId)
+    const isEnrolled =
+      requester.role === 'learner' &&
+      Boolean(
+        await this.repository.hasActiveEnrollment(requester.userId, session.courseId),
+      )
+    const hasInviteAccess =
+      (session.accessMode === 'public' || session.accessMode === 'public_waiting') &&
+      this.inviteTokenMatches(session, inviteToken)
+    const joinRequest =
+      !canManage && !isEnrolled && session.accessMode === 'public_waiting'
+        ? await this.repository.findJoinRequest(session.id, requester.userId)
+        : null
+    if (!canManage && !isEnrolled && !hasInviteAccess && joinRequest?.status !== 'accepted') {
+      throw new NotFoundError('Live introuvable.')
+    }
+
+    return {
+      ...session.toSafeJSON(),
+      access: {
+        requires_request:
+          !canManage &&
+          !isEnrolled &&
+          session.accessMode === 'public_waiting' &&
+          joinRequest?.status !== 'accepted' &&
+          joinRequest?.status !== 'rejected',
+        request_status: joinRequest?.status ?? null,
+      },
+    }
+  }
+
   async create(input: CreateLiveSessionInput, requester: RequesterContext) {
     const course = await this.repository.findCourse(input.course_id)
     if (!course || course.status !== 'published') {

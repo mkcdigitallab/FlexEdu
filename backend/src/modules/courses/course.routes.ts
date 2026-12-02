@@ -69,8 +69,6 @@ courseRouter.get(
   asyncHandler(courseController.show)
 )
 
-export { courseRouter, testCourseRouter }
-
 courseRouter.patch(
   '/:id',
   authenticate,
@@ -79,3 +77,13 @@ courseRouter.patch(
   validateBody(updateCourseSchema),
   asyncHandler(courseController.update)
 )
+
+courseRouter.delete(
+  '/:id',
+  authenticate,
+  authorize('teacher', 'admin'),
+  validateParams(courseIdParamsSchema),
+  asyncHandler(courseController.archive),
+)
+
+export { courseRouter, testCourseRouter }

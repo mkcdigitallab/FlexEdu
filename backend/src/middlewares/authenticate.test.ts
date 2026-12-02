@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import express, { type ErrorRequestHandler } from 'express'
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
+import { env } from '../config/env.js'
 import { AppError } from '../shared/errors.js'
 import { signAccessToken, signRefreshToken, tokenExpiration } from '../shared/token.js'
 import {
@@ -243,6 +244,21 @@ describe('requireVerifiedEmail', () => {
       .expect(403)
 
     expect(response.body.code).toBe('EMAIL_NOT_VERIFIED')
+  })
+
+  it('désactive cette exigence dans l’environnement de démonstration', async () => {
+    const previous = env.EMAIL_VERIFICATION_REQUIRED
+    env.EMAIL_VERIFICATION_REQUIRED = false
+    try {
+      const context = await createTestContext({ verified: false })
+
+      await request(createTestApp(context))
+        .get('/verified')
+        .set('Authorization', `Bearer ${context.accessToken}`)
+        .expect(204)
+    } finally {
+      env.EMAIL_VERIFICATION_REQUIRED = previous
+    }
   })
 
   it('refuse une requête qui n’a pas été authentifiée', async () => {

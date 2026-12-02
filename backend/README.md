@@ -30,6 +30,24 @@ npm run dev
 | npm run auth:cleanup | purge les anciennes données après `npm run build` |
 | npm run auth:cleanup:dev | exécute le nettoyage directement en développement |
 
+## Données de démonstration
+
+Après les migrations, lancez :
+
+~~~bash
+npm run db:seed
+~~~
+
+Le seeder crée cinq cours publiés, chacun avec quatre modules, douze leçons, une évaluation et des inscriptions de démonstration. Il peut être relancé sans dupliquer ces données.
+
+Les comptes sont ceux des seeders existants :
+
+- `admin@cours-alygne.test`
+- `teacher@cours-alygne.test`
+- `learner@cours-alygne.test`
+
+Le mot de passe est lu depuis `SEED_DEFAULT_PASSWORD` ou utilise `Password123!` uniquement en développement. Les seeders de démonstration sont interdits si `NODE_ENV=production`.
+
 ## Architecture d’un module
 
 ~~~text
@@ -110,7 +128,9 @@ la table `enrollments`.
 
 ## Variables mail
 
-En développement, MAIL_DRIVER=log affiche les liens de vérification et de reset dans le terminal. Pour un SMTP réel :
+La vérification d’adresse est désactivée par défaut en développement pour simplifier les comptes de démonstration ; l’inscription ne déclenche alors aucun e-mail de vérification. Pour tester ce parcours en local, réglez `EMAIL_VERIFICATION_REQUIRED=true`. Cette option doit rester activée en production ; le serveur refuse une configuration de production qui la désactive. Les e-mails de réinitialisation restent indépendants de ce réglage.
+
+Avec `MAIL_DRIVER=log`, les liens de vérification (si activés) et de réinitialisation sont écrits dans le terminal. Pour un SMTP réel :
 
 ~~~env
 MAIL_DRIVER=smtp

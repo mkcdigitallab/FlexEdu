@@ -132,4 +132,20 @@ update = async (
     next(error)
   }
 }
+  archive = async (
+    request: Request,
+    response: Response,
+  ): Promise<void> => {
+    const { id } = request.validated?.params as CourseIdParams
+    const requester = {
+      userId: request.auth!.userId,
+      role: request.auth!.role,
+    }
+    const archivedCourse = await this.courseService.update(
+      id,
+      { status: 'archived' },
+      requester,
+    )
+    sendSuccess(response, archivedCourse, 200)
+  }
 }

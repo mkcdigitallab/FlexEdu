@@ -1,4 +1,4 @@
-import { apiRequest } from '../../../lib/api/client'
+import { ApiError, apiRequest } from '../../../lib/api/client'
 import type { EngagementEnvelope } from './protocol'
 
 type StoredEvent = EngagementEnvelope & {
@@ -6,7 +6,7 @@ type StoredEvent = EngagementEnvelope & {
   liveSessionId: string
 }
 
-type LocalReport = {
+export type LiveEngagementReport = {
   session: { title: string; starts_at: string; duration_minutes: number }
   attendance: { joined: number; registered: number; average_presence_percent: number }
   engagement: {
@@ -17,12 +17,23 @@ type LocalReport = {
     polls: { question: string; options: { label: string; count: number }[] }[]
   }
   generated_at: string
-  local_only: true
+  local_only: boolean
+  attendance_available?: boolean
+  response_metrics_available?: boolean
 }
 
 const DATABASE_NAME = 'flexedu-live-engagement'
 const STORE_NAME = 'events'
 const memoryEvents = new Map<string, StoredEvent>()
+
+function csvCell(value: string) {
+  const safeValue = /^[=+\-@]/.test(value.trimStart()) ? "'" + value : value
+  return '"' + safeValue.replaceAll('"', '""') + '"'
+}
+
+function shouldUseLocalFallback(error: unknown) {
+  return !(error instanceof ApiError) || error.status >= 500
+}
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -99,7 +110,7 @@ async function readLocalEvents(liveSessionId: string): Promise<EngagementEnvelop
     })
 }
 
-function buildLocalReport(events: EngagementEnvelope[]): LocalReport {
+function buildLocalReport(events: EngagementEnvelope[]): LiveEngagementReport {
   const count = (type: string) => events.filter((event) => event.type === type).length
   const paceValues = ['slower', 'good', 'faster']
   const paceLabels: Record<string, string> = {
@@ -168,7 +179,8 @@ export async function persistEngagementEvent(
       body: event,
     })
     return 'remote'
-  } catch {
+  } catch (error) {
+    if (!shouldUseLocalFallback(error)) throw error
     await saveLocalEvent(liveSessionId, event)
     return 'local'
   }
@@ -176,42 +188,49 @@ export async function persistEngagementEvent(
 
 export async function getLiveEngagementReport(liveSessionId: string) {
   try {
-    return await apiRequest('/live-sessions/' + liveSessionId + '/engagement/report')
-  } catch {
+    return await apiRequest<LiveEngagementReport>('/live-sessions/' + liveSessionId + '/engagement/report')
+  } catch (error) {
+    if (!shouldUseLocalFallback(error)) throw error
     const events = await readLocalEvents(liveSessionId)
     return { data: buildLocalReport(events), meta: { source: 'local' } }
   }
 }
 
 export async function exportLiveEngagementReport(liveSessionId: string): Promise<void> {
+  let report: LiveEngagementReport
   try {
-    const response = await apiRequest<{ download_url: string }>(
-      '/live-sessions/' + liveSessionId + '/engagement/export',
+    const response = await apiRequest<LiveEngagementReport>(
+      '/live-sessions/' + liveSessionId + '/engagement/report',
     )
-    if (response.data.download_url) {
-      window.open(response.data.download_url, '_blank', 'noopener,noreferrer')
-      return
-    }
-  } catch {
-    // Tant que l'API n'existe pas, l'export est généré depuis IndexedDB.
+    report = response.data
+  } catch (error) {
+    if (!shouldUseLocalFallback(error)) throw error
+    report = buildLocalReport(await readLocalEvents(liveSessionId))
   }
 
-  const events = await readLocalEvents(liveSessionId)
   const rows = [
-    ['date', 'type', 'payload'],
-    ...events.map((event) => [
-      event.ts,
-      event.type,
-      JSON.stringify(event.payload),
+    ['type', 'indicateur', 'valeur'],
+    ['séance', 'titre', report.session.title],
+    ['séance', 'date de début', report.session.starts_at],
+    ['séance', 'durée (minutes)', String(report.session.duration_minutes)],
+    ['source', 'portée', report.local_only ? 'données locales de cet appareil' : 'données agrégées du serveur'],
+    ...report.engagement.pace.map(item => ['rythme', item.label, String(item.count)]),
+    ...report.engagement.reactions.map(item => ['réaction', item.label, String(item.count)]),
+    ...report.engagement.polls.flatMap(poll => [
+      ['sondage', poll.question, ''],
+      ...poll.options.map(option => ['option', option.label, String(option.count)]),
     ]),
   ]
   const csv = rows
-    .map((row) => row.map((value) => '"' + value.replaceAll('"', '""') + '"').join(';'))
+    .map((row) => row.map(csvCell).join(';'))
     .join('\n')
   const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }))
   const anchor = document.createElement('a')
   anchor.href = url
   anchor.download = 'flexedu-live-' + liveSessionId + '.csv'
+  anchor.style.display = 'none'
+  document.body.append(anchor)
   anchor.click()
-  URL.revokeObjectURL(url)
+  anchor.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

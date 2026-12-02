@@ -1,5 +1,7 @@
 import { logger } from '../../config/logger.js'
 import { AppError } from '../../shared/errors.js'
+import { Lesson } from '../lessons/lesson.model.js'
+import { Enrollment } from '../enrollments/enrollment.model.js'
 import { SafeCourseJSON } from './course.model.js'
 import { ICourseRepository,UpdateCourseRecord } from './course.repository.js'
 import {
@@ -153,6 +155,30 @@ async update(
   if (input.level !== undefined) updates.level = input.level
   if (input.category !== undefined) updates.category = input.category
   if (input.status !== undefined) {
+    if (input.status === 'published') {
+      const publishedLessonCount = await Lesson.count({
+        where: { courseId: id, isPublished: true },
+      })
+      if (publishedLessonCount === 0) {
+        throw new AppError(
+          422,
+          'COURSE_HAS_NO_PUBLISHED_LESSON',
+          'Publiez au moins une leçon avant de publier le cours.',
+        )
+      }
+    }
+    if (input.status === 'archived') {
+      const activeEnrollmentCount = await Enrollment.count({
+        where: { courseId: id, status: 'active' },
+      })
+      if (activeEnrollmentCount > 0 && !isAdmin) {
+        throw new AppError(
+          409,
+          'COURSE_HAS_ACTIVE_ENROLLMENTS',
+          'Un cours avec des inscriptions actives ne peut pas être archivé.',
+        )
+      }
+    }
     updates.status = input.status
 
     if (input.status === 'published' && !course.publishedAt) {

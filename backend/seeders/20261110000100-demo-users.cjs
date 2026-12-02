@@ -5,8 +5,12 @@ const { randomUUID } = require('node:crypto')
 
 module.exports = {
   async up(queryInterface) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('Les seeders de démonstration sont interdits en production.');
+    }
+    const password = process.env.SEED_DEFAULT_PASSWORD || 'Password123!';
     const now = new Date()
-    const passwordHash = await bcrypt.hash('Password123!', 12)
+    const passwordHash = await bcrypt.hash(password, 12)
     const demoUsers = [
       {
         id: randomUUID(),

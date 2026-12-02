@@ -31,8 +31,8 @@ const envSchema = z.object({
   TRUST_PROXY: trustProxy,
   DB_HOST: z.string().default('127.0.0.1'),
   DB_PORT: z.coerce.number().int().positive().default(3306),
-  DB_NAME: z.string().min(1).default('cours_alygne_auth'),
-  DB_TEST_NAME: z.string().min(1).default('cours_alygne_auth_test'),
+  DB_NAME: z.string().min(1).default('flexedu'),
+  DB_TEST_NAME: z.string().min(1).default('flexedu_test'),
   DB_USER: z.string().min(1).default('root'),
   DB_PASSWORD: z.string().default(''),
   DB_LOGGING: booleanString,
@@ -41,12 +41,20 @@ const envSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(32).default(DEVELOPMENT_REFRESH_SECRET),
   JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
+  EMAIL_VERIFICATION_REQUIRED: z
+    .enum(['true', 'false'])
+    .default(
+      process.env.NODE_ENV === 'development' || process.env.NODE_ENV === undefined
+        ? 'false'
+        : 'true',
+    )
+    .transform((value) => value === 'true'),
   EMAIL_VERIFICATION_TTL_MINUTES: z.coerce.number().int().positive().default(1440),
   PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().positive().default(30),
   LOGIN_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
   LOGIN_LOCK_MINUTES: z.coerce.number().int().positive().default(15),
   MAIL_DRIVER: z.enum(['log', 'smtp']).default('log'),
-  MAIL_FROM: z.string().default('Cours-Alygne <no-reply@cours-alygne.test>'),
+  MAIL_FROM: z.string().default('FlexEdu <no-reply@flexedu.test>'),
   MAIL_HOST: z.string().default('127.0.0.1'),
   MAIL_PORT: z.coerce.number().int().positive().default(1025),
   MAIL_SECURE: booleanString,
@@ -75,6 +83,9 @@ export const env = parsed.data
 
 export function assertSafeProductionConfiguration(): void {
   if (env.NODE_ENV !== 'production') return
+  if (!env.EMAIL_VERIFICATION_REQUIRED) {
+    throw new Error('EMAIL_VERIFICATION_REQUIRED=true est obligatoire en production.')
+  }
   const unsafeSecrets = new Set([
     DEVELOPMENT_ACCESS_SECRET,
     DEVELOPMENT_REFRESH_SECRET,

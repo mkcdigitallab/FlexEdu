@@ -7,7 +7,7 @@ type AuthContextValue = {
   user: AuthUser | null
   loading: boolean
   authNotice: string | null
-  signIn: (email: string, password: string) => Promise<AuthUser>
+  signIn: (email: string, password: string) => Promise<AuthPayload>
   signUp: (input: { name: string; email: string; password: string; password_confirmation: string }) => Promise<AuthPayload>
   signOut: () => Promise<void>
   refreshUser: () => Promise<void>
@@ -54,7 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     saveSession(result.data)
     setUser(result.data.user)
     setAuthNotice(null)
-    return result.data.user
+    return result.data
   }, [])
 
   const signUp = useCallback(async (input: { name: string; email: string; password: string; password_confirmation: string }) => {

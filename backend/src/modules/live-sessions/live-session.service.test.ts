@@ -58,6 +58,85 @@ describe('LiveSessionService', () => {
     expect(readVideoGrant(result.token).canPublishSources).toHaveLength(2)
   })
 
+  it('returns a safe pre-join preview only to an authorized invitee', async () => {
+    session.accessMode = 'public'
+    const inviteToken = 'public-invite-token-with-enough-length-123'
+    session.publicTokenHash = createHash('sha256').update(inviteToken).digest('hex')
+    vi.spyOn(repository, 'hasActiveEnrollment').mockResolvedValue(null)
+    const guest = { userId: 'b6f90e5c-b25a-44b9-9bc5-9a686c49eb64', role: 'learner' as const }
+
+    await expect(service.getJoinPreview(session.id, guest, inviteToken)).resolves.toEqual({
+      id: session.id,
+      access: { requires_request: false, request_status: null },
+    })
+    await expect(service.getJoinPreview(session.id, guest, 'invalid-invite-token-123456789')).rejects.toMatchObject({
+      status: 404,
+    })
+  })
+
+  it('marks public waiting links for approval, but lets enrolled learners join directly', async () => {
+    session.accessMode = 'public_waiting'
+    const inviteToken = 'waiting-invite-token-with-enough-length-123'
+    session.publicTokenHash = createHash('sha256').update(inviteToken).digest('hex')
+    const hasActiveEnrollment = vi.spyOn(repository, 'hasActiveEnrollment')
+    const findJoinRequest = vi.spyOn(repository, 'findJoinRequest').mockResolvedValue(null)
+    const learner = {
+      userId: 'b6f90e5c-b25a-44b9-9bc5-9a686c49eb64',
+      role: 'learner' as const,
+    }
+
+    hasActiveEnrollment.mockResolvedValue(null)
+    await expect(service.getJoinPreview(session.id, learner, inviteToken)).resolves.toMatchObject({
+      access: { requires_request: true, request_status: null },
+    })
+
+    hasActiveEnrollment.mockResolvedValue(Object.create(Enrollment.prototype))
+    await expect(service.getJoinPreview(session.id, learner, inviteToken)).resolves.toMatchObject({
+      access: { requires_request: false, request_status: null },
+    })
+    expect(findJoinRequest).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows an accepted waiting-room request as direct access', async () => {
+    session.accessMode = 'public_waiting'
+    const inviteToken = 'waiting-invite-token-with-enough-length-123'
+    session.publicTokenHash = createHash('sha256').update(inviteToken).digest('hex')
+    vi.spyOn(repository, 'hasActiveEnrollment').mockResolvedValue(null)
+    vi.spyOn(repository, 'findJoinRequest').mockResolvedValue(
+      Object.assign(Object.create(LiveJoinRequest.prototype), { status: 'accepted' }),
+    )
+
+    await expect(
+      service.getJoinPreview(
+        session.id,
+        { userId: 'b6f90e5c-b25a-44b9-9bc5-9a686c49eb64', role: 'learner' },
+        inviteToken,
+      ),
+    ).resolves.toMatchObject({
+      access: { requires_request: false, request_status: 'accepted' },
+    })
+  })
+
+  it('does not offer another request after a waiting-room request was rejected', async () => {
+    session.accessMode = 'public_waiting'
+    const inviteToken = 'waiting-invite-token-with-enough-length-123'
+    session.publicTokenHash = createHash('sha256').update(inviteToken).digest('hex')
+    vi.spyOn(repository, 'hasActiveEnrollment').mockResolvedValue(null)
+    vi.spyOn(repository, 'findJoinRequest').mockResolvedValue(
+      Object.assign(Object.create(LiveJoinRequest.prototype), { status: 'rejected' }),
+    )
+
+    await expect(
+      service.getJoinPreview(
+        session.id,
+        { userId: 'b6f90e5c-b25a-44b9-9bc5-9a686c49eb64', role: 'learner' },
+        inviteToken,
+      ),
+    ).resolves.toMatchObject({
+      access: { requires_request: false, request_status: 'rejected' },
+    })
+  })
+
   it('allows the session owner to remove a participant and revoke their LiveKit token', async () => {
     const removeParticipant = vi.fn().mockResolvedValue(undefined)
     const moderatedService = new LiveSessionService(repository, () => ({

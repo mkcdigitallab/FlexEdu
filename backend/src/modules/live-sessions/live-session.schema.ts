@@ -34,6 +34,10 @@ export const joinLiveSessionSchema = z.object({
   invite_token: z.string().min(32).max(128).optional(),
 }).optional()
 
+export const previewLiveSessionSchema = z.object({
+  invite_token: z.string().min(32).max(128).optional(),
+}).strict()
+
 export const requestLiveSessionAccessSchema = z.object({
   invite_token: z.string().min(32).max(128),
 })

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { env } from '../../config/env.js'
 import { verifyPassword } from '../../shared/password.js'
 import { hashText } from '../../shared/token.js'
 import {
@@ -59,6 +60,22 @@ describe('AuthService', () => {
     expect(oneTimeTokens.tokens[0]?.tokenHash).not.toBe(mail.verifications[0]?.token)
     expect(oneTimeTokens.tokens[0]?.contextHash).toBe(hashText('awa@example.com'))
     expect(audit.events.some((event) => event.eventType === 'auth.registered')).toBe(true)
+  })
+
+  it('désactive les e-mails de vérification et active le compte en démonstration', async () => {
+    const previous = env.EMAIL_VERIFICATION_REQUIRED
+    env.EMAIL_VERIFICATION_REQUIRED = false
+    try {
+      const result = await register()
+
+      expect(result.verification_required).toBe(false)
+      expect(result.user.email_verified).toBe(true)
+      expect((await users.findByEmail('awa@example.com'))?.emailVerifiedAt).toBeInstanceOf(Date)
+      expect(mail.verifications).toHaveLength(0)
+      expect(oneTimeTokens.tokens).toHaveLength(0)
+    } finally {
+      env.EMAIL_VERIFICATION_REQUIRED = previous
+    }
   })
 
   it('refuse un doublon sans créer un second compte', async () => {

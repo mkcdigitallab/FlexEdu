@@ -1,10 +1,42 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   font-family: "DM Sans", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  --bg-0: #f6f4ee;
+  --bg-1: #efece3;
+  --surface-1: rgba(255, 253, 248, .92);
+  --surface-2: #fffefa;
+  --surface-3: #ebe7dc;
+  --fg-1: #253337;
+  --fg-2: #52625f;
+  --fg-3: #798581;
+  --accent: #3e6e62;
+  --accent-strong: #31594f;
+  --accent-soft: rgba(62, 110, 98, .11);
+  --accent-cyan: #51877a;
+  --violet: #81705f;
+  --success: #32755d;
+  --warning: #9c7130;
+  --danger: #b14c52;
+  --border: rgba(51, 66, 61, .13);
+  --border-strong: rgba(51, 66, 61, .21);
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 30px;
+  --shadow-soft: 0 22px 70px rgba(50, 58, 48, .09);
+  --shadow-card: 0 14px 42px rgba(50, 58, 48, .07);
+  --content-width: 1180px;
+  --header-height: 76px;
+  --focus-ring: 0 0 0 3px rgba(62, 110, 98, .24);
+  background: var(--bg-0);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
   --bg-0: #0b1020;
   --bg-1: #10172b;
   --surface-1: rgba(22, 31, 54, .78);
@@ -23,41 +55,9 @@
   --danger: #ef929e;
   --border: rgba(190, 205, 255, .13);
   --border-strong: rgba(190, 205, 255, .23);
-  --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 22px;
-  --radius-xl: 30px;
   --shadow-soft: 0 22px 70px rgba(0, 0, 0, .24);
   --shadow-card: 0 14px 42px rgba(0, 0, 0, .16);
-  --content-width: 1180px;
-  --header-height: 76px;
   --focus-ring: 0 0 0 3px rgba(130, 149, 244, .38);
-  background: var(--bg-0);
-}
-
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg-0: #f5f6fc;
-  --bg-1: #eef1fa;
-  --surface-1: rgba(255, 255, 255, .86);
-  --surface-2: #fff;
-  --surface-3: #f0f2fb;
-  --fg-1: #202942;
-  --fg-2: #4d5874;
-  --fg-3: #737f9c;
-  --accent: #647be3;
-  --accent-strong: #526bd7;
-  --accent-soft: rgba(100, 123, 227, .11);
-  --accent-cyan: #368da2;
-  --violet: #8068ce;
-  --success: #267d5c;
-  --warning: #94641e;
-  --danger: #b54455;
-  --border: rgba(45, 58, 94, .12);
-  --border-strong: rgba(45, 58, 94, .2);
-  --shadow-soft: 0 22px 70px rgba(39, 51, 88, .09);
-  --shadow-card: 0 14px 42px rgba(39, 51, 88, .07);
-  --focus-ring: 0 0 0 3px rgba(82, 107, 215, .24);
 }
 
 * { box-sizing: border-box; }

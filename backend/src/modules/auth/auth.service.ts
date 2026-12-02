@@ -72,20 +72,25 @@ export class AuthService {
       )
     }
 
+    const verificationRequired = env.EMAIL_VERIFICATION_REQUIRED
     const user = await this.users.create({
       name: input.name,
       email: input.email,
       passwordHash: await hashPassword(input.password),
       role: 'learner',
+      emailVerifiedAt: verificationRequired ? null : new Date(),
     })
-    const verificationToken = await this.issueOneTimeToken(
-      user.id,
-      'verify_email',
-      env.EMAIL_VERIFICATION_TTL_MINUTES,
-      context,
-      user.email,
-    )
-    await this.mail.sendEmailVerification(user, verificationToken)
+    let verificationToken: string | undefined
+    if (verificationRequired) {
+      verificationToken = await this.issueOneTimeToken(
+        user.id,
+        'verify_email',
+        env.EMAIL_VERIFICATION_TTL_MINUTES,
+        context,
+        user.email,
+      )
+      await this.mail.sendEmailVerification(user, verificationToken)
+    }
     const tokens = await this.issueTokens(user, context)
     await this.recordAudit('auth.registered', 'success', user.id, user.email, context)
     logger.info('Nouveau compte créé')
@@ -93,9 +98,11 @@ export class AuthService {
     return {
       user: user.toSafeJSON(),
       ...tokens,
-      verification_required: true,
-      message: 'Consultez votre messagerie pour vérifier votre adresse.',
-      ...(env.AUTH_EXPOSE_DEBUG_TOKENS
+      verification_required: verificationRequired,
+      message: verificationRequired
+        ? 'Consultez votre messagerie pour vérifier votre adresse.'
+        : 'Votre compte est prêt. Vous pouvez commencer à apprendre.',
+      ...(env.AUTH_EXPOSE_DEBUG_TOKENS && verificationToken
         ? { debug: { verification_token: verificationToken } }
         : {}),
     }
@@ -139,7 +146,11 @@ export class AuthService {
     await this.recordAudit('auth.login.succeeded', 'success', user.id, user.email, context, {
       session_id: tokens.session_id,
     })
-    return { user: updatedUser.toSafeJSON(), ...tokens }
+    return {
+      user: updatedUser.toSafeJSON(),
+      ...tokens,
+      verification_required: env.EMAIL_VERIFICATION_REQUIRED,
+    }
   }
 
   async refresh(rawToken: string, context: SessionContext) {
@@ -312,6 +323,9 @@ export class AuthService {
     if (user.emailVerifiedAt) {
       return { message: 'Cette adresse email est déjà vérifiée.' }
     }
+    if (!env.EMAIL_VERIFICATION_REQUIRED) {
+      return { message: 'La vérification email est désactivée dans cet environnement.' }
+    }
     const rawToken = await this.issueOneTimeToken(
       user.id,
       'verify_email',
@@ -359,19 +373,30 @@ export class AuthService {
     if (!updated) throw new NotFoundError('Utilisateur introuvable.')
     await this.oneTimeTokens.invalidateForUser(user.id, 'reset_password')
     await this.refreshTokens.revokeAllForUser(user.id, 'email_changed')
-    const rawToken = await this.issueOneTimeToken(
-      user.id,
-      'verify_email',
-      env.EMAIL_VERIFICATION_TTL_MINUTES,
-      context,
-      updated.email,
-    )
-    await this.mail.sendEmailVerification(updated, rawToken)
+    const verificationRequired = env.EMAIL_VERIFICATION_REQUIRED
+    let updatedUser = updated
+    let rawToken: string | undefined
+    if (verificationRequired) {
+      rawToken = await this.issueOneTimeToken(
+        user.id,
+        'verify_email',
+        env.EMAIL_VERIFICATION_TTL_MINUTES,
+        context,
+        updated.email,
+      )
+      await this.mail.sendEmailVerification(updated, rawToken)
+    } else {
+      updatedUser =
+        (await this.users.markEmailVerified(user.id, new Date())) ?? updated
+    }
     await this.recordAudit('auth.email.changed', 'success', user.id, updated.email, context)
     return {
-      user: updated.toSafeJSON(),
-      message: 'Adresse modifiée. Vérifiez-la puis reconnectez-vous.',
-      ...(env.AUTH_EXPOSE_DEBUG_TOKENS
+      user: updatedUser.toSafeJSON(),
+      verification_required: verificationRequired,
+      message: verificationRequired
+        ? 'Adresse modifiée. Vérifiez-la puis reconnectez-vous.'
+        : 'Adresse modifiée. Vous pouvez vous reconnecter.',
+      ...(env.AUTH_EXPOSE_DEBUG_TOKENS && rawToken
         ? { debug: { verification_token: rawToken } }
         : {}),
     }
