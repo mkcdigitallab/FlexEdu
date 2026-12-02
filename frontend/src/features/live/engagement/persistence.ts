@@ -110,7 +110,7 @@ function buildLocalReport(events: EngagementEnvelope[]): LocalReport {
   }))
 
   const polls = events
-    .filter((event) => event.type === 'engagement.poll.start')
+    .filter((event): event is Extract<EngagementEnvelope, { type: 'engagement.poll.start' }> => event.type === 'engagement.poll.start')
     .map((event) => {
       const options = Array.isArray(event.payload.options)
         ? event.payload.options as { id: string; label: string }[]
