@@ -9,7 +9,6 @@ import { AuthProvider } from './features/auth/AuthContext'
 import { router } from './app/router'
 import './styles/tokens.css'
 import './styles/global.css'
-import './styles/afro-futurist.css'
 const queryClient=new QueryClient({defaultOptions:{queries:{staleTime:30_000,retry:1,refetchOnWindowFocus:false}}})
 async function bootstrap(){
  if(import.meta.env.DEV&&import.meta.env.VITE_API_MODE==='mock'){
