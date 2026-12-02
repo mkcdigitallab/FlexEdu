@@ -1,8 +1,10 @@
 import { Router } from 'express'
+import { createRateLimiter, generalRateLimitKey } from '../../middlewares/rate-limit.js'
 import {
   authenticate,
   optionalAuthenticate,
   authorize,
+  requireVerifiedEmail,
 } from '../../middlewares/authenticate.js'
 import { validateBody, validateParams, validateQuery } from '../../middlewares/validate.js'
 import { asyncHandler } from '../../shared/async-handler.js'
@@ -17,20 +19,10 @@ import {
   updateCourseSchema,
 } from './course.schema.js'
 import { CourseService } from './course.service.js'
-import rateLimit from 'express-rate-limit'
-
-const createCourseLimiter = rateLimit({
+const createCourseLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
-  max: 20,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    success: false,
-    error: {
-      code: 'TOO_MANY_REQUESTS',
-      message: 'Trop de créations de cours. Réessayez plus tard.',
-    },
-  },
+  limit: 20,
+  keyGenerator: generalRateLimitKey,
 })
 const courseRepository = new CourseRepository()
 const courseService = new CourseService(courseRepository)
@@ -55,7 +47,7 @@ courseRouter.get(
 courseRouter.get(
   '/mine',
   authenticate,
-  authorize('teacher'),
+  authorize('teacher', 'admin'),
   validateQuery(listTeacherCoursesSchema),
   asyncHandler(courseController.mine),
 )
@@ -65,6 +57,7 @@ courseRouter.post(
   authenticate,
   createCourseLimiter,
   authorize('teacher', 'admin'),
+  requireVerifiedEmail,
   validateBody(createCourseSchema),
   asyncHandler(courseController.create)
 )
