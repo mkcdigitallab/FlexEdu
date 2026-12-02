@@ -10,19 +10,18 @@ export interface CreateCertificateRecord {
 }
 
 export interface ICertificateRepository {
-  findByCourseAndUser(courseId: string, userId: string): Promise<Certificate | null>
-  create(data: CreateCertificateRecord): Promise<Certificate>
+  findOrCreate(data: CreateCertificateRecord): Promise<Certificate>
   listByUser(userId: string): Promise<Certificate[]>
   findById(id: string): Promise<Certificate | null>
 }
 
 export class CertificateRepository implements ICertificateRepository {
-  findByCourseAndUser(courseId: string, userId: string): Promise<Certificate | null> {
-    return Certificate.findOne({ where: { courseId, userId } })
-  }
-
-  create(data: CreateCertificateRecord): Promise<Certificate> {
-    return Certificate.create(data)
+  async findOrCreate(data: CreateCertificateRecord): Promise<Certificate> {
+    const [certificate] = await Certificate.findOrCreate({
+      where: { courseId: data.courseId, userId: data.userId },
+      defaults: data,
+    })
+    return certificate
   }
 
   listByUser(userId: string): Promise<Certificate[]> {
