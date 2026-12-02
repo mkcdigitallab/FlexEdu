@@ -10,6 +10,7 @@ import { Lesson } from '../modules/lessons/lesson.model.js'
 import { LessonProgress } from '../modules/lessons/lesson-progress.model.js'
 import { Quiz } from '../modules/quizzes/quiz.model.js'
 import { QuizAttempt } from '../modules/quizzes/quiz-attempt.model.js'
+import { Certificate } from '../modules/certificates/certificate.model.js'
 import { User } from '../modules/users/user.model.js'
 import { sequelize } from './sequelize.js'
 
@@ -31,6 +32,7 @@ export function initializeModels(): void {
   LessonProgress.initModel(sequelize)
   Quiz.initModel(sequelize)
   QuizAttempt.initModel(sequelize)
+  Certificate.initModel(sequelize)
 
   // 2. Associations Auth
   User.hasMany(RefreshToken, {
@@ -124,6 +126,12 @@ export function initializeModels(): void {
   QuizAttempt.belongsTo(Quiz, { foreignKey: 'quizId', as: 'quiz' })
   User.hasMany(QuizAttempt, { foreignKey: 'userId', as: 'quizAttempts', onDelete: 'CASCADE' })
   QuizAttempt.belongsTo(User, { foreignKey: 'userId', as: 'user' })
+  User.hasMany(Certificate, { foreignKey: 'userId', as: 'certificates', onDelete: 'CASCADE' })
+  Certificate.belongsTo(User, { foreignKey: 'userId', as: 'user' })
+  Course.hasMany(Certificate, { foreignKey: 'courseId', as: 'certificates', onDelete: 'CASCADE' })
+  Certificate.belongsTo(Course, { foreignKey: 'courseId', as: 'course' })
+  QuizAttempt.hasOne(Certificate, { foreignKey: 'quizAttemptId', as: 'certificate' })
+  Certificate.belongsTo(QuizAttempt, { foreignKey: 'quizAttemptId', as: 'quizAttempt' })
 
   User.hasMany(LiveSession, {
     foreignKey: 'teacherId',
@@ -149,4 +157,5 @@ export const Models = {
   LessonProgress,
   Quiz,
   QuizAttempt,
+  Certificate,
 }
