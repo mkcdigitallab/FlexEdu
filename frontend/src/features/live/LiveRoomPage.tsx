@@ -5,7 +5,8 @@ import { useParams, Link } from 'react-router-dom'
 import { Room, RoomEvent, Track, type Participant, type RemoteParticipant } from 'livekit-client'
 import { Camera, CameraOff, Mic, MicOff, MonitorUp, MessageCircle, Smile, PhoneOff, ShieldCheck, Users, Send } from 'lucide-react'
 import { apiRequest } from '../../lib/api/client'
-import { useAuth } from '../auth/AuthContext'\nimport { LiveEngagementPanel } from './LiveEngagementPanel'
+import { useAuth } from '../auth/AuthContext'
+import { LiveEngagementPanel } from './LiveEngagementPanel'
 
 type JoinPayload={token:string;server_url:string;can_publish:boolean}
 type LiveMessage={id:string;type:'chat'|'reaction'|'hand';author:string;text:string;createdAt:string}

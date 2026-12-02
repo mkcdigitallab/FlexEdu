@@ -46,7 +46,8 @@ export function LiveEngagementPanel({room,liveSessionId,isTeacher,enabled,partic
  {poll&&!isTeacher&&<div className="probe-card"><strong>{poll.question}</strong><div>{poll.options.map(option=><button className="probe-option" key={option.id} onClick={()=>void vote(option.id)}>{option.label}</button>)}</div></div>}
  {isTeacher&&<div className="pulse-metrics"><div><strong>{responseRate}%</strong><span>Réponses à la dernière sonde</span></div><div><strong>{correct}/{responses}</strong><span>Réponses correctes</span></div><div><strong>{raisedHands.length}</strong><span>Mains levées</span></div></div>}
  <div className="pace-meter"><span>Rythme de la classe</span><div><span>🐢 {reactionCounts.slower||0}</span><span>👌 {reactionCounts.good||0}</span><span>⚡ {reactionCounts.faster||0}</span></div></div>
- {isTeacher&&poll&&<div className="raised-hands"><strong>Résultats du sondage</strong>{poll.options.map(option=><span key={option.id}>{option.label} : {pollCounts[option.id]||0}</span>)}</div>}\n {isTeacher&&raisedHands.length>0&&<div className="raised-hands"><strong>Demandes de parole</strong>{raisedHands.map(name=><span key={name}>{name}</span>)}</div>}
+ {isTeacher&&poll&&<div className="raised-hands"><strong>Résultats du sondage</strong>{poll.options.map(option=><span key={option.id}>{option.label} : {pollCounts[option.id]||0}</span>)}</div>}
+ {isTeacher&&raisedHands.length>0&&<div className="raised-hands"><strong>Demandes de parole</strong>{raisedHands.map(name=><span key={name}>{name}</span>)}</div>}
  </section>
 }
 function ShieldCheckIcon(){return <Radio size={16}/>}
