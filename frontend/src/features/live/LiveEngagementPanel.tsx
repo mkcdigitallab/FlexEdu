@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Room, RoomEvent, type RemoteParticipant } from 'livekit-client'
-import { Activity, Hand, MessageCircle, Pause, Play, Radio, Sparkles } from 'lucide-react'
+import { Activity, Hand, MessageCircle, Pause, Radio, Sparkles } from 'lucide-react'
 import { createEngagementEnvelope, engagementTopics, parseEngagementEnvelope } from './protocol'
 import { persistEngagementEvent } from './persistence'
 
@@ -21,7 +21,7 @@ export function LiveEngagementPanel({room,liveSessionId,isTeacher,enabled,partic
  function closeProbe(){if(timer.current!==null)window.clearTimeout(timer.current);timer.current=null;void send('engagement.presence.close',{challengeId:probeRef.current?.challengeId||''},engagementTopics.presence);probeRef.current=null;setProbe(null)}
  useEffect(()=>{const onData=(bytes:Uint8Array,participant?:RemoteParticipant,_kind?:unknown,topic?:string)=>{if(!topic?.startsWith('engagement.'))return;const event=parseEngagementEnvelope(bytes);if(!event)return;const payload=event.payload
   if(event.type==='engagement.presence.start'&&!isTeacher&&enabled){const next={challengeId:String(payload.challengeId),kind:String(payload.kind),prompt:String(payload.prompt),options:Array.isArray(payload.options)?payload.options as Probe['options']:[],correctAnswer:'',deadline:String(payload.deadline)};probeRef.current=next;setProbe(next);setSelected('')}
-  if(event.type==='engagement.presence.answer'&&isTeacher){setResponses(value=>value+1);if(payload.answer===probeRef.current?.correctAnswer)setCorrect(value=>value+1)}
+  if(event.type==='engagement.presence.answer'&&isTeacher&&payload.challengeId===probeRef.current?.challengeId){setResponses(value=>value+1);if(payload.answer===probeRef.current?.correctAnswer)setCorrect(value=>value+1)}
   if(event.type==='engagement.presence.close'){probeRef.current=null;setProbe(null)}
   if(event.type==='engagement.reaction'&&isTeacher){const key=String(payload.value);setReactionCounts(current=>({...current,[key]:(current[key]||0)+1}))}
   if(event.type==='engagement.poll.start'&&!isTeacher&&enabled){setPoll({pollId:String(payload.pollId),question:String(payload.question),options:Array.isArray(payload.options)?payload.options as Poll['options']:[]})}
@@ -32,7 +32,7 @@ export function LiveEngagementPanel({room,liveSessionId,isTeacher,enabled,partic
  }
  room.on(RoomEvent.DataReceived,onData);return()=>{room.off(RoomEvent.DataReceived,onData);if(timer.current!==null)window.clearTimeout(timer.current)}},[room,isTeacher,enabled])
  if(!enabled)return <div className="engagement-consent-note"><ShieldCheckIcon/> Les signaux d’engagement sont désactivés. Vous pouvez continuer à suivre le cours normalement.</div>
- async function startProbe(){const challenge=challenges[probeIndex%challenges.length];setProbeIndex(value=>value+1);setResponses(0);setCorrect(0);const next:Probe={challengeId:crypto.randomUUID(),...challenge,deadline:new Date(Date.now()+20000).toISOString()};probeRef.current=next;setProbe(next);await send('engagement.presence.start',next,engagementTopics.presence);if(timer.current!==null)window.clearTimeout(timer.current);timer.current=window.setTimeout(closeProbe,20000)}
+ async function startProbe(){const challenge=challenges[probeIndex%challenges.length];setProbeIndex(value=>value+1);setResponses(0);setCorrect(0);const next:Probe={challengeId:crypto.randomUUID(),...challenge,deadline:new Date(Date.now()+20000).toISOString()};probeRef.current=next;setProbe(next);await send('engagement.presence.start',{...next},engagementTopics.presence);if(timer.current!==null)window.clearTimeout(timer.current);timer.current=window.setTimeout(closeProbe,20000)}
  async function answerProbe(answer:string){if(!probe)return;setSelected(answer);await send('engagement.presence.answer',{challengeId:probe.challengeId,answer},engagementTopics.presence);setProbe(null)}
  async function startPoll(){const next:Poll={pollId:crypto.randomUUID(),question:'Le rythme du cours vous convient-il ?',options:[{id:'clear',label:'Oui, je suis'},{id:'slower',label:'Un peu plus lentement'},{id:'repeat',label:'J’aimerais revoir ce point'}]};setPoll(next);setPollCounts({});await send('engagement.poll.start',next,engagementTopics.poll)}
  async function vote(optionId:string){if(!poll)return;await send('engagement.poll.vote',{pollId:poll.pollId,optionId},engagementTopics.poll);setPoll(null)}
@@ -46,7 +46,7 @@ export function LiveEngagementPanel({room,liveSessionId,isTeacher,enabled,partic
  {poll&&!isTeacher&&<div className="probe-card"><strong>{poll.question}</strong><div>{poll.options.map(option=><button className="probe-option" key={option.id} onClick={()=>void vote(option.id)}>{option.label}</button>)}</div></div>}
  {isTeacher&&<div className="pulse-metrics"><div><strong>{responseRate}%</strong><span>Réponses à la dernière sonde</span></div><div><strong>{correct}/{responses}</strong><span>Réponses correctes</span></div><div><strong>{raisedHands.length}</strong><span>Mains levées</span></div></div>}
  <div className="pace-meter"><span>Rythme de la classe</span><div><span>🐢 {reactionCounts.slower||0}</span><span>👌 {reactionCounts.good||0}</span><span>⚡ {reactionCounts.faster||0}</span></div></div>
- {isTeacher&&raisedHands.length>0&&<div className="raised-hands"><strong>Demandes de parole</strong>{raisedHands.map(name=><span key={name}>{name}</span>)}</div>}
+ {isTeacher&&poll&&<div className="raised-hands"><strong>Résultats du sondage</strong>{poll.options.map(option=><span key={option.id}>{option.label} : {pollCounts[option.id]||0}</span>)}</div>}\n {isTeacher&&raisedHands.length>0&&<div className="raised-hands"><strong>Demandes de parole</strong>{raisedHands.map(name=><span key={name}>{name}</span>)}</div>}
  </section>
 }
 function ShieldCheckIcon(){return <Radio size={16}/>}

@@ -11,4 +11,4 @@ La salle affiche un écran de pré-entrée qui explique les commandes. La camér
 - Le formateur peut gérer les demandes et couper/retirer des participants via les endpoints autorisés du backend.
 
 ## Limites actuelles
-Cette première livraison affiche la présence et les pistes LiveKit en temps réel. Le consentement détaillé sur les signaux d'engagement, les exports et les durées de conservation doivent être livrés avec la phase d'engagement et les endpoints backend correspondants.
+Cette première livraison affiche la présence et les pistes LiveKit en temps réel. Les sondes de présence et signaux de rythme sont facultatifs et désactivés par défaut. L'apprenant doit cocher explicitement le consentement avant de les utiliser. Les indicateurs affichés au professeur sont agrégés ; aucune analyse d'image, de visage, de voix ou de mouvement n'est réalisée. Les événements sont envoyés via un adaptateur de persistance vers les endpoints d'engagement prévus, qui restent à ajouter côté backend.
