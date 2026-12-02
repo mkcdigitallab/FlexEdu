@@ -6,6 +6,7 @@ import type { AuthPayload, AuthUser } from './auth.types'
 type AuthContextValue = {
   user: AuthUser | null
   loading: boolean
+  authNotice: string | null
   signIn: (email: string, password: string) => Promise<AuthUser>
   signUp: (input: { name: string; email: string; password: string; password_confirmation: string }) => Promise<AuthPayload>
   signOut: () => Promise<void>
@@ -20,7 +21,8 @@ function saveSession(payload: AuthPayload) {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
-  const [loading, setLoading] = useState(true)\n  const [authNotice, setAuthNotice] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [authNotice, setAuthNotice] = useState<string | null>(null)
 
   const refreshUser = useCallback(async () => {
     if (!tokenStore.getRefresh()) { setLoading(false); return }
@@ -33,7 +35,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void refreshUser()
-    const onSessionExpired = (event: Event) => {\n      const detail = (event as CustomEvent<{ message?: string }>).detail\n      tokenStore.clear()\n      setUser(null)\n      setAuthNotice(detail?.message || 'Votre session a expiré. Reconnectez-vous.')\n    }\n    window.addEventListener('flexedu:session-expired', onSessionExpired)\n    const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('flexedu-auth') : null
+    const onSessionExpired = (event: Event) => {
+      const detail = (event as CustomEvent<{ message?: string }>).detail
+      tokenStore.clear()
+      setUser(null)
+      setAuthNotice(detail?.message || 'Votre session a expiré. Reconnectez-vous.')
+    }
+    window.addEventListener('flexedu:session-expired', onSessionExpired)
+    const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('flexedu-auth') : null
     channel?.addEventListener('message', event => {
       if (event.data === 'signed-out') { tokenStore.clear(); setUser(null) }
     })
@@ -44,6 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const result = await apiRequest<AuthPayload>('/auth/login', { method: 'POST', auth: false, body: { email, password } })
     saveSession(result.data)
     setUser(result.data.user)
+    setAuthNotice(null)
     return result.data.user
   }, [])
 
@@ -51,6 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const result = await apiRequest<AuthPayload>('/auth/register', { method: 'POST', auth: false, body: input })
     saveSession(result.data)
     setUser(result.data.user)
+    setAuthNotice(null)
     return result.data
   }, [])
 
@@ -61,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       tokenStore.clear()
       setUser(null)
+      setAuthNotice(null)
       if (typeof BroadcastChannel !== 'undefined') {
         const channel = new BroadcastChannel('flexedu-auth')
         channel.postMessage('signed-out')

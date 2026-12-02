@@ -4,7 +4,8 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { z } from 'zod'
 import { ArrowRight, Orbit, Eye, EyeOff } from 'lucide-react'
-import { useAuth } from './AuthContext'\nimport { ApiError } from '../../lib/api/client'
+import { useAuth } from './AuthContext'
+import { ApiError } from '../../lib/api/client'
 import { loginSchema } from './auth.schemas'
 type LoginValues=z.infer<typeof loginSchema>
 export function LoginPage(){
