@@ -33,6 +33,7 @@ export const openApiDocument = {
     { name: 'Authorization demos' },
     { name: 'Courses',description:'Courses, modules et leçons' },
     { name: 'Live engagement', description: 'Signaux agrégés et rapports de classe' },
+    { name: 'Quizzes', description: 'Évaluations, corrections et tentatives' },
   ],
 
   components: {
@@ -1080,6 +1081,86 @@ export const openApiDocument = {
           '403': error('Professeur propriétaire ou administrateur requis'),
           '404': error('Classe introuvable'),
         },
+      },
+    },
+
+
+    '/courses/{courseId}/quizzes': {
+      get: {
+        ...secured,
+        tags: ['Quizzes'],
+        operationId: 'listCourseQuizzes',
+        summary: 'Liste les évaluations accessibles dans une formation',
+        parameters: [{ name: 'courseId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        responses: { '200': { description: 'Évaluations et meilleurs scores' }, '401': error('Authentification requise'), '403': error('Inscription active requise'), '404': error('Formation introuvable') },
+      },
+      post: {
+        ...secured,
+        tags: ['Quizzes'],
+        operationId: 'createCourseQuiz',
+        summary: 'Crée une évaluation pour la formation',
+        parameters: [{ name: 'courseId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        requestBody: {
+          required: true,
+          ...json({
+            type: 'object',
+            required: ['title', 'questions'],
+            properties: {
+              title: { type: 'string', minLength: 3, maxLength: 160 },
+              description: { type: ['string', 'null'], maxLength: 500 },
+              passing_score: { type: 'integer', minimum: 1, maximum: 100, default: 70 },
+              is_published: { type: 'boolean', default: false },
+              questions: { type: 'array', minItems: 1, maxItems: 40, items: { type: 'object' } },
+            },
+          }),
+        },
+        responses: { '201': { description: 'Évaluation créée' }, '400': error('Définition invalide'), '401': error('Authentification requise'), '403': error('Professeur propriétaire ou administrateur requis') },
+      },
+    },
+    '/quizzes/{quizId}': {
+      get: {
+        ...secured,
+        tags: ['Quizzes'],
+        operationId: 'getQuiz',
+        summary: 'Retourne les questions sans exposer les bonnes réponses',
+        parameters: [{ name: 'quizId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        responses: { '200': { description: 'Évaluation et choix de réponse' }, '401': error('Authentification requise'), '403': error('Inscription active requise'), '404': error('Évaluation introuvable') },
+      },
+      patch: {
+        ...secured,
+        tags: ['Quizzes'],
+        operationId: 'updateQuiz',
+        summary: 'Modifie une évaluation (professeur propriétaire ou admin)',
+        parameters: [{ name: 'quizId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        requestBody: {
+          required: true,
+          ...json({ type: 'object', properties: { title: { type: 'string' }, description: { type: ['string', 'null'] }, passing_score: { type: 'integer' }, is_published: { type: 'boolean' }, questions: { type: 'array', items: { type: 'object' } } }),
+        },
+        responses: { '200': { description: 'Évaluation mise à jour' }, '400': error('Définition invalide'), '401': error('Authentification requise'), '403': error('Action interdite'), '404': error('Évaluation introuvable') },
+      },
+    },
+    '/quizzes/{quizId}/attempts': {
+      post: {
+        ...secured,
+        tags: ['Quizzes'],
+        operationId: 'submitQuizAttempt',
+        summary: 'Corrige les réponses côté serveur et enregistre une tentative',
+        parameters: [{ name: 'quizId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        requestBody: {
+          required: true,
+          ...json({ type: 'object', required: ['answers'], properties: { answers: { type: 'object', additionalProperties: { type: 'array', items: { type: 'string' } } } }),
+        },
+        responses: { '201': { description: 'Score, réussite et nombre de bonnes réponses' }, '400': error('Réponses invalides'), '401': error('Authentification requise'), '403': error('Apprenant inscrit et adresse vérifiée requis'), '404': error('Évaluation introuvable') },
+      },
+    },
+    '/quizzes/{quizId}/attempts/me': {
+      get: {
+        ...secured,
+        tags: ['Quizzes'],
+        operationId: 'listMyQuizAttempts',
+        summary: 'Liste les tentatives de l’apprenant connecté',
+        parameters: [{ name: 'quizId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        responses: { '200': { description: 'Historique des tentatives' }, '401': error('Authentification requise'), '403': error('Apprenant inscrit requis'), '404': error('Évaluation introuvable') },
       },
     },
 
