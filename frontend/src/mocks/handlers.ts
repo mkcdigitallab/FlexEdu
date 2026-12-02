@@ -30,6 +30,11 @@ export const handlers=[
  http.get(`${API_BASE}/enrollments/me`,()=>envelope([])),
  http.post(`${API_BASE}/enrollments/:courseId`,({params})=>envelope({id:'mock-enrollment-01',course_id:String(params.courseId??''),status:'active'})),
  http.get(`${API_BASE}/courses/mine`,()=>envelope(courses)),
+ http.get(`${API_BASE}/courses/:courseId/quizzes`,()=>envelope([{id:'quiz-web-01',title:'Les bases du web',description:'Vérifiez les notions essentielles.',question_count:3,passing_score:70,attempts_count:0,best_score:null}])),
+ http.get(`${API_BASE}/quizzes/:quizId`,()=>envelope({id:'quiz-web-01',title:'Les bases du web',description:'Répondez aux questions pour vérifier votre compréhension.',passing_score:70,questions:[{id:'q1',prompt:'Quel protocole est principalement utilisé pour transférer des pages web ?',type:'single_choice',options:[{id:'a',label:'HTTP'},{id:'b',label:'FTP'},{id:'c',label:'SMTP'}]},{id:'q2',prompt:'Quel langage décrit la structure d’une page web ?',type:'single_choice',options:[{id:'a',label:'HTML'},{id:'b',label:'CSS'},{id:'c',label:'SQL'}]},{id:'q3',prompt:'Quels éléments peuvent être présents dans une URL ?',type:'multiple_choice',options:[{id:'a',label:'Un protocole'},{id:'b',label:'Un nom de domaine'},{id:'c',label:'Un chemin'}]}]})),
+ http.post(`${API_BASE}/quizzes/:quizId/attempts`,()=>envelope({attempt_id:'mock-attempt-01',score:80,passed:true,correct_answers:2,total_questions:3,feedback:'Bonne compréhension des notions essentielles.'})),
+ http.get(`${API_BASE}/certificates/me`,()=>envelope([])),
+ http.get(`${API_BASE}/certificates/:certificateId/verify`,()=>envelope({valid:true,certificate_id:'mock-certificate-01',learner_name:'Awa Ndiaye',course_title:'Les fondamentaux du développement web',issued_at:new Date().toISOString()})),
  http.get(`${API_BASE}/live-sessions/mine`,()=>envelope([])),
  http.get(`${API_BASE}/users`,()=>envelope([{id:demoUser.id,name:demoUser.name,email:demoUser.email,role:demoUser.role,is_active:true}])),
 ]

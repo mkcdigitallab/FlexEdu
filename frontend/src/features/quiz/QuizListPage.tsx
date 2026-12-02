@@ -1,4 +1,4 @@
-import { useQuery } from 'react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowUpRight, Award, ClipboardCheck } from 'lucide-react'
 import { apiRequest } from '../../lib/api/client'
